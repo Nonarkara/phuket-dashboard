@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import WalkthroughApp from "../../components/Walkthrough/WalkthroughApp";
-import type { WalkthroughNeighborhoodId } from "../../lib/phuket-walkthrough-data";
 
 export const metadata: Metadata = {
   title: "Location Scout 3D · Phuket Walkthrough",
@@ -16,23 +15,10 @@ export const metadata: Metadata = {
   },
 };
 
-interface WalkthroughPageProps {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}
-
-export default async function WalkthroughPage({
-  searchParams,
-}: WalkthroughPageProps) {
-  const params = await searchParams;
-  const initialPlace =
-    typeof params.place === "string" &&
-    (params.place === "patong" || params.place === "phuket-old-town")
-      ? (params.place as WalkthroughNeighborhoodId)
-      : "phuket-old-town";
-
+export default function WalkthroughPage() {
   return (
     <Suspense fallback={<div className="h-screen w-screen bg-[#efede5] dark:bg-[#0d1117] animate-pulse" />}>
-      <WalkthroughApp initialNeighborhood={initialPlace} />
+      <WalkthroughApp />
     </Suspense>
   );
 }

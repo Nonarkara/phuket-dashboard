@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Search,
@@ -27,11 +28,10 @@ import WalkthroughCanvas from "./WalkthroughCanvas";
 import WalkthroughMinimap from "./WalkthroughMinimap";
 import WalkthroughPlaceCard from "./WalkthroughPlaceCard";
 
-export default function WalkthroughApp({
-  initialNeighborhood = "phuket-old-town",
-}: {
-  initialNeighborhood?: WalkthroughNeighborhoodId;
-}) {
+export default function WalkthroughApp() {
+  // Read in the browser, not on the server: the GitHub Pages build is static.
+  const initialNeighborhood: WalkthroughNeighborhoodId =
+    useSearchParams().get("place") === "patong" ? "patong" : "phuket-old-town";
   const [currentNeighborhoodId, setCurrentNeighborhoodId] =
     useState<WalkthroughNeighborhoodId>(initialNeighborhood);
 
