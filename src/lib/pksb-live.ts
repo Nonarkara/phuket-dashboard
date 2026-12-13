@@ -179,7 +179,7 @@ export async function loadPksbBusPositions(options?: {
   // Explicit operator drill scenarios stay deterministic and labeled as modeled example data.
   if (scenario !== "live") {
     const simulated = applyBusScenario(
-      simulateBusPositions({ ignoreOperatingHours: true }),
+      simulateBusPositions(),
       scenario,
     );
     const sourceSummary = buildSourceSummary("modeled", generatedAt, generatedAt, scenario);

@@ -51,7 +51,7 @@ export default function ReachabilityClient() {
   const originMarker = useRef<Marker | null>(null);
   const destMarker   = useRef<Marker | null>(null);
   const [origin, setOrigin]   = useState<{ lat: number; lng: number } | null>(null);
-  const [dest, setDest]       = useState<{ lat: number; lng: number } | null>(null);
+  const [_dest, setDest]      = useState<{ lat: number; lng: number } | null>(null);
   const [bands, setBands]     = useState<IsoBand[]>([]);
   const [route, setRoute]     = useState<RouteResponse | null>(null);
   const [mode, setMode]       = useState<"car" | "pedestrian">("car");

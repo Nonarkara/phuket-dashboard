@@ -14,6 +14,8 @@
     "lint": "eslint",
     "test:ui": "node scripts/test-ui.mjs",
     "build:cf": "rm -rf .open-next && npx @opennextjs/cloudflare build",
+    "build:lopburi": "rm -rf .open-next && NEXT_PUBLIC_PROVINCE=lopburi NEXT_PUBLIC_SITE_URL=https://lopburi.nonarkara.org npx @opennextjs/cloudflare build",
+    "deploy:lopburi": "npm run build:lopburi && npx wrangler deploy -c wrangler.lopburi.jsonc",
     "deploy:cf": "rm -rf .open-next && npx @opennextjs/cloudflare build && wrangler pages deploy",
     "preview:cf": "rm -rf .open-next && npx @opennextjs/cloudflare build && wrangler pages dev",
     "build:static": "node scripts/static-export.mjs"
@@ -34,6 +36,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
     "axios": "^1.21.1",
     "chart.js": "^4.5.1",
     "clsx": "^2.1.1",
@@ -44,7 +47,7 @@
     "gsap": "^3.14.2",
     "lucide-react": "^0.577.0",
     "mapbox-gl": "^3.19.1",
-    "maplibre-gl": "^6.19.0",
+    "maplibre-gl": "^5.24.0",
     "next": "16.4.6",
     "pg": "^8.20.0",
     "postcss": "^8.5.8",
@@ -55,6 +58,7 @@
     "redis": "^5.11.0",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4",
+    "three": "^0.187.0",
     "typescript": "^5"
   },
   "devDependencies": {

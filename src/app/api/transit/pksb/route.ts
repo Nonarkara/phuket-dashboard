@@ -1,7 +1,6 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { NextResponse } from "next/server";
 import type { FeatureCollection, GeoJsonProperties, MultiLineString, Point } from "geojson";
+import { PKSB_GEOJSON } from "../../../../lib/pksb-geojson";
 import { recordSourceHealth } from "../../../../lib/source-health";
 import type {
   PksbRouteCollection,
@@ -16,21 +15,21 @@ const ROUTE_SOURCES = [
     id: "dragon_line",
     label: "PKSB Dragon Line",
     url: "https://smartbus.phuket.cloud/assets/bus_dragon-APegdFKB.geojson",
-    fallbackFile: "pksb-bus-dragon.geojson",
+    fallback: PKSB_GEOJSON.dragon,
     defaultColor: "#db0000",
   },
   {
     id: "main_line",
     label: "PKSB Rawai-Airport Line",
     url: "https://smartbus.phuket.cloud/assets/bus_rawai_airport-DUpapKAY.geojson",
-    fallbackFile: "pksb-bus-rawai-airport.geojson",
+    fallback: PKSB_GEOJSON.rawaiAirport,
     defaultColor: "#35c6f3",
   },
   {
     id: "patong_line",
     label: "PKSB Patong-Terminal Line",
     url: "https://smartbus.phuket.cloud/assets/bus_oldbus_patong-BCJzyA2I.geojson",
-    fallbackFile: "pksb-bus-patong-terminal.geojson",
+    fallback: PKSB_GEOJSON.patong,
     defaultColor: "#ffa500",
   },
 ] as const;
@@ -41,7 +40,7 @@ const ROUTE_META = Object.fromEntries(
 
 const STOPS_SOURCE = {
   url: "https://smartbus.phuket.cloud/assets/bus_stop_all-CUBpgz7Q.geojson",
-  fallbackFile: "pksb-bus-stops.geojson",
+  fallback: PKSB_GEOJSON.stops,
 };
 
 type RawRouteProperties = GeoJsonProperties & {
@@ -71,16 +70,6 @@ async function fetchJson<T>(url: string): Promise<T | null> {
     }
 
     return (await response.json()) as T;
-  } catch {
-    return null;
-  }
-}
-
-async function readFallbackJson<T>(filename: string): Promise<T | null> {
-  try {
-    const filePath = path.join(process.cwd(), "public", "data", filename);
-    const raw = await readFile(filePath, "utf8");
-    return JSON.parse(raw) as T;
   } catch {
     return null;
   }
@@ -177,9 +166,7 @@ export async function GET() {
           (await fetchJson<FeatureCollection<MultiLineString, RawRouteProperties>>(
             route.url,
           )) ??
-          (await readFallbackJson<FeatureCollection<MultiLineString, RawRouteProperties>>(
-            route.fallbackFile,
-          ));
+          (route.fallback as FeatureCollection<MultiLineString, RawRouteProperties>);
 
         return { route, payload: live };
       }),
@@ -187,9 +174,7 @@ export async function GET() {
 
     const liveStops =
       (await fetchJson<FeatureCollection<Point, RawStopProperties>>(STOPS_SOURCE.url)) ??
-      (await readFallbackJson<FeatureCollection<Point, RawStopProperties>>(
-        STOPS_SOURCE.fallbackFile,
-      ));
+      (STOPS_SOURCE.fallback as FeatureCollection<Point, RawStopProperties>);
 
     const routes: PksbRouteCollection = {
       type: "FeatureCollection",
