@@ -108,6 +108,14 @@ function parseTimeToMinutes(t: string): number {
   return h * 60 + m;
 }
 
+/**
+ * Departure minutes from the first stop. Runs that join the route at a later
+ * stop have no first-stop time, so we cannot place them and leave them out.
+ */
+function firstStopDepartures(trips: { times: (string | null)[] }[]): number[] {
+  return trips.flatMap(({ times: [first] }) => (first ? [parseTimeToMinutes(first)] : []));
+}
+
 function extractCoordinatesFromGeoJson(filePath: string): LatLngTuple[] {
   try {
     const raw = readFileSync(filePath, "utf-8");
@@ -162,12 +170,8 @@ function loadRouteProfiles(): RouteProfile[] {
   );
   const rawaiAirportCum = buildPolylineCumMeters(rawaiAirportPoly);
 
-  const southboundDepartures = airportToRawaiTimetable.departures.map((d) =>
-    parseTimeToMinutes(d.times[0]!)
-  );
-  const northboundDepartures = rawaiToAirportTimetable.departures.map((d) =>
-    parseTimeToMinutes(d.times[0]!)
-  );
+  const southboundDepartures = firstStopDepartures(airportToRawaiTimetable.departures);
+  const northboundDepartures = firstStopDepartures(rawaiToAirportTimetable.departures);
 
   // Reverse polyline for Northbound
   const airportNorthboundPoly = [...rawaiAirportPoly].reverse();
