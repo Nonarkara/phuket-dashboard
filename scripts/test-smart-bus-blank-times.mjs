@@ -22,9 +22,18 @@ try {
     outfile, bundle: true, platform: "node", format: "esm",
   });
   process.chdir(root); // the engine reads public/data from the working directory
-  const { calculateSmartBusPositions } = await import(pathToFileURL(outfile));
+  const { calculateSmartBusPositions, firstStopDepartures } = await import(pathToFileURL(outfile));
 
-  // Bangkok times: [clock, northbound buses the timetable supports].
+  // Exactly the times the timetable prints: none dropped, none made up.
+  const printed = departures.filter((d) => d.times[0] !== null).map((d) => d.times[0]);
+  assert.deepEqual(
+    firstStopDepartures(departures).map((m) =>
+      `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`),
+    printed,
+  );
+  console.log(`PASS ${printed.length} printed departures kept, ${blank.length} blank ones left out`);
+
+  // Northbound buses the timetable puts on the road at a given minute.
   const onRoad = (min) => departures.filter(({ times: [t] }) => {
     if (t === null) return false;
     const [h, m] = t.split(":").map(Number);
@@ -32,12 +41,13 @@ try {
     return age >= -1 && age <= 111;
   }).length;
 
-  for (const clock of ["06:30", "09:00", "14:00", "18:00"]) {
+  for (const clock of ["09:00", "14:00", "18:00"]) {
     const [h, m] = clock.split(":").map(Number);
     const buses = calculateSmartBusPositions(new Date(`2026-12-13T${clock}:00+07:00`));
     const northbound = buses.filter((b) => b.id.startsWith("smartbus-rawai-airport-nb-"));
     const expected = onRoad(h * 60 + m);
-    if (expected > 0) assert.equal(northbound.length, expected, `northbound buses at ${clock}`);
+    assert.ok(expected > 0, `no scheduled northbound bus at ${clock}`);
+    assert.equal(northbound.length, expected, `northbound buses at ${clock}`);
     for (const b of buses) {
       assert.ok([b.lat, b.lng, b.heading, b.speedKph].every(Number.isFinite), `bad number in ${b.id}`);
     }

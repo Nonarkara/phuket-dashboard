@@ -112,7 +112,7 @@ function parseTimeToMinutes(t: string): number {
  * Departure minutes from the first stop. Runs that join the route at a later
  * stop have no first-stop time, so we cannot place them and leave them out.
  */
-function firstStopDepartures(trips: { times: (string | null)[] }[]): number[] {
+export function firstStopDepartures(trips: { times: (string | null)[] }[]): number[] {
   return trips.flatMap(({ times: [first] }) => (first ? [parseTimeToMinutes(first)] : []));
 }
 
