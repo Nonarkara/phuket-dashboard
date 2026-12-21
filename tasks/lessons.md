@@ -166,3 +166,15 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** The Patong map was created with `display: none`. Showing it needs `resize()`, and MapLibre's resize cancels a `flyTo` in progress, so the camera stopped over the hills and the page looked blank.
 - **Correct behaviour:** Resize once the box is visible, then `jumpTo` the place.
 - **How to recognise:** The map draws tiles but the centre is far from the chosen place.
+
+## 2026-12-21 · CSS zoom on <html> doubles viewport units, so a 4K wall showed its top-left quarter
+
+- **What went wrong:** `html { zoom: 2 }` with a `w-screen h-[100dvh]` shell made a 7680 px surface on a 3840 px screen. `overflow: hidden` hid the evidence, and the test only asked whether the panels were "visible". `min-[3000px]:` styles also lost to `sm:` and `2xl:`, because Tailwind cannot sort px against rem.
+- **Correct behaviour:** Full-screen surfaces use `w-full` and `h-[calc(100dvh/var(--wall))]`. Wall styles use the `wall:` breakpoint, defined in rem.
+- **How to recognise:** Compare `getBoundingClientRect().width` of the shell with `innerWidth` at 3840. `scripts/test-ui.mjs` does this now.
+
+## 2026-12-21 · Browser tests that draw a map in software fail at random
+
+- **What went wrong:** With SwiftShader the map starved the page's main thread. Clicks timed out in a different place each run and looked like broken buttons.
+- **Correct behaviour:** On a Mac, launch Chrome with `--use-angle=metal`. End scripts with `process.exit`, because `browser.close()` can hang on the GPU process.
+- **How to recognise:** The failing step moves between runs, and the same click works in a small script.

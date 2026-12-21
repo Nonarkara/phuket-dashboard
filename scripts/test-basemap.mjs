@@ -8,7 +8,7 @@ const base = (process.argv[2] ?? "http://127.0.0.1:3000").replace(/\/$/, "");
 const browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch());
 let failed = false;
 
-for (const path of ["/", "/lopburi"]) {
+await Promise.all(["/", "/lopburi"].map(async (path) => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   let vectorTiles = 0;
   let workerError = false;
@@ -23,7 +23,6 @@ for (const path of ["/", "/lopburi"]) {
   const ok = vectorTiles > 0 && !workerError;
   console.log(`${ok ? "PASS" : "FAIL"} ${path} vector tiles=${vectorTiles} workerError=${workerError}`);
   failed ||= !ok;
-  await page.close();
-}
-await browser.close();
+}));
+// browser.close() can hang on the map's GPU process, and exiting ends the browser anyway.
 process.exit(failed ? 1 : 0);
