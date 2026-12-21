@@ -108,6 +108,14 @@ function parseTimeToMinutes(t: string): number {
   return h * 60 + m;
 }
 
+/**
+ * Departure minutes from the first stop. Runs that join the route at a later
+ * stop have no first-stop time, so we cannot place them and leave them out.
+ */
+export function firstStopDepartures(trips: { times: (string | null)[] }[]): number[] {
+  return trips.flatMap(({ times: [first] }) => (first ? [parseTimeToMinutes(first)] : []));
+}
+
 function extractCoordinatesFromGeoJson(json: FeatureCollection): LatLngTuple[] {
   return json.features.flatMap(({ geometry }) => {
     const lines =
@@ -120,15 +128,6 @@ function extractCoordinatesFromGeoJson(json: FeatureCollection): LatLngTuple[] {
   });
 }
 
-// Some early runs start mid-route, so the timetable leaves their first stops null.
-// ponytail: such a run is drawn from the route origin at its first listed time.
-function firstDepartures(timetable: { departures: { times: (string | null)[] }[] }): number[] {
-  return timetable.departures.flatMap(({ times }) => {
-    const first = times.find((time) => time !== null);
-    return first ? [parseTimeToMinutes(first)] : [];
-  });
-}
-
 let cachedProfiles: RouteProfile[] | null = null;
 
 function loadRouteProfiles(): RouteProfile[] {
@@ -138,8 +137,8 @@ function loadRouteProfiles(): RouteProfile[] {
   const rawaiAirportPoly = extractCoordinatesFromGeoJson(PKSB_GEOJSON.rawaiAirport);
   const rawaiAirportCum = buildPolylineCumMeters(rawaiAirportPoly);
 
-  const southboundDepartures = firstDepartures(airportToRawaiTimetable);
-  const northboundDepartures = firstDepartures(rawaiToAirportTimetable);
+  const southboundDepartures = firstStopDepartures(airportToRawaiTimetable.departures);
+  const northboundDepartures = firstStopDepartures(rawaiToAirportTimetable.departures);
 
   // Reverse polyline for Northbound
   const airportNorthboundPoly = [...rawaiAirportPoly].reverse();
