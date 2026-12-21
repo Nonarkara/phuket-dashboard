@@ -138,6 +138,30 @@ export function isRelevant(text, { scoped }) {
   return scoped || PHUKET.test(text);
 }
 
+const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * Bing happily returns a 2018 shipwreck, and this wall shows what it gets as current.
+ * Undated items pass: their age is unknown, and the UI shows no time for them.
+ */
+export function isRecent(item, now) {
+  return !item.publishedAt || now - Date.parse(item.publishedAt) <= MAX_AGE_MS;
+}
+
+const STOCK = /shutterstock|istockphoto|gettyimages|alamy|dreamstime|depositphotos|pngtree|vecteezy|freepik|stock (photo|image|video|footage)/i;
+
+/** Picture libraries rank in Bing News. They are not news. */
+export function isStockPhoto(item) {
+  return STOCK.test(`${item.title} ${item.url} ${item.source}`);
+}
+
+const NON_LATIN = /[\u0400-\u04FF\u0590-\u05FF\u0900-\u097F\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+
+/** English with Thai or Cyrillic left inside is a failed translation, not a translation. */
+export function isCleanTranslation(text, target) {
+  return target === "en" ? !NON_LATIN.test(text) : /[\u0E00-\u0E7F]/.test(text);
+}
+
 /** Normalised key for cross-language dedup of syndicated wire copy. */
 export function dedupKey(title) {
   return title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().slice(0, 60);

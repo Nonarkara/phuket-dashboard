@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import {
   parseRss, splitPublisher, decodeEntities, getZone, severity,
   isRelevant, dedupKey, dedupe, rank, toItem, bingNewsUrl, unwrapLink, hashId, LANG_FEEDS,
+  isRecent, isStockPhoto, isCleanTranslation,
 } from "./src/news-core.js";
 
 const RSS = `<rss><channel>
@@ -125,5 +126,18 @@ assert.notEqual(LANG_FEEDS.find((f) => f.lang === "zh").mkt, "zh-CN");
 const kk = LANG_FEEDS.find((f) => f.lang === "kk");
 const ru = LANG_FEEDS.find((f) => f.lang === "ru");
 assert.notEqual(kk.q, ru.q, "kk feed must be narrowed, not identical to ru");
+
+// --- age, stock photos, translation script --------------------------------------
+// Real regressions from the 21 Dec 2026 payload.
+const now = Date.parse("2026-12-21T00:00:00Z");
+assert.equal(isRecent({ publishedAt: "2018-07-06T00:00:00Z" }, now), false, "2018 shipwreck is not news");
+assert.equal(isRecent({ publishedAt: "2026-12-10T00:00:00Z" }, now), true);
+assert.equal(isRecent({ publishedAt: null }, now), true, "unknown age is not old age");
+assert.equal(isStockPhoto({ title: "Phuket beach stock photo", url: "https://x.example", source: "X" }), true);
+assert.equal(isStockPhoto({ title: "Phuket stocks up on sandbags", url: "https://x.example", source: "X" }), false);
+assert.equal(isCleanTranslation("Earthquake near ภูเก็ต felt", "en"), false, "Thai left inside English");
+assert.equal(isCleanTranslation("Earthquake near Phuket felt", "en"), true);
+assert.equal(isCleanTranslation("แผ่นดินไหวใกล้ภูเก็ต", "th"), true);
+assert.equal(isCleanTranslation("Earthquake", "th"), false);
 
 console.log("news-core: all checks passed");

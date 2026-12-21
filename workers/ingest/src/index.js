@@ -8,13 +8,15 @@
  */
 import {
   LANG_FEEDS, LOCAL_FEEDS, bingNewsUrl, parseRss, toItem, dedupe, rank,
+  isRecent, isStockPhoto, isCleanTranslation,
 } from "./news-core.js";
 
 const NEWS_KEY = "news:latest";
 // Prefix doubles as the cache version. Bump it whenever the translation prompt or
 // model changes, otherwise the cache serves output from the old prompt forever.
 // v3 = anti-hallucination prompt (no invented places, no currency conversion).
-const TR_PREFIX = "tr3:";
+// v4 = Thai glossary only for Thai output; mixed-script output rejected.
+const TR_PREFIX = "tr4:";
 // Per-tick translation budget. Deliberately small: a tick that tries to translate
 // everything gets killed mid-flight and never writes back its enriched payload.
 // 30 x 4 ticks/hour = ~2,900/day against ~100-300 genuinely new headlines, so the
@@ -47,6 +49,7 @@ async function fetchText(url, ms = 12000) {
 // Place names are the thing a general translator gets wrong most often, and they are
 // exactly what a Phuket operator scans for. Pin them.
 const GLOSSARY = "Phuket=ภูเก็ต, Patong=ป่าตอง, Kata=กะตะ, Karon=กะรน, Kamala=กมลา, Rawai=ราไวย์, Chalong=ฉลอง, Thalang=ถลาง, Kathu=กะทู้";
+const EN_PLACES = "Phuket, Patong, Kata, Karon, Kamala, Rawai, Chalong, Thalang, Kathu";
 const TARGET_NAME = { en: "English", th: "Thai" };
 
 function llmTranslateMessages(text, target) {
@@ -60,7 +63,7 @@ function llmTranslateMessages(text, target) {
         `Add no fact that is not in the source: do not name a place, cause or outcome the source does not name. ` +
         `Never convert currencies, units or numbers — keep the original symbol and value. ` +
         `When, and only when, the headline refers to the Thai island or province, ` +
-        `use these place names: ${GLOSSARY}. ` +
+        `use these place names: ${target === "th" ? GLOSSARY : EN_PLACES}. ` +
         `If a similar-sounding word is not that place (a brand, a film, a person), translate it normally.`,
     },
     { role: "user", content: text },
@@ -103,6 +106,8 @@ async function translate(env, text, from, to, budget) {
     out = cleanLlm(r?.response);
   } catch { /* fall through */ }
 
+  if (!isCleanTranslation(out, to)) out = "";
+
   if (!out) {
     model = FALLBACK_MODEL;
     try {
@@ -110,7 +115,7 @@ async function translate(env, text, from, to, budget) {
       out = (r?.translated_text || "").trim();
     } catch { /* give up for this tick */ }
   }
-  if (!out) return null;
+  if (!out || !isCleanTranslation(out, to)) return null;
 
   const rec = { text: out, model };
   await env.PHUKET_KV.put(key, JSON.stringify(rec)); // no TTL — a headline never restales
@@ -138,7 +143,8 @@ async function collect() {
 }
 
 function selectItems(items) {
-  const ranked = rank(dedupe(items));
+  const now = Date.now();
+  const ranked = rank(dedupe(items.filter((i) => isRecent(i, now) && !isStockPhoto(i))));
   // Alerts first, then a fair slice per language so one loud feed can't crowd out
   // the quiet ones — the point of this feature is the languages nobody else reads.
   const perLang = new Map();
@@ -246,7 +252,7 @@ async function runNews(env) {
   return payload;
 }
 
-export default {
+const worker = {
   async scheduled(_event, env, ctx) {
     ctx.waitUntil(runNews(env));
   },
@@ -282,3 +288,5 @@ export default {
     }, null, 2), { headers: cors });
   },
 };
+
+export default worker;
