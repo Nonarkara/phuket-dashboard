@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "esbuild";
 
-for (const key of ["DATABASE_URL", "AVIATION_STACK_KEY", "MARINETRAFFIC_API_URL", "AISHUB_API_URL"]) delete process.env[key];
+for (const key of ["DATABASE_URL", "TMD_UID", "TMD_UKEY", "AVIATION_STACK_KEY", "MARINETRAFFIC_API_URL", "AISHUB_API_URL"]) delete process.env[key];
 globalThis.fetch = async () => { throw new Error("offline"); };
 console.error = () => {};
 console.warn = () => {};
@@ -25,6 +25,17 @@ export { loadThailandIncidents, loadThailandEconomics } from "./src/lib/thailand
 export { loadIntelligencePackages } from "./src/lib/intelligence";
 export { openMeteoMarineModule } from "./src/modules/environmental/open-meteo-marine";
 export { toStations, statusFromSituation } from "./src/modules/thailand/thai-flood-stations";
+export { GET as environment } from "./src/app/api/environment/route";
+export { GET as conflictTrends } from "./src/app/api/conflict-trends/route";
+export { GET as trends } from "./src/app/api/trends/route";
+export { GET as status } from "./src/app/api/status/route";
+export { loadPublicCameraFeed } from "./src/lib/public-cameras";
+export { loadOperationalWeather } from "./src/lib/weather-ops";
+export { loadOperationsDashboard } from "./src/lib/operations-dashboard";
+export { buildGovernorBrief, corridorPosture } from "./src/lib/governor";
+export { loadLopburiFlood } from "./src/lib/lopburi/flood";
+export { invalidateCache } from "./src/lib/cache";
+export { openMeteo } from "./src/lib/open-meteo";
 export { getAllModules } from "./src/modules/registry";
 `;
 const dir = mkdtempSync(join(process.cwd(), "node_modules/.live-honesty-"));
@@ -62,6 +73,73 @@ try {
   assert.deepEqual(await m.loadThailandIncidents(), [], "no incidents");
   assert.deepEqual(await m.openMeteoMarineModule.fetchData(), [], "no waves");
 
+  // A dead feed is unknown. It is never good news.
+  const cities = await json(m.environment(req("/")));
+  assert.ok(cities.every((c) => c.temperature === null && c.aqi === null), "no city weather");
+  const trends = await json(m.conflictTrends(req("/")));
+  assert.deepEqual([trends.provincialData.current, trends.fatalities.data], [[], []], "no trend counts");
+  assert.deepEqual((await json(m.trends(req("/")))).keywords, [], "no search terms");
+  assert.equal("signal_strength" in (await json(m.status(req("/")))), false, "no made-up signal strength");
+
+  const cams = await m.loadPublicCameraFeed();
+  assert.equal(cams.verifiedLiveCount, 0, "no live cameras");
+  assert.ok(cams.cameras.every((c) => c.operationalState !== "live" && !c.freshness.isFresh), "no camera called live");
+
+  const weather = await m.loadOperationalWeather({ scenario: "live" });
+  assert.deepEqual(
+    [weather.mode, weather.status, weather.freshness.isFresh, weather.rainfallMm, weather.condition],
+    ["degraded", "watch", false, null, "No weather reading"],
+  );
+
+  const ops = await m.loadOperationsDashboard({ scenario: "live" });
+  assert.deepEqual([ops.trafficFriction.status, ops.trafficFriction.metrics[0].value], ["watch", "n/a"], "roads unknown");
+  assert.equal(ops.trafficFriction.sourceSummary.mode, "degraded");
+  const opsText = JSON.stringify(ops);
+  for (const claim of ["enough slack to absorb", "No confirmed road incidents", "No road incidents", "below the watch level", "Operationally stable"])
+    assert.ok(!opsText.includes(claim), `operations must not say "${claim}" with no feeds`);
+
+  const brief = await m.buildGovernorBrief({ scenario: "live" });
+  assert.equal(brief.posture.label, "Not enough live data");
+  assert.ok(brief.topConcerns.every((c) => c.status !== "stable"), "no calm concern without a reading");
+  assert.ok(!JSON.stringify(brief).includes("stable envelope"), "no calm corridor without a reading");
+
+  const flood = await m.loadLopburiFlood(null);
+  assert.deepEqual([flood.source, flood.dam, flood.stations, flood.summary.basinPosture], ["unavailable", null, [], "unknown"]);
+  assert.ok((await m.loadLopburiFlood("red-monsoon-day")).dam.storagePct > 0, "Lopburi drill still runs");
+
+  // Calm readings never add up to an alarm.
+  const calm = Array.from({ length: 20 }, () => ({ status: "stable", weight: 18 }));
+  assert.equal(m.corridorPosture(calm, calm), "stable");
+  assert.equal(m.corridorPosture([...calm, { status: "watch", weight: 10 }]), "watch");
+  assert.equal(m.corridorPosture([{ status: "intervene", weight: 10 }]), "intervene");
+  assert.equal(m.corridorPosture([], Array(5).fill({ status: "watch" })), "watch");
+
+  const at = { tele_station_lat: 7.8, tele_station_long: 98.3, id: 1, min_bank: null };
+
+  // Lopburi reads ThaiWater's scale the same way: 2 is low water, 3 normal, 4 high.
+  const gauge = (id, situation_level) => ({
+    situation_level, waterlevel_msl: 129.8, storage_percent: 20.6, station: { ...at, id, min_bank: 133.6 },
+  });
+  const dead = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (!String(url).includes("waterlevel_load")) throw new Error("offline");
+    return Response.json({ waterlevel_data: { data: [gauge(1, 2), gauge(2, 3), gauge(3, 4)] } });
+  };
+  m.invalidateCache("lopburi-flood-live");
+  const gauges = await m.loadLopburiFlood(null);
+  globalThis.fetch = dead;
+  assert.deepEqual(gauges.stations.map((s) => s.status).sort(), ["normal", "normal", "warning"]);
+  assert.deepEqual([gauges.stations[0].capacityPct, gauges.summary.basinPosture], [21, "elevated"]);
+
+  // One request per reading, however many panels ask, and a failure is retried later.
+  const offline = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return Response.json({ ok: 1 }); };
+  await Promise.all([m.openMeteo("https://x.test/a"), m.openMeteo("https://x.test/a")]);
+  await m.openMeteo("https://x.test/a");
+  assert.equal(calls, 1, "Open-Meteo is called once per 15 minutes");
+  globalThis.fetch = offline;
+
   // Every registered module either fails or comes back empty. None improvises.
   const modules = m.getAllModules();
   const results = await Promise.allSettled(modules.map((mod) => mod.fetchData()));
@@ -72,7 +150,6 @@ try {
   assert.deepEqual(inventing.map((mod) => mod.id), [], "modules inventing data while offline");
 
   // A null reading is a gap, and a rain gauge is not a water level.
-  const at = { tele_station_lat: 7.8, tele_station_long: 98.3, id: 1, min_bank: null };
   assert.deepEqual(m.toStations([{ station: at, waterlevel_msl: null }], []), []);
   const [level] = m.toStations([{ station: at, waterlevel_msl: "0.01", situation_level: 3 }], []);
   assert.deepEqual([level.status, level.bankLevel, level.trend], ["normal", null, null]);

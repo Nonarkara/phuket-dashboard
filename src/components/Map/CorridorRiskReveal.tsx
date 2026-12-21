@@ -57,7 +57,7 @@ export default function CorridorRiskReveal({ blackspot, peak, twinCount, onClose
   const peakLabel = peak ? `${pad2(peak.hour)}:00` : "this evening";
 
   const why = steep
-    ? `${blackspot.slopeDeg.toFixed(1)}° continuous slope meets wet road; descent energy overcomes scooter braking limits.`
+    ? `${blackspot.slopeDeg.toFixed(1)}° descent, among the steepest roads on the island. In rain a scooter needs much more distance to stop.`
     : `${KIND_LABEL[blackspot.kind] ?? "Conflict"} point on the ${blackspot.corridor} corridor, which carries the island's heaviest motorcycle mix.`;
 
   const action = steep

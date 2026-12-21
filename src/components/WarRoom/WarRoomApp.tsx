@@ -25,6 +25,7 @@ import {
   type GlanceLang,
   type OperatorGlance,
 } from "../../lib/phone-glance";
+import { resolveScenario } from "../../lib/scenario";
 import type {
   CityVibesResponse,
   DisasterFeedResponse,
@@ -323,6 +324,7 @@ function WarRoomShell({
     >
       <TopBar
         brief={brief}
+        drill={resolveScenario(scenarioId) !== "live"}
         visitorOrigins={visitorOrigins}
         onOpenManual={openManual}
         onOpenArchitecture={openArchitecture}
@@ -413,7 +415,7 @@ function WarRoomShell({
               cityVibes={cityVibes}
               mediaWatch={mediaWatch}
               disaster={disaster}
-              cameraCount={cameraPayload?.cameras?.length ?? 0}
+              cameraCount={cameraPayload?.verifiedLiveCount}
             />
           </div>
           <div
@@ -458,7 +460,7 @@ function WarRoomShell({
           cityVibes={cityVibes}
           mediaWatch={mediaWatch}
           disaster={disaster}
-          cameraCount={cameraPayload?.cameras?.length ?? 0}
+          cameraCount={cameraPayload?.verifiedLiveCount}
         />
       </div>
 

@@ -253,13 +253,13 @@ function TouchpointCard({ touchpoint }: { touchpoint: InterchangeTouchpoint }) {
           </div>
         </div>
         <div>
-          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Boat lift</div>
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Boat seats, plan</div>
           <div className="mt-0.5 font-mono font-bold text-[var(--ink)]">
             {formatRate(touchpoint.supplyRate, touchpoint.unit)}
           </div>
         </div>
         <div>
-          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Departure</div>
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Next boat, plan</div>
           <div className="mt-0.5 font-mono font-bold text-[var(--ink)]">
             {touchpoint.nextDepartureAt
               ? formatGeneratedAt(touchpoint.nextDepartureAt)

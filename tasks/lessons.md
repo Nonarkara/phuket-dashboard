@@ -178,3 +178,18 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** With SwiftShader the map starved the page's main thread. Clicks timed out in a different place each run and looked like broken buttons.
 - **Correct behaviour:** On a Mac, launch Chrome with `--use-angle=metal`. End scripts with `process.exit`, because `browser.close()` can hang on the GPU process.
 - **How to recognise:** The failing step moves between runs, and the same click works in a small script.
+
+## 2026-12-21 · A dead feed was reported as good news
+- **What went wrong:** with every reading missing, the wall said "Operationally stable", "no confirmed road incidents", "enough slack", and counted unreachable cameras as live. `value ?? 0` and a default status of "stable" turned silence into calm. The honesty test missed it because it only looked for invented lists, not for calm sentences.
+- **Correct behaviour:** a missing reading gives status "watch", mode "degraded" and "No record from …". Only a real reading may say stable. `scripts/test-live-honesty.mjs` cuts the network and checks the sentences too.
+- **How to recognise:** any `?? 0`, `|| 0` or `?? "stable"` between a feed and a status.
+
+## 2026-12-21 · One open wall used up the weather quota
+- **What went wrong:** the operations feed refreshes every 30 seconds and made 13 to 19 Open-Meteo calls each time. The free tier stops at 10,000 a day, so the weather went blank by the afternoon.
+- **Correct behaviour:** call Open-Meteo through `src/lib/open-meteo.ts` (15-minute cache, the rate its readings change).
+- **How to recognise:** "Daily API request limit exceeded" from api.open-meteo.com, usually late in the day.
+
+## 2026-12-21 · Lopburi showed a severe flood that was not there
+- **What went wrong:** ThaiWater's `situation_level` was read as 1 calm to 4 critical. It is 1 very low, 2 low, 3 normal, 4 high, 5 over the bank.
+- **Correct behaviour:** use `statusFromSituation` and ThaiWater's own `storage_percent`. Never divide two heights above sea level to get "percent full".
+- **How to recognise:** a dry-season basin marked severe.

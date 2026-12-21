@@ -204,6 +204,7 @@ function buildCityTransferSnapshot(input: {
 }
 
 function buildTrafficConstraint(input: {
+  reporting: boolean;
   eventCount: number;
   transferGap: number | null;
 }): OperationsConstraint {
@@ -211,7 +212,7 @@ function buildTrafficConstraint(input: {
   const status =
     input.eventCount >= 3 || gap > 180
       ? "intervene"
-      : input.eventCount > 0 || gap > 0
+      : !input.reporting || input.eventCount > 0 || gap > 0
         ? "watch"
         : "stable";
 
@@ -219,19 +220,20 @@ function buildTrafficConstraint(input: {
     id: "traffic-friction",
     label: "Traffic friction",
     status,
-    summary:
-      input.eventCount >= 3
+    summary: !input.reporting
+      ? "No record from Longdo/ITIC traffic feed right now."
+      : input.eventCount >= 3
         ? "Confirmed Phuket road events are already strong enough to threaten transfer timing."
         : input.eventCount > 0
           ? "Road friction is visible and should stay in the transfer picture."
           : "No confirmed road incidents in Phuket in this feed.",
     metrics: [
-      { label: "Live events", value: String(input.eventCount) },
+      { label: "Live events", value: input.reporting ? String(input.eventCount) : "n/a" },
       { label: "Transfer gap", value: input.transferGap === null ? "n/a" : `${gap > 0 ? "+" : ""}${gap} pax/h` },
     ],
     sourceSummary: {
       label: "Longdo traffic feed",
-      mode: input.eventCount > 0 ? "live" : "hybrid",
+      mode: input.reporting ? "live" : "degraded",
       sources: ["Longdo/ITIC", "Transfer gap model"],
       note: "Traffic friction uses confirmed Phuket events plus transfer demand pressure.",
     },
@@ -290,6 +292,7 @@ function buildTouchpoints(input: {
   airportDemand: DemandSupplySnapshot;
   buses: PksbBusPosition[];
   busesSource: SourceSummary;
+  busesReporting: boolean;
   maritime: MaritimeSecurityResponse;
 }): InterchangeTouchpoint[] {
   return TOUCHPOINT_CONFIGS.map((config) => {
@@ -330,7 +333,8 @@ function buildTouchpoints(input: {
       nextDepartureMinute !== null && minBusEta !== null
         ? nextDepartureMinute - input.nowMinutes - minBusEta
         : null;
-    const status = modeledTouchpointStatus(slackMinutes);
+    const status =
+      nextDepartureMinute === null ? "stable" : modeledTouchpointStatus(slackMinutes);
     const ferryVehicle: InterchangeVehicle = {
       id: `touchpoint-ferry-${config.id}`,
       label: `${config.label} departure`,
@@ -370,9 +374,15 @@ function buildTouchpoints(input: {
       area: config.area,
       status,
       summary:
-        slackMinutes !== null && slackMinutes < 8
+        nextDepartureMinute === null
+          ? "No more boats on today's timetable."
+          : slackMinutes === null
+            ? input.busesReporting
+              ? "No bus on this route is reporting, so there is no transfer time to check."
+              : "No record from Phuket Smart Bus right now."
+          : slackMinutes < 8
           ? "Bus lift is arriving too close to the departure window. This touchpoint needs active handoff discipline."
-          : slackMinutes !== null && slackMinutes < 18
+          : slackMinutes < 18
             ? "This touchpoint is workable, but there is not much slack between buses and boats."
             : "Bus and boat timing are aligned with enough slack to absorb normal delay.",
       nextDepartureAt:
@@ -388,7 +398,7 @@ function buildTouchpoints(input: {
         label: config.label,
         mode: deriveOverallMode([input.busesSource.mode, input.maritime.mode]),
         sources: [...input.busesSource.sources, ...input.maritime.sourceSummary.sources],
-        note: "Touchpoint timing combines live-or-modeled buses with the ferry departure clock.",
+        note: "Boat times and seats come from a planning timetable, not a live boat feed.",
       },
       updatedAt: new Date().toISOString(),
     };
@@ -399,7 +409,7 @@ function buildActions(input: {
   airportDemand: DemandSupplySnapshot;
   cityTransferSupply: DemandSupplySnapshot;
   traffic: OperationsConstraint;
-  weatherStatus: OperationsDashboardResponse["weatherConstraint"]["status"];
+  weather: OperationsDashboardResponse["weatherConstraint"];
   touchpoints: InterchangeTouchpoint[];
   scenario: GovernorScenarioId;
 }) {
@@ -409,10 +419,14 @@ function buildActions(input: {
       : input.cityTransferSupply.gapRate > 0
       ? "Stage extra transfer lift between the airport corridor and Phuket Town before the next arrival bank compresses."
       : "Keep airport transfer dispatch steady and avoid overreacting while the current bank remains manageable.",
-    input.traffic.status !== "stable"
+    input.traffic.sourceSummary.mode === "degraded"
+      ? "The road feed is not reporting. Check Patong Hill and the airport road by phone."
+      : input.traffic.status !== "stable"
       ? "Keep Patong Hill and airport access in the active road watch until the transfer gap narrows."
-      : "Use the open road picture to push passengers out of the airport corridor early.",
-    input.weatherStatus !== "stable"
+      : "No road incidents in the Longdo feed. Keep the normal watch on Patong Hill and the airport road.",
+    input.weather.mode === "degraded"
+      ? "The weather feed is not reporting. Check the sea and wind with the piers before boarding."
+      : input.weather.status !== "stable"
       ? "Hold pier messaging tight and keep boarding windows matched to the weather picture."
       : "Keep the pier clock synced to bus arrival timing so the handoff stays clean on the operator wall.",
   ];
@@ -568,7 +582,10 @@ function applyTouchpointScenario(
       demandRate,
       supplyRate,
       transferSlackMinutes,
-      status: modeledTouchpointStatus(transferSlackMinutes),
+      status:
+        transferSlackMinutes === null
+          ? touchpoint.status
+          : modeledTouchpointStatus(transferSlackMinutes),
       summary:
         scenario === "tourism-surge-weekend"
           ? "Passenger lift is heavy and the bus-to-boat join needs queue discipline before the next departure wave."
@@ -773,6 +790,7 @@ export async function loadOperationsDashboard(options?: {
   }), scenario);
   const effectiveTrafficEvents = scenarioTrafficEventCount(traffic.events.length, scenario);
   const trafficFriction = buildTrafficConstraint({
+    reporting: traffic.status === "ok" || traffic.status === "scenario",
     eventCount: effectiveTrafficEvents,
     transferGap: cityTransferSupply.gapRate,
   });
@@ -785,6 +803,7 @@ export async function loadOperationsDashboard(options?: {
     airportDemand,
     buses: buses.buses,
     busesSource: buses.sourceSummary,
+    busesReporting: buses.ok !== false && buses.mode !== "degraded",
     maritime,
   }), scenario);
   const generatedAt = new Date().toISOString();
@@ -835,7 +854,7 @@ export async function loadOperationsDashboard(options?: {
       airportDemand,
       cityTransferSupply,
       traffic: trafficFriction,
-      weatherStatus: weather.status,
+      weather,
       touchpoints,
       scenario,
     }),

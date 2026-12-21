@@ -466,17 +466,16 @@ async function validateCamera(camera: PublicCamera) {
       }),
     } satisfies PublicCamera;
   } catch {
-    const fallbackLive = Boolean(camera.embedUrl || camera.validationState === "verified");
     return {
       ...camera,
-      operationalState: fallbackLive ? ("live" as const) : ("offline" as const),
+      operationalState: "offline" as const,
       lastCheckedAt: checkedAt,
       lastHttpStatus: null,
-      lastFrameAt: fallbackLive ? checkedAt : null,
+      lastFrameAt: null,
       freshness: buildFreshness({
         checkedAt,
-        observedAt: fallbackLive ? checkedAt : null,
-        fallbackTier: fallbackLive ? "live" : "unavailable",
+        observedAt: null,
+        fallbackTier: "unavailable",
         sourceIds: [camera.provider],
       }),
     } satisfies PublicCamera;

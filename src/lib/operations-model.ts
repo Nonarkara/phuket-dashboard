@@ -120,7 +120,7 @@ export function interpolateCoordinates(
 
 export function modeledTouchpointStatus(slackMinutes: number | null): ExecutiveStatus {
   if (slackMinutes === null) {
-    return "stable";
+    return "watch";
   }
 
   if (slackMinutes < 8) {

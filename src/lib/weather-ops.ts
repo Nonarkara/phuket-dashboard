@@ -1,5 +1,6 @@
 import { buildFreshness } from "./freshness";
 import { loadMarineStatus } from "./governor";
+import { openMeteo } from "./open-meteo";
 import { loadRainfallPoints } from "./rainfall";
 import type {
   ExecutiveStatus,
@@ -15,7 +16,7 @@ const PHUKET_AIRPORT = { lat: 8.1132, lng: 98.3069 };
 
 function weatherCodeLabel(code: number | null) {
   if (code === null) {
-    return "Operationally stable";
+    return "No weather reading";
   }
 
   if ([95, 96, 99].includes(code)) return "Thunderstorm";
@@ -64,38 +65,19 @@ function summarizeSeaState(marine: MarineStatusResponse) {
 }
 
 async function fetchOpenMeteoWeather() {
-  try {
-    const url =
-      `https://api.open-meteo.com/v1/forecast?latitude=${PHUKET_AIRPORT.lat}&longitude=${PHUKET_AIRPORT.lng}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code&timezone=Asia%2FBangkok`;
-    const response = await fetch(url, {
-      signal: AbortSignal.timeout(8000),
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const payload = (await response.json()) as {
-      current?: {
-        time?: string;
-        temperature_2m?: number;
-        relative_humidity_2m?: number;
-        wind_speed_10m?: number;
-        precipitation?: number;
-        weather_code?: number;
-      };
+  const payload = await openMeteo<{
+    current?: {
+      time?: string;
+      temperature_2m?: number;
+      relative_humidity_2m?: number;
+      wind_speed_10m?: number;
+      precipitation?: number;
+      weather_code?: number;
     };
-
-    if (!payload.current) {
-      return null;
-    }
-
-    return payload.current;
-  } catch {
-    return null;
-  }
+  }>(
+    `https://api.open-meteo.com/v1/forecast?latitude=${PHUKET_AIRPORT.lat}&longitude=${PHUKET_AIRPORT.lng}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code&timezone=Asia%2FBangkok`,
+  );
+  return payload?.current ?? null;
 }
 
 async function fetchTmdWarningCount() {
@@ -154,19 +136,21 @@ function buildSourceSummary(
         ? "Scenario weather model"
         : mode === "live"
           ? "Operational weather model"
-          : "Fallback weather model",
+          : "Open-Meteo weather",
     mode,
     sources: scenarioMode
       ? [`${scenario} weather drill`, "Rainfall cache", "Marine corridor status"]
       : warningCount > 0
-        ? ["Open-Meteo forecast", "Rainfall cache", "Marine corridor status", "TMD warnings"]
-        : ["Open-Meteo forecast", "Rainfall cache", "Marine corridor status"],
+        ? ["Open-Meteo forecast", "Marine corridor status", "TMD warnings"]
+        : ["Open-Meteo forecast", "Marine corridor status"],
     note:
       scenarioMode
         ? "Weather pressure is being forced into a deterministic drill mode."
-        : warningCount > 0
-          ? "Live TMD warnings are layered into the weather picture."
-          : "Weather picture is built from Open-Meteo plus local rainfall and marine posture.",
+        : mode === "degraded"
+          ? "No record from Open-Meteo weather right now."
+          : warningCount > 0
+            ? "Live TMD warnings are layered into the weather picture."
+            : "Weather picture is built from Open-Meteo plus marine posture.",
     freshness,
   };
 }
@@ -188,7 +172,9 @@ export async function loadOperationalWeather(options?: {
   ]);
 
   const generatedAt = new Date().toISOString();
-  let rainfallMm = currentWeather?.precipitation ?? localRainfallPeak(rainfall);
+  // Stored rainfall carries no age here, so it only seeds the drills.
+  let rainfallMm =
+    currentWeather?.precipitation ?? (scenarioMode ? localRainfallPeak(rainfall) : null);
   let windKph = currentWeather?.wind_speed_10m ?? null;
   let temperatureC = currentWeather?.temperature_2m ?? null;
   let humidityPct = currentWeather?.relative_humidity_2m ?? null;
@@ -214,25 +200,27 @@ export async function loadOperationalWeather(options?: {
     condition = "Stable recovery";
   }
 
-  const status = deriveStatus({
+  const noReading = !scenarioMode && (rainfallMm === null || windKph === null);
+  const measured = deriveStatus({
     rainfallMm,
     windKph,
     warningCount: scenarioMode ? 0 : warningCount,
   });
+  const status = noReading && measured === "stable" ? "watch" : measured;
   const seaState = summarizeSeaState(marine);
-  const mode = scenarioMode ? "modeled" : currentWeather ? "live" : "hybrid";
+  const mode = scenarioMode ? "modeled" : noReading ? "degraded" : "live";
   const freshness = buildFreshness({
     checkedAt: generatedAt,
     observedAt:
       scenarioMode
         ? generatedAt
         : currentWeather?.time
-          ? new Date(currentWeather.time).toISOString()
-          : marine.freshness.observedAt ?? generatedAt,
-    fallbackTier: scenarioMode ? "scenario" : currentWeather ? "live" : "reference",
+          ? new Date(`${currentWeather.time}+07:00`).toISOString()
+          : null,
+    fallbackTier: scenarioMode ? "scenario" : noReading ? "unavailable" : "live",
     sourceIds: scenarioMode
       ? [`${scenario} weather drill`, "Marine corridor status"]
-      : ["Open-Meteo forecast", "Rainfall cache", "Marine corridor status"],
+      : ["Open-Meteo forecast", "Marine corridor status"],
   });
   const evidence: MetricEvidence[] = [
     {
@@ -240,7 +228,7 @@ export async function loadOperationalWeather(options?: {
       label: "Rain load",
       value: rainfallMm,
       displayValue: rainfallMm !== null ? `${rainfallMm.toFixed(1)} mm` : "--",
-      source: "Rainfall cache",
+      source: "Open-Meteo forecast",
       freshness,
     },
     {
@@ -258,12 +246,15 @@ export async function loadOperationalWeather(options?: {
     mode,
     status,
     condition,
-    summary:
-      status === "intervene"
+    summary: noReading
+      ? warningCount > 0
+        ? "The Met Department has a warning out. No record from Open-Meteo weather right now."
+        : "No record from Open-Meteo weather right now."
+      : status === "intervene"
         ? "Weather pressure is strong enough to threaten road timing, pier departures, or visible queue discipline."
         : status === "watch"
           ? "Rain and wind need to stay in the transfer picture, but the corridor is still manageable."
-          : "Weather pressure is present but not the lead operational constraint right now.",
+          : "Rain and wind at the airport are below the watch level.",
     temperatureC,
     humidityPct,
     rainfallMm,

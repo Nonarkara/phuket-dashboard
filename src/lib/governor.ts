@@ -12,6 +12,7 @@ import {
   newestObservedAt,
   summarizeFreshness,
 } from "./freshness";
+import { openMeteo } from "./open-meteo";
 import { toIsoOrNull } from "./dates";
 import { loadPublicCameraFeed } from "./public-cameras";
 import { loadThailandIncidents } from "./thailand-monitor";
@@ -157,8 +158,23 @@ function statusFromNarrativeVolume(value: string) {
   return "stable";
 }
 
-function narrativeWeight(status: ExecutiveStatus) {
-  return STATUS_PRIORITY[status] * 10;
+/**
+ * Calm readings add nothing, however many there are. One raised field reading raises the
+ * corridor; news and incidents only count by adding up.
+ */
+export function corridorPosture(
+  field: Array<{ status: ExecutiveStatus; weight: number }>,
+  news: Array<{ status: ExecutiveStatus }> = [],
+  incidentPoints = 0,
+): ExecutiveStatus {
+  const score =
+    field.reduce((sum, item) => sum + (STATUS_PRIORITY[item.status] - 1) * item.weight, 0) +
+    news.reduce((sum, item) => sum + (STATUS_PRIORITY[item.status] - 1) * 10, 0) +
+    incidentPoints;
+
+  if (field.some((item) => item.status === "intervene") || score >= 78) return "intervene";
+  if (field.some((item) => item.status === "watch") || score >= 42) return "watch";
+  return "stable";
 }
 
 function inferMarineStatus({
@@ -387,7 +403,7 @@ function buildUnavailableMarineCorridors(updatedAt = new Date().toISOString()) {
     locationLabel: point.locationLabel,
     focusArea: point.focusArea,
     center: point.center,
-    status: "stable" as const,
+    status: "watch" as const,
     summary: `${point.label} is missing fresh marine data. Keep this corridor visible, but do not treat it as an operational read.`,
     alertPosture: "Data unavailable",
     waveHeightMeters: null,
@@ -501,7 +517,7 @@ async function fetchLiveMarineCorridors() {
   const liveCorridors: MarineCorridorStatus[] = await Promise.all(
     MARINE_POINTS.map(async (point) => {
       const [marinePayload, weatherPayload] = await Promise.all([
-        fetchJsonWithTimeout<{
+        openMeteo<{
           current?: {
             wave_height?: number;
             swell_wave_height?: number;
@@ -510,7 +526,7 @@ async function fetchLiveMarineCorridors() {
         }>(
           `https://marine-api.open-meteo.com/v1/marine?latitude=${point.center[1]}&longitude=${point.center[0]}&current=wave_height,swell_wave_height,wind_wave_height&forecast_days=1&timezone=Asia%2FBangkok`,
         ),
-        fetchJsonWithTimeout<{
+        openMeteo<{
           current?: {
             wind_speed_10m?: number;
             wind_gusts_10m?: number;
@@ -1655,35 +1671,25 @@ function buildCorridorPriorities({
         corridor.aliases,
       ),
     );
-    const corridorScore =
-      disasterAlerts.reduce(
-        (sum, alert) => sum + STATUS_PRIORITY[alert.severity] * 16,
-        0,
-      ) +
-      maritimeContacts.reduce(
-        (sum, vessel) => sum + STATUS_PRIORITY[vessel.status] * 12,
-        0,
-      ) +
-      marineCorridors.reduce((sum, item) => sum + STATUS_PRIORITY[item.status] * 18, 0) +
-      tourismNodes.reduce((sum, hotspot) => sum + STATUS_PRIORITY[hotspot.status] * 10, 0) +
-      vibeCards.reduce((sum, item) => sum + STATUS_PRIORITY[item.status] * 14, 0) +
-      signals.reduce((sum, item) => sum + narrativeWeight(item.status), 0) +
-      corridorIncidents.reduce(
-        (sum, incident) => sum + 10 + incident.properties.fatalities * 6,
-        0,
-      ) +
-      (corridor.id === "airport-patong" ? (airspace.count ?? 0) * 1.4 : 0);
-    const status =
-      disasterAlerts.some((item) => item.severity === "intervene") ||
-      maritimeContacts.some((item) => item.status === "intervene") ||
-      marineCorridors.some((item) => item.status === "intervene") ||
-      tourismNodes.some((item) => item.status === "intervene") ||
-      vibeCards.some((item) => item.status === "intervene") ||
-      corridorScore >= 78
-        ? "intervene"
-        : corridorScore >= 42
-          ? "watch"
-          : "stable";
+    const fieldReadings = [
+      ...disasterAlerts.map((item) => ({ status: item.severity, weight: 16 })),
+      ...maritimeContacts.map((item) => ({ status: item.status, weight: 12 })),
+      ...marineCorridors.map((item) => ({ status: item.status, weight: 18 })),
+      ...tourismNodes.map((item) => ({ status: item.status, weight: 10 })),
+      ...vibeCards.map((item) => ({ status: item.status, weight: 14 })),
+    ];
+    const noReadings =
+      fieldReadings.length + signals.length + corridorIncidents.length === 0;
+    const status = noReadings
+      ? "watch"
+      : corridorPosture(
+          fieldReadings,
+          signals,
+          corridorIncidents.reduce(
+            (sum, incident) => sum + 10 + incident.properties.fatalities * 6,
+            0,
+          ),
+        );
     const corridorAction =
       actionFromDisasterAlert(disasterAlerts[0]) ??
       actionFromMaritimeContact(maritimeContacts[0]) ??
@@ -1696,8 +1702,9 @@ function buildCorridorPriorities({
       id: corridor.id,
       label: corridor.label,
       status,
-      summary:
-        status === "intervene"
+      summary: noReadings
+        ? `No fresh readings for ${corridor.label} right now.`
+        : status === "intervene"
           ? `${corridor.label} needs executive attention today.`
           : status === "watch"
             ? `${corridor.label} is elevated and worth a governor glance.`
@@ -2088,13 +2095,19 @@ export async function buildGovernorBrief(
     },
   ];
 
+  // A concern whose feeds are all silent is unknown, not calm.
+  const isBlind = (concern: (typeof concernSpecs)[number]) =>
+    concern.status !== "intervene" && concern.freshness?.isFresh === false;
+  const measuredConcerns = concernSpecs.filter((concern) => !isBlind(concern));
   const topConcerns = concernSpecs.map(
     (concern): GovernorConcern => ({
       id: concern.id,
       label: concern.label,
-      status: concern.status,
-      summary: concern.summary,
-      whyNow: concern.whyNow,
+      status: isBlind(concern) ? "watch" : concern.status,
+      summary: isBlind(concern)
+        ? `No record for ${concern.label.toLowerCase()} right now.`
+        : concern.summary,
+      whyNow: isBlind(concern) ? "Its feeds are not reporting." : concern.whyNow,
       metricLabel: concern.metric.label,
       metricValue: concern.metric.value,
       action: concern.action,
@@ -2104,10 +2117,11 @@ export async function buildGovernorBrief(
     }),
   );
 
+  const mostlyBlind = measuredConcerns.length * 2 < concernSpecs.length;
   const postureLevel =
-    topConcerns.some((concern) => concern.status === "intervene")
+    measuredConcerns.some((concern) => concern.status === "intervene")
       ? "intervene"
-      : topConcerns.some((concern) => concern.status === "watch")
+      : mostlyBlind || measuredConcerns.some((concern) => concern.status === "watch")
         ? "watch"
         : "stable";
   const nextActions = uniqueStrings(
@@ -2128,12 +2142,16 @@ export async function buildGovernorBrief(
       label:
         postureLevel === "intervene"
           ? "Executive attention needed"
+          : mostlyBlind
+            ? "Not enough live data"
           : postureLevel === "watch"
             ? "Watch with focused interventions"
             : "Stable island posture",
       summary:
         postureLevel === "intervene"
           ? `Marine risk, access pressure, or narrative heat is strong enough that the governor should clear issues today rather than simply monitor them.`
+          : mostlyBlind
+            ? `Only ${measuredConcerns.length} of ${concernSpecs.length} areas are reporting. Check the field by phone before calling the island calm.`
           : postureLevel === "watch"
             ? `The island is manageable, but one or more corridors need a tighter watch cycle and visible executive intent.`
             : `The island is broadly stable; use the war room to confirm, not chase, isolated noise.`,

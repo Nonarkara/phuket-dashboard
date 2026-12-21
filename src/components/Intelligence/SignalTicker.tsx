@@ -47,6 +47,10 @@ export default function SignalTicker({
       })[0]
     : null;
 
+  // A silent feed is "n/a", never "clear" or "normal".
+  const alertsKnown = Boolean(disaster && (disaster.alerts.length > 0 || disaster.freshness?.isFresh));
+  const freshMarine = marine?.corridors.filter((c) => c.freshness?.isFresh) ?? [];
+
   const coreItems = [
     {
       id: "posture",
@@ -58,17 +62,17 @@ export default function SignalTicker({
     {
       id: "marine",
       label: "Marine lead",
-      value: topMarine?.label ?? "Patong coast",
+      value: topMarine?.label ?? "n/a",
       delta:
         topMarine?.waveHeightMeters != null
           ? `${topMarine.waveHeightMeters.toFixed(1)}m`
-          : "monitor",
+          : "n/a",
       tone: toneFromStatus(topMarine?.status ?? "watch"),
     },
     {
       id: "city-vibe",
       label: "City vibe",
-      value: topVibe?.label ?? "Patong",
+      value: topVibe?.label ?? "n/a",
       delta:
         topVibe?.pulseIndex != null
           ? `${topVibe.pulseIndex}`
@@ -78,8 +82,8 @@ export default function SignalTicker({
     {
       id: "mood",
       label: "Narrative",
-      value: topMood?.zone ?? "Island-wide",
-      delta: topMood?.kind ?? "watch",
+      value: topMood?.zone ?? "n/a",
+      delta: topMood?.kind ?? "n/a",
       tone: toneFromStatus(topMood?.status ?? "watch"),
     },
   ];
@@ -89,38 +93,48 @@ export default function SignalTicker({
     {
       id: "alerts",
       label: "Alerts",
-      value: disaster?.alerts?.length
-        ? `${disaster.alerts.length} active`
-        : "None",
-      delta: disaster?.alerts?.some((a) => a.severity === "intervene") ? "warning" : "clear",
-      tone: disaster?.alerts?.length ? "up" as const : "down" as const,
+      value: !alertsKnown
+        ? "n/a"
+        : disaster?.alerts.length
+          ? `${disaster.alerts.length} active`
+          : "None",
+      delta: !alertsKnown
+        ? "n/a"
+        : disaster?.alerts.some((a) => a.severity === "intervene") ? "warning" : "clear",
+      tone: !alertsKnown
+        ? "neutral" as const
+        : disaster?.alerts.length ? "up" as const : "down" as const,
     },
     {
       id: "cameras",
       label: "CCTV",
-      value: cameraCount ? `${cameraCount} feeds` : "0",
-      delta: cameraCount && cameraCount > 0 ? "online" : "offline",
+      value: cameraCount === undefined ? "n/a" : `${cameraCount} live`,
+      delta: cameraCount === undefined ? "n/a" : cameraCount > 0 ? "online" : "offline",
       tone: cameraCount && cameraCount > 0 ? "down" as const : "neutral" as const,
     },
     {
       id: "corridors",
       label: "Marine zones",
-      value: marine?.corridors?.length
-        ? `${marine.corridors.length} zones`
-        : "N/A",
-      delta: marine?.corridors?.some((c) => c.status === "intervene") ? "alert" : "normal",
-      tone: marine?.corridors?.some((c) => c.status === "intervene") ? "up" as const : "down" as const,
+      value: freshMarine.length ? `${freshMarine.length} zones` : "n/a",
+      delta: !freshMarine.length
+        ? "n/a"
+        : freshMarine.some((c) => c.status === "intervene") ? "alert" : "normal",
+      tone: !freshMarine.length
+        ? "neutral" as const
+        : freshMarine.some((c) => c.status === "intervene") ? "up" as const : "down" as const,
     },
     {
       id: "vibes",
       label: "Tourism pulse",
       value: cityVibes?.zones?.length
         ? `${cityVibes.zones.length} zones`
-        : "N/A",
+        : "n/a",
       delta: topVibe?.pulseIndex != null
         ? topVibe.pulseIndex > 70 ? "busy" : "moderate"
         : "n/a",
-      tone: topVibe?.pulseIndex != null && topVibe.pulseIndex > 70 ? "up" as const : "down" as const,
+      tone: topVibe?.pulseIndex == null
+        ? "neutral" as const
+        : topVibe.pulseIndex > 70 ? "up" as const : "down" as const,
     },
   ];
 
@@ -152,7 +166,7 @@ export default function SignalTicker({
         return (
           <div
             key={item.id}
-            className="flex w-[190px] shrink-0 items-center justify-between gap-2 border-r border-[var(--line)] px-3 last:border-r-0 sm:w-auto sm:min-w-0 sm:px-4 wall:gap-1 wall:px-3"
+            className="flex w-max shrink-0 items-center justify-between gap-2 border-r border-[var(--line)] px-3 last:border-r-0 sm:w-auto sm:min-w-0 sm:px-4 wall:gap-1 wall:px-3"
           >
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <span className="whitespace-nowrap text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">

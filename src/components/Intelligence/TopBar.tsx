@@ -16,6 +16,8 @@ import { glancePresentation, type GlanceLang, type OperatorGlance } from "../../
 
 interface TopBarProps {
   brief: GovernorBrief | null;
+  /** A named drill is on: every number is modelled. */
+  drill?: boolean;
   visitorOrigins: PhuketVisitorOriginsResponse | null;
   operatorGlance?: OperatorGlance | null;
   glanceLang?: GlanceLang;
@@ -95,6 +97,7 @@ export default function TopBar({
   onOpenModuleSelector,
   isDark,
   onToggleDark,
+  drill = false,
 }: TopBarProps) {
   const [time, setTime] = useState("");
   const [narrative, setNarrative] = useState<GovernorNarrativeResponse | null>(null);
@@ -341,6 +344,11 @@ export default function TopBar({
 
         {/* Right: Clock + utils */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+          {drill && (
+            <span className="border border-[var(--warn)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--warn)] wall:text-[20px]">
+              Drill<span className="hidden sm:inline">: modelled data</span>
+            </span>
+          )}
           <div className="flex items-baseline gap-1 sm:gap-1.5">
             <span className="font-mono text-[13px] font-bold tracking-normal text-[var(--ink)] wall:text-[28px] sm:text-[20px] sm:tracking-tighter">
               {time || "--:--:--"}

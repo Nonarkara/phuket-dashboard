@@ -254,11 +254,11 @@ export default function GovernorDailyBrief({ brief, operations }: Props) {
       />
 
       <BriefBlock
-        title="Tomorrow's risk"
+        title="Weather and sea"
         accent="var(--warn)"
         icon={<CloudLightning size={11} className="text-[var(--warn)]" />}
         items={risk ? [risk] : []}
-        emptyText={operations ? "No weather or sea warning in the 24 h forecast." : "Waiting for the forecast."}
+        emptyText={operations ? "No weather or sea warning right now." : "Waiting for the weather feed."}
       />
 
       <RoadSafetyBenchmark />
@@ -912,7 +912,7 @@ function computeRisk(
   operations: OperationsDashboardResponse | null,
   marine?: MarineConditions | null,
 ): BriefItem | null {
-  // Wave forecast — if yellow today, flag as tomorrow's risk
+  // A yellow flag now, with a bigger sea in the next 24 h, comes first.
   if (marine?.beachFlag === "yellow") {
     const peakWave = Math.max(...marine.forecastHourly.slice(0, 24).map((h) => h.waveHeight));
     if (peakWave > 1.5) {
@@ -928,6 +928,16 @@ function computeRisk(
   }
   if (!operations) return null;
   const weather = operations.weatherConstraint;
+  if (weather?.mode === "degraded" && weather.status !== "intervene") {
+    return {
+      id: "risk-weather-blind",
+      headline: "No weather reading",
+      why: weather.summary,
+      source: "Open-Meteo / TMD",
+      action: "Check by phone",
+      actionType: "hold_posture",
+    };
+  }
   if (weather && weather.status !== "stable") {
     return {
       id: "risk-weather",
