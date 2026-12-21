@@ -44,7 +44,7 @@ export default function LopburiTicker({
       });
       for (const s of flood.stations.filter((x) => x.status === "critical" || x.status === "warning").slice(0, 4)) {
         out.push({
-          text: `${s.status.toUpperCase()} · ${s.name} (${s.district}) ${s.bankLevelMsl > 0 ? `${s.capacityPct}% bank` : `${s.rainfall24h}mm/24h`}`,
+          text: `${s.status.toUpperCase()} · ${s.name} (${s.district}) ${s.capacityPct !== null ? `${s.capacityPct}% bank` : `${s.rainfall24h}mm/24h`}`,
           color: s.status === "critical" ? "#ef4444" : "#f59e0b",
         });
       }

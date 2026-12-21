@@ -62,7 +62,7 @@ export function num(value: unknown): number | null {
 /** ThaiWater prints Bangkok wall time with no zone. */
 const bangkokIso = (t?: string) => (t ? `${t.replace(" ", "T")}:00+07:00` : null);
 
-const ADVICE: Record<FloodStation["status"], string> = {
+export const ADVICE: Record<FloodStation["status"], string> = {
   normal: "No flood signal at this station.",
   watch: "Watch this station.",
   warning: "High. Follow DDPM notices, call 1784.",

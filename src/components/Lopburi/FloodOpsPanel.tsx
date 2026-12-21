@@ -75,13 +75,17 @@ function StationRow({ station, is4K }: { station: LopburiFloodStation; is4K: boo
             {isRainGauge ? "gauge" : `${station.bankLevelMsl}m`}
           </span>
         </span>
-        <span>
-          CAP <span className="text-[var(--ink)]">{station.capacityPct}%</span>
-        </span>
+        {station.capacityPct !== null && (
+          <span>
+            CAP <span className="text-[var(--ink)]">{station.capacityPct}%</span>
+          </span>
+        )}
       </div>
-      <div className="mt-1">
-        <CapacityBar pct={station.capacityPct} status={station.status} />
-      </div>
+      {station.capacityPct !== null && (
+        <div className="mt-1">
+          <CapacityBar pct={station.capacityPct} status={station.status} />
+        </div>
+      )}
     </div>
   );
 }

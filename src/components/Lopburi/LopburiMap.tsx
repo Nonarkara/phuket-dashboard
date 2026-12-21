@@ -176,7 +176,7 @@ export default function LopburiMap({
         getPosition: (d) => [d.lon, d.lat],
         getFillColor: (d) => [...STATUS_RGB[d.status], 200] as [number, number, number, number],
         getLineColor: [255, 255, 255, 220],
-        getRadius: (d) => 500 + d.capacityPct * 14,
+        getRadius: (d) => 500 + (d.capacityPct ?? 0) * 14,
         radiusMinPixels: 5,
         radiusMaxPixels: 26,
         lineWidthMinPixels: 1,
@@ -235,7 +235,7 @@ export default function LopburiMap({
           if (!object) return null;
           const o = object as LopburiFloodStation | CctvSlot;
           if ("capacityPct" in o) {
-            return { text: `${o.name}\n${o.status.toUpperCase()} · ${o.capacityPct}% bank capacity` };
+            return { text: `${o.name}\n${o.status.toUpperCase()} · ${o.capacityPct === null ? `${o.rainfall24h ?? "n/a"} mm rain in 24 h` : `channel ${o.capacityPct}% full`}` };
           }
           return { text: `${o.label}\nCCTV ${o.status === "live" ? "LIVE" : "slot"}` };
         }}
@@ -433,10 +433,12 @@ export default function LopburiMap({
                   <span>RAIN 24H</span>
                   <span className="text-[var(--ink)]">{selection.station.rainfall24h === null ? "n/a" : `${selection.station.rainfall24h} mm`}</span>
                 </div>
-                <div className="flex justify-between font-mono">
-                  <span>CAPACITY</span>
-                  <span className="text-[var(--ink)]">{selection.station.capacityPct}%</span>
-                </div>
+                {selection.station.capacityPct !== null && (
+                  <div className="flex justify-between font-mono">
+                    <span>CAPACITY</span>
+                    <span className="text-[var(--ink)]">{selection.station.capacityPct}%</span>
+                  </div>
+                )}
                 <p className="border-t border-[var(--line)] pt-1 leading-[13px] wall:leading-5">
                   {selection.station.advice}
                 </p>

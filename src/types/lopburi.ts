@@ -19,7 +19,7 @@ export interface LopburiFloodStation {
   lon: number;
   waterLevelMsl: number; // meters above MSL
   bankLevelMsl: number; // min bank elevation (critical threshold)
-  capacityPct: number; // % of bank capacity used
+  capacityPct: number | null; // how full the channel is; null for a rain gauge
   status: FloodStationStatus;
   trend: "rising" | "falling" | "stable";
   rainfall24h: number | null; // mm
