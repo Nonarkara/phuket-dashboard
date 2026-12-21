@@ -39,20 +39,25 @@ export interface ThreeWalkthroughEngineProps {
   }) => void;
 }
 
-// Landmark spatial anchors in local 3D coordinate space (meters)
+// Where the visitor stands to look at each place, in scene metres. The scene is a
+// drawing of Old Town's four streets, not a survey: distances are compressed.
+// heading 0 looks at the south side of the street, Math.PI at the north side.
 export const LANDMARK_3D_COORDINATES: Record<string, { x: number; z: number; heading: number }> = {
-  // Thalang Road
-  "kopitiam-by-wilai": { x: -8, z: 2.2, heading: 0 }, // North side facing South
-  "the-memory-at-on-on-hotel": { x: -28, z: 58, heading: 0 }, // Phang Nga Rd
-  "tu-kab-khao": { x: 18, z: 58, heading: 0 }, // Phang Nga Rd
-  // Soi Romanee Corridor
-  "torrys-ice-cream": { x: 9.8, z: -24, heading: -Math.PI / 2 }, // Soi Romanee West side facing East
-  // Dibuk Road
-  "raya-restaurant": { x: 42, z: -58, heading: Math.PI },
-  "lock-tien-food-court": { x: -36, z: -58, heading: 0 },
-  "one-chun-cafe": { x: 30, z: -8, heading: 0 },
-  "phuket-thai-hua-museum": { x: -55, z: 2.2, heading: 0 },
+  "kopitiam-by-wilai": { x: -10, z: 2.8, heading: Math.PI },
+  "one-chun-cafe": { x: 30, z: -2.8, heading: 0 },
+  "phuket-thai-hua-museum": { x: -55, z: -2.8, heading: 0 },
+  "the-memory-at-on-on": { x: -30, z: 57.2, heading: 0 },
+  "tu-kab-khao": { x: 20, z: 57.2, heading: 0 },
+  "torrys-ice-cream": { x: 10.8, z: -21.6, heading: -Math.PI / 2 },
+  "raya-restaurant": { x: 40, z: -57.2, heading: Math.PI },
+  "lock-tien-food-court": { x: -35, z: -62.8, heading: 0 },
 };
+
+/** From the viewing spot across the street to the shopfront. */
+const FACADE_M = 9;
+
+// Thalang, Phang Nga and Dibuk Roads, by the z of their centre line.
+const STREET_Z = [0, 60, -60];
 
 export const ThreeWalkthroughEngine: React.FC<ThreeWalkthroughEngineProps> = ({
   places,
@@ -121,17 +126,21 @@ export const ThreeWalkthroughEngine: React.FC<ThreeWalkthroughEngineProps> = ({
     cameraRef.current.updateProjectionMatrix();
   }, [focalLengthMm]);
 
-  // Teleport to selected place if requested
-  useEffect(() => {
-    if (!selectedPlaceId) return;
-    const target = LANDMARK_3D_COORDINATES[selectedPlaceId];
-    if (target) {
-      // Smoothly place camera right at doorstep looking at facade
-      playerPos.current.set(target.x, 1.65, target.z);
-      playerYaw.current = target.heading;
-      playerPitch.current = 0.05;
-    }
+  // Stand across the street from the chosen place, a little off square so the street recedes
+  const standAtSelected = useCallback(() => {
+    const spot = selectedPlaceId && LANDMARK_3D_COORDINATES[selectedPlaceId];
+    if (!spot) return;
+    playerPos.current.set(spot.x, 1.65, spot.z);
+    playerYaw.current = spot.heading + 0.3;
+    playerPitch.current = 0.05;
   }, [selectedPlaceId]);
+
+  // The scene below is built once, so its key handler reads the latest version from here
+  const standRef = useRef(standAtSelected);
+  useEffect(() => {
+    standRef.current = standAtSelected;
+    standAtSelected();
+  }, [standAtSelected]);
 
   // Build the complete 3D scene
   useEffect(() => {
@@ -156,7 +165,7 @@ export const ThreeWalkthroughEngine: React.FC<ThreeWalkthroughEngineProps> = ({
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     rendererRef.current = renderer;
 
     container.innerHTML = "";
@@ -278,67 +287,59 @@ export const ThreeWalkthroughEngine: React.FC<ThreeWalkthroughEngineProps> = ({
       PERANAKAN_PALETTE.teakWood,
     ];
 
-    // North side of Thalang Road (facing South, z = -6.25)
-    for (let x = -80; x <= 80; x += 5.0) {
-      // Leave gap for Soi Romanee junction at x = 7 to 13
-      if (x >= 6 && x <= 14) continue;
+    /** The place whose viewing spot looks straight at this shophouse gets its sign. */
+    const signAt = (x: number, streetZ: number, facing: "north" | "south") => {
+      const place = places.find((p) => {
+        const spot = LANDMARK_3D_COORDINATES[p.id];
+        return (
+          spot &&
+          spot.x === x &&
+          Math.abs(spot.z - streetZ) < 4 &&
+          (spot.heading === 0) === (facing === "north")
+        );
+      });
+      return place && { text: place.nameTh, subText: place.name, color: "#3A291E" };
+    };
 
-      const colorIdx = Math.abs(Math.floor(x * 7)) % pastelColors.length;
-      const shutterIdx = Math.abs(Math.floor(x * 3)) % shutterColors.length;
-      const isThreeStory = Math.abs(x) % 3 === 0;
+    // Shophouses on both sides of each street
+    for (const streetZ of STREET_Z) {
+      for (const facing of ["south", "north"] as const) {
+        const side = facing === "south" ? -6.25 : 6.25;
+        for (let x = -80; x <= 80; x += 5) {
+          // Soi Romanee joins Thalang's north side and Dibuk's south side at x = 10
+          const meetsRomanee =
+            (streetZ === 0 && facing === "south") || (streetZ === -60 && facing === "north");
+          if (meetsRomanee && x >= 6 && x <= 14) continue;
 
-      const unit = createSinoPortugueseUnit(
-        {
-          x,
-          z: -6.25,
-          width: 4.8,
-          depth: 16,
-          height: isThreeStory ? 11.2 : 8.8,
-          stories: isThreeStory ? 3 : 2,
-          wallColor: pastelColors[colorIdx],
-          shutterColor: shutterColors[shutterIdx],
-          hasArchway: true,
-          hasLanterns: true,
-          facing: "south",
-          venueSign:
-            Math.abs(x + 8) < 2
-              ? { text: "โกปี๊เตี๊ยม", subText: "Kopitiam by Wilai", color: "#3A291E" }
-              : undefined,
-        },
-        toneMode
-      );
-      scene.add(unit);
-    }
-
-    // South side of Thalang Road (facing North, z = 6.25)
-    for (let x = -80; x <= 80; x += 5.0) {
-      const colorIdx = Math.abs(Math.floor(x * 11)) % pastelColors.length;
-      const shutterIdx = Math.abs(Math.floor(x * 5)) % shutterColors.length;
-      const isThreeStory = Math.abs(x) % 4 === 0;
-
-      const unit = createSinoPortugueseUnit(
-        {
-          x,
-          z: 6.25,
-          width: 4.8,
-          depth: 16,
-          height: isThreeStory ? 11.2 : 8.8,
-          stories: isThreeStory ? 3 : 2,
-          wallColor: pastelColors[colorIdx],
-          shutterColor: shutterColors[shutterIdx],
-          hasArchway: true,
-          hasLanterns: true,
-          facing: "north",
-        },
-        toneMode
-      );
-      scene.add(unit);
+          const [a, b, every] = facing === "south" ? [7, 3, 3] : [11, 5, 4];
+          const isThreeStory = Math.abs(x) % every === 0;
+          scene.add(
+            createSinoPortugueseUnit(
+              {
+                x,
+                z: streetZ + side,
+                width: 4.8,
+                depth: 16,
+                height: isThreeStory ? 11.2 : 8.8,
+                stories: isThreeStory ? 3 : 2,
+                wallColor: pastelColors[Math.abs(x * a + streetZ) % pastelColors.length],
+                shutterColor: shutterColors[Math.abs(x * b + streetZ) % shutterColors.length],
+                hasArchway: true,
+                hasLanterns: true,
+                facing,
+                venueSign: signAt(x, streetZ, facing),
+              },
+              toneMode
+            )
+          );
+        }
+      }
     }
 
     // Soi Romanee Shophouse Row (The iconic pink & turquoise pedestrian alley!)
     // West side of Soi Romanee (facing East, x = 6.75)
     for (let z = -12; z >= -54; z -= 4.8) {
-      const isTorrys = Math.abs(z + 24) < 3;
+      const isTorrys = Math.abs(z + 21.6) < 1;
       const wallColor = isTorrys
         ? PERANAKAN_PALETTE.romaneeCoral // Torry's famous pastel pink!
         : pastelColors[Math.abs(Math.floor(z * 3)) % pastelColors.length];
@@ -497,13 +498,16 @@ export const ThreeWalkthroughEngine: React.FC<ThreeWalkthroughEngineProps> = ({
         playerPos.current.x += dx;
         playerPos.current.z += dz;
 
-        // Street corridor bounds check (keep on streets and under arcades)
-        // Thalang corridor: z between -5.5 and +5.5; Soi Romanee: x between 7 and 13
-        if (playerPos.current.z > -8 && playerPos.current.z < 8) {
-          playerPos.current.x = Math.max(-95, Math.min(95, playerPos.current.x));
-        } else if (playerPos.current.x > 6 && playerPos.current.x < 14) {
-          playerPos.current.z = Math.max(-58, Math.min(5, playerPos.current.z));
+        // Stay on the streets: along a street, or up and down Soi Romanee.
+        const pos = playerPos.current;
+        const inRomanee = Math.abs(pos.x - 10) < 2.6 && pos.z < 5 && pos.z > -65;
+        if (!inRomanee) {
+          const street = STREET_Z.reduce((near, z) =>
+            Math.abs(pos.z - z) < Math.abs(pos.z - near) ? z : near
+          );
+          pos.z = Math.max(street - 5, Math.min(street + 5, pos.z));
         }
+        pos.x = Math.max(-80, Math.min(80, pos.x));
       }
 
       // Update camera orientation
@@ -521,7 +525,7 @@ export const ThreeWalkthroughEngine: React.FC<ThreeWalkthroughEngineProps> = ({
       // Notify parent of player position for radar sync
       if (onPlayerMove) {
         const headingDeg =
-          (((-playerYaw.current * 180) / Math.PI + 360) % 360 + 360) % 360;
+          (((180 - (playerYaw.current * 180) / Math.PI) % 360) + 360) % 360;
         const pitchDeg = (playerPitch.current * 180) / Math.PI;
         onPlayerMove({
           x: playerPos.current.x,
@@ -539,8 +543,8 @@ export const ThreeWalkthroughEngine: React.FC<ThreeWalkthroughEngineProps> = ({
         const coords = LANDMARK_3D_COORDINATES[place.id];
         if (!coords) continue;
         const dist = Math.hypot(
-          playerPos.current.x - coords.x,
-          playerPos.current.z - coords.z
+          playerPos.current.x - (coords.x + Math.sin(coords.heading) * FACADE_M),
+          playerPos.current.z - (coords.z + Math.cos(coords.heading) * FACADE_M)
         );
         if (dist < minDistance) {
           minDistance = dist;
@@ -550,7 +554,11 @@ export const ThreeWalkthroughEngine: React.FC<ThreeWalkthroughEngineProps> = ({
 
       if (nearestPlace && minDistance < 35 && cameraRef.current) {
         const coords = LANDMARK_3D_COORDINATES[nearestPlace.id];
-        const venue3DPos = new THREE.Vector3(coords.x, 4.2, coords.z);
+        const venue3DPos = new THREE.Vector3(
+          coords.x + Math.sin(coords.heading) * FACADE_M,
+          5.4,
+          coords.z + Math.cos(coords.heading) * FACADE_M
+        );
         venue3DPos.project(cameraRef.current);
 
         if (venue3DPos.z < 1) {
@@ -590,19 +598,21 @@ export const ThreeWalkthroughEngine: React.FC<ThreeWalkthroughEngineProps> = ({
 
     // ─── 8. Input Event Handlers ──────────────────────────────────────────
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest("input, select, textarea")) return;
+      if (e.code === "KeyF") standRef.current();
       keysPressed.current[e.code] = true;
     };
     const handleKeyUp = (e: KeyboardEvent) => {
       keysPressed.current[e.code] = false;
     };
 
-    const handleMouseDown = (e: MouseEvent) => {
+    const handlePointerDown = (e: PointerEvent) => {
       isDragging.current = true;
       dragStart.current = { x: e.clientX, y: e.clientY };
       startRotation.current = { yaw: playerYaw.current, pitch: playerPitch.current };
     };
 
-    const handleMouseMove = (e: MouseEvent) => {
+    const handlePointerMove = (e: PointerEvent) => {
       if (!isDragging.current) return;
       const dx = e.clientX - dragStart.current.x;
       const dy = e.clientY - dragStart.current.y;
@@ -613,7 +623,7 @@ export const ThreeWalkthroughEngine: React.FC<ThreeWalkthroughEngineProps> = ({
       );
     };
 
-    const handleMouseUp = () => {
+    const handlePointerUp = () => {
       isDragging.current = false;
     };
 
@@ -628,18 +638,20 @@ export const ThreeWalkthroughEngine: React.FC<ThreeWalkthroughEngineProps> = ({
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
-    container.addEventListener("mousedown", handleMouseDown);
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
+    container.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
     window.addEventListener("resize", handleResize);
 
     return () => {
       if (animFrameId.current) cancelAnimationFrame(animFrameId.current);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
-      container.removeEventListener("mousedown", handleMouseDown);
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
+      container.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
       window.removeEventListener("resize", handleResize);
       renderer.dispose();
     };
@@ -648,7 +660,7 @@ export const ThreeWalkthroughEngine: React.FC<ThreeWalkthroughEngineProps> = ({
   return (
     <div className="relative w-full h-full select-none overflow-hidden bg-[#faf9f6]">
       {/* 3D WebGL Canvas */}
-      <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+      <div ref={containerRef} className="w-full h-full touch-none cursor-grab active:cursor-grabbing" />
 
       {/* Dynamic Manga Onomatopoeia Bubble anchored in 3D space */}
       {activeBubble && (
@@ -663,29 +675,18 @@ export const ThreeWalkthroughEngine: React.FC<ThreeWalkthroughEngineProps> = ({
         >
           <div
             style={{ backgroundColor: activeBubble.color }}
-            className="px-3 py-1.5 rounded-none border-2 border-black shadow-[3px_3px_0px_#000] text-black font-black uppercase text-xs tracking-wider flex items-center gap-1.5 animate-bounce"
+            className="px-3 py-1.5 rounded-none border-2 border-black shadow-[3px_3px_0px_#000] whitespace-nowrap text-black font-black text-xs flex items-center gap-1.5"
           >
-            <span className="text-[10px] bg-black text-white px-1 py-0.2">
+            <span className="text-[11px] bg-black text-white px-1 py-0.2">
               {activeBubble.distanceM}m
             </span>
-            <span>{activeBubble.sound}!</span>
+            <span>{activeBubble.sound}</span>
             <span className="font-bold opacity-90">{activeBubble.name}</span>
           </div>
           {/* Comic speech bubble tail */}
           <div className="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black mx-auto" />
         </div>
       )}
-
-      {/* First-person control overlay hint */}
-      <div className="absolute bottom-4 left-4 z-10 bg-white/90 backdrop-blur-sm border border-stone-800 px-3 py-1.5 text-[11px] font-mono text-stone-800 shadow-[2px_2px_0px_#000] flex items-center gap-3">
-        <span className="font-bold bg-stone-900 text-white px-1.5 py-0.5">WASD / ARROWS</span>
-        <span>Walk along street</span>
-        <span className="text-stone-300">|</span>
-        <span className="font-bold bg-stone-900 text-white px-1.5 py-0.5">DRAG</span>
-        <span>Look 360°</span>
-        <span className="text-stone-300">|</span>
-        <span className="text-stone-500">1.65m Eye Level</span>
-      </div>
     </div>
   );
 };

@@ -2,7 +2,8 @@
 // Traceable real coordinates and authentic neighborhood context for
 // Phuket Old Town and Patong, crafted for manga/line-art 3D perspective
 // and smooth neighborhood discovery (inspired by Location Scout / Rokehan).
-// All coordinates are traceable to OpenStreetMap & verified physical addresses.
+// Place and road positions were looked up by name in OpenStreetMap on 21 Dec 2026.
+// (Phang Nga Road keeps an approximate label point.)
 
 export type WalkthroughNeighborhoodId = "phuket-old-town" | "patong";
 
@@ -43,16 +44,8 @@ export interface WalkthroughPlace {
   soundEffectTh: string; // e.g. "อร่อย!", "แซ่บ!", "สดชื่น!", "ตึกเก่า!"
   soundEffectRom: string; // e.g. "AROI!", "ZAP!", "CHILL!", "HISTORIC!"
   comicBubbleColor: string;
-  neighborhoodOrientation: {
-    relativePosition: string; // e.g. "Right next to Torry's, under the pastel pink archways"
-    landmarkProximity: string; // e.g. "45m west of Soi Romanee junction on Thalang Rd"
-    entrySide: "North (Mountain Side)" | "South (Ocean Side)" | "East (Town Center)" | "West (Beachfront)";
-    walkTimeMinutesFromCenter: number;
-    visualCue: string; // e.g. "Look for the giant painted red lobster on the second floor facade"
-  };
   photoScene: {
     heroUrl: string;
-    caption: string;
     aspectRatio: string;
     isHistoricArchival?: boolean;
   };
@@ -112,19 +105,19 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         name: "Thalang Road",
         nameTh: "ถนนถลาง",
         vibe: "Main historic spine; buried underground power cables, pastel shophouse facades, craft boutiques",
-        center: [7.88478, 98.38922],
+        center: [7.88478, 98.38914],
       },
       {
         name: "Soi Romanee",
         nameTh: "ซอยรมณีย์",
         vibe: "Photogenic heritage alley connecting Thalang & Dibuk; former 19th-century entertainment lane",
-        center: [7.88515, 98.38910],
+        center: [7.88537, 98.38916],
       },
       {
         name: "Dibuk Road",
         nameTh: "ถนนดีบุก",
         vibe: "Wide tin-merchants' boulevard; French-colonial colonial mansions, art galleries, Lok Tien food court",
-        center: [7.88600, 98.38950],
+        center: [7.88592, 98.3902],
       },
       {
         name: "Phang Nga Road",
@@ -136,7 +129,7 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         name: "Krabi Road",
         nameTh: "ถนนกระบี่",
         vibe: "Western cultural quarter; Thai Hua Museum, antique printing houses, quiet residential courtyards",
-        center: [7.88520, 98.38680],
+        center: [7.88511, 98.38382],
       },
     ],
     heroArchwaysDescription:
@@ -149,8 +142,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         neighborhoodId: "phuket-old-town",
         category: "michelin-dining",
         categoryLabel: "Michelin Heritage Dining",
-        lat: 7.88636,
-        lng: 98.39185,
+        lat: 7.88593,
+        lng: 98.3909,
         elevationM: 12,
         streetName: "New Dibuk Road",
         streetNameTh: "ถนนดีบุก",
@@ -169,16 +162,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         soundEffectTh: "อร่อยล้ำ!",
         soundEffectRom: "AROI-MAX!",
         comicBubbleColor: "#ff4444",
-        neighborhoodOrientation: {
-          relativePosition: "Corner of Dibuk and Luangpor Wat Chalong Rd, set slightly back behind bougainvillea trees",
-          landmarkProximity: "180m northeast of Thalang Road pedestrian zone",
-          entrySide: "North (Mountain Side)",
-          walkTimeMinutesFromCenter: 3,
-          visualCue: "Two-storey stately ochre mansion with vintage tile driveway and teakwood porch",
-        },
         photoScene: {
           heroUrl: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1000&q=80",
-          caption: "Raya's historic dining room with authentic patterned floor tiles and antique teak fittings",
           aspectRatio: "16/9",
         },
         googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Raya+Restaurant+Phuket+Old+Town",
@@ -191,8 +176,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         neighborhoodId: "phuket-old-town",
         category: "michelin-dining",
         categoryLabel: "Michelin Bib Gourmand",
-        lat: 7.88494,
-        lng: 98.39088,
+        lat: 7.88369,
+        lng: 98.3882,
         elevationM: 11,
         streetName: "Phang Nga Road",
         streetNameTh: "ถนนพังงา",
@@ -211,16 +196,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         soundEffectTh: "แซ่บถึงใจ!",
         soundEffectRom: "ZAP-SOUTHERN!",
         comicBubbleColor: "#f59e0b",
-        neighborhoodOrientation: {
-          relativePosition: "Midway along Phang Nga Road, opposite the historic Kasikornbank heritage branch",
-          landmarkProximity: "90m south of Thalang Road via Soi Pradit lane",
-          entrySide: "South (Ocean Side)",
-          walkTimeMinutesFromCenter: 2,
-          visualCue: "Giant sculpted red lobster clinging to the white Sino-Portuguese facade above the arch",
-        },
         photoScene: {
           heroUrl: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1000&q=80",
-          caption: "130-year-old shophouse dining room with Peranakan family portraits and lace curtains",
           aspectRatio: "16/9",
         },
         googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Tu+Kab+Khao+Restaurant+Phuket",
@@ -233,8 +210,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         neighborhoodId: "phuket-old-town",
         category: "dessert-cafe",
         categoryLabel: "Artisanal Heritage Sweets",
-        lat: 7.88531,
-        lng: 98.38914,
+        lat: 7.88546,
+        lng: 98.38925,
         elevationM: 11,
         streetName: "Soi Romanee",
         streetNameTh: "ซอยรมณีย์",
@@ -253,16 +230,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         soundEffectTh: "สดชื่น!",
         soundEffectRom: "SWEET-CRUNCH!",
         comicBubbleColor: "#ec4899",
-        neighborhoodOrientation: {
-          relativePosition: "Center of Soi Romanee, directly midway between Thalang and Dibuk roads",
-          landmarkProximity: "35m north of Thalang Road intersection",
-          entrySide: "East (Town Center)",
-          walkTimeMinutesFromCenter: 1,
-          visualCue: "Iconic pastel pink facade with gold lettering and queued ice cream connoisseurs under the arch",
-        },
         photoScene: {
           heroUrl: "https://images.unsplash.com/photo-1501443762994-82bd5dace89a?auto=format&fit=crop&w=1000&q=80",
-          caption: "Torry's warm Bi-Co-Moi coconut gelato on black glutinous rice in Soi Romanee",
           aspectRatio: "16/9",
         },
         googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Torrys+Ice+Cream+Soi+Rommanee",
@@ -275,8 +244,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         neighborhoodId: "phuket-old-town",
         category: "street-food",
         categoryLabel: "70-Year Street Legend",
-        lat: 7.88582,
-        lng: 98.38780,
+        lat: 7.88619,
+        lng: 98.38754,
         elevationM: 11,
         streetName: "Corner of Dibuk & Yaowarat",
         streetNameTh: "สี่แยกดีบุก-เยาวราช",
@@ -296,16 +265,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         soundEffectTh: "ฉ่าาา!",
         soundEffectRom: "WOK-SIZZLE!",
         comicBubbleColor: "#0ea5e9",
-        neighborhoodOrientation: {
-          relativePosition: "Northwest corner of Dibuk Road and Yaowarat Road intersection",
-          landmarkProximity: "140m west of Soi Romanee",
-          entrySide: "North (Mountain Side)",
-          walkTimeMinutesFromCenter: 2,
-          visualCue: "Busy open-air corner with stainless steel street noodle carts and wooden stool cluster",
-        },
         photoScene: {
           heroUrl: "https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=1000&q=80",
-          caption: "Wok master frying authentic Hokkien noodles at Lock Tien corner",
           aspectRatio: "16/9",
         },
         googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Lok+Tien+Food+Court+Phuket",
@@ -318,8 +279,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         neighborhoodId: "phuket-old-town",
         category: "michelin-dining",
         categoryLabel: "Michelin Vintage Parlor",
-        lat: 7.88487,
-        lng: 98.39167,
+        lat: 7.88578,
+        lng: 98.39069,
         elevationM: 11,
         streetName: "Thepkasattri Road",
         streetNameTh: "ถนนเทพกระษัตรี",
@@ -338,16 +299,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         soundEffectTh: "เข้มข้น!",
         soundEffectRom: "UMAMI-BOOM!",
         comicBubbleColor: "#10b981",
-        neighborhoodOrientation: {
-          relativePosition: "Eastern end of Dibuk Road near the intersection with Thepkasattri Road",
-          landmarkProximity: "160m east of Soi Romanee",
-          entrySide: "East (Town Center)",
-          walkTimeMinutesFromCenter: 3,
-          visualCue: "Antique wall clock sign hanging outside beneath a high wooden doorframe",
-        },
         photoScene: {
           heroUrl: "https://images.unsplash.com/photo-1550966871-3ed3cdb5ed0c?auto=format&fit=crop&w=1000&q=80",
-          caption: "Vintage collection of clocks and nostalgic tableware inside One Chun",
           aspectRatio: "16/9",
         },
         googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=One+Chun+Cafe+Phuket",
@@ -360,8 +313,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         neighborhoodId: "phuket-old-town",
         category: "dessert-cafe",
         categoryLabel: "Traditional Hainanese Coffee",
-        lat: 7.88472,
-        lng: 98.38870,
+        lat: 7.88478,
+        lng: 98.38808,
         elevationM: 11,
         streetName: "Thalang Road",
         streetNameTh: "ถนนถลาง",
@@ -380,16 +333,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         soundEffectTh: "หอมกรุ่น!",
         soundEffectRom: "KOPI-AROMA!",
         comicBubbleColor: "#8b5cf6",
-        neighborhoodOrientation: {
-          relativePosition: "South side of Thalang Road, 40m west of the Soi Romanee opening",
-          landmarkProximity: "Directly on the main Thalang Road walking strip",
-          entrySide: "South (Ocean Side)",
-          walkTimeMinutesFromCenter: 1,
-          visualCue: "Carved wooden Chinese arch plaque reading Kopitiam in gold characters",
-        },
         photoScene: {
           heroUrl: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1000&q=80",
-          caption: "Hand-poured traditional Thai coffee and kaya toast at Kopitiam",
           aspectRatio: "16/9",
         },
         googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Kopitiam+by+Wilai+Phuket",
@@ -402,8 +347,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         neighborhoodId: "phuket-old-town",
         category: "heritage-culture",
         categoryLabel: "Phuket's 1st Hotel (1927)",
-        lat: 7.88424,
-        lng: 98.39015,
+        lat: 7.88381,
+        lng: 98.38854,
         elevationM: 11,
         streetName: "Phang Nga Road",
         streetNameTh: "ถนนพังงา",
@@ -421,16 +366,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         soundEffectTh: "ประวัติศาสตร์!",
         soundEffectRom: "THE-BEACH-VIBE!",
         comicBubbleColor: "#3b82f6",
-        neighborhoodOrientation: {
-          relativePosition: "South side of Phang Nga Road, opposite the clock tower junction approach",
-          landmarkProximity: "120m south of Thalang Road",
-          entrySide: "South (Ocean Side)",
-          walkTimeMinutesFromCenter: 2,
-          visualCue: "Arched carriage entrance with historic blue neon 'The Memory at On On Hotel' marquee",
-        },
         photoScene: {
           heroUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=80",
-          caption: "Restored interior courtyard atrium of the 1927 On On Hotel",
           aspectRatio: "16/9",
         },
         googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=The+Memory+at+On+On+Hotel",
@@ -443,8 +380,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         neighborhoodId: "phuket-old-town",
         category: "heritage-culture",
         categoryLabel: "Historic Chinese School (1934)",
-        lat: 7.88522,
-        lng: 98.38678,
+        lat: 7.88561,
+        lng: 98.38687,
         elevationM: 11,
         streetName: "Krabi Road",
         streetNameTh: "ถนนกระบี่",
@@ -461,16 +398,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         soundEffectTh: "ตึกทรงคุณค่า!",
         soundEffectRom: "HERITAGE-HALL!",
         comicBubbleColor: "#6366f1",
-        neighborhoodOrientation: {
-          relativePosition: "North side of Krabi Road, 180m west of the Yaowarat intersection",
-          landmarkProximity: "Western gateway of the historic walking street district",
-          entrySide: "West (Beachfront)",
-          walkTimeMinutesFromCenter: 3,
-          visualCue: "White colonial gates opening onto an manicured inner courtyard and grand double staircase",
-        },
         photoScene: {
           heroUrl: "https://images.unsplash.com/photo-1582555172866-f73bb12a2ab3?auto=format&fit=crop&w=1000&q=80",
-          caption: "Grand Palladian facade of the 1934 Thai Hua Museum on Krabi Road",
           aspectRatio: "16/9",
         },
         googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Phuket+Thai+Hua+Museum",
@@ -503,25 +432,25 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         name: "Bangla Road",
         nameTh: "ถนนบางลา",
         vibe: "World-famous walking street; pulsating nightclub complexes, neon street arches, open-air cocktail bars",
-        center: [7.89340, 98.29850],
+        center: [7.8936, 98.29656],
       },
       {
         name: "Thaweewong Road (Beach Road)",
         nameTh: "ถนนทวีวงศ์ (ถนนเลียบชายหาด)",
         vibe: "Coastal palm promenade; beachfront dining, water sports counters, sunset lounges",
-        center: [7.89320, 98.29650],
+        center: [7.89617, 98.29632],
       },
       {
         name: "Rat-U-Thit 200 Pi Road",
         nameTh: "ถนนราษฎร์อุทิศ 200 ปี",
         vibe: "Inland commercial strip; Jungceylon mall, Banzaan night food market, boxing stadiums",
-        center: [7.89350, 98.30050],
+        center: [7.89313, 98.29835],
       },
       {
         name: "Sai Nam Yen Road",
         nameTh: "ถนนสายน้ำเย็น",
         vibe: "Northern connector corridor; authentic local Thai seafood stalls, boxing gyms",
-        center: [7.89670, 98.30150],
+        center: [7.89642, 98.3026],
       },
     ],
     heroArchwaysDescription:
@@ -534,8 +463,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         neighborhoodId: "patong",
         category: "nightlife-bars",
         categoryLabel: "World-Famous Nightlife Hub",
-        lat: 7.89340,
-        lng: 98.29850,
+        lat: 7.8932,
+        lng: 98.29813,
         elevationM: 4,
         streetName: "Bangla Road",
         streetNameTh: "ถนนบางลา",
@@ -554,16 +483,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         soundEffectTh: "ตื๊ดดดด!",
         soundEffectRom: "BEAT-DROP!",
         comicBubbleColor: "#ec4899",
-        neighborhoodOrientation: {
-          relativePosition: "Entrance to Bangla Road from Rat-U-Thit 200 Pi Road (east side)",
-          landmarkProximity: "Directly opposite Jungceylon shopping mall entrance",
-          entrySide: "East (Town Center)",
-          walkTimeMinutesFromCenter: 0,
-          visualCue: "Towering neon archway glowing pink, cyan and electric gold with crowd gathering underneath",
-        },
         photoScene: {
           heroUrl: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80",
-          caption: "Electric night atmosphere and neon signage at Bangla Road",
           aspectRatio: "16/9",
         },
         googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Bangla+Road+Patong+Phuket",
@@ -576,8 +497,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         neighborhoodId: "patong",
         category: "viewpoint",
         categoryLabel: "Coastal Sunset Vantage",
-        lat: 7.89320,
-        lng: 98.29650,
+        lat: 7.89663,
+        lng: 98.29543,
         elevationM: 3,
         streetName: "Thaweewong Road",
         streetNameTh: "ถนนทวีวงศ์",
@@ -596,16 +517,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         soundEffectTh: "ซู่ซ่า!",
         soundEffectRom: "WAVE-CRASH!",
         comicBubbleColor: "#0ea5e9",
-        neighborhoodOrientation: {
-          relativePosition: "Western terminus of Bangla Road where it meets the sand",
-          landmarkProximity: "Directly across Thaweewong Road from Bangla exit",
-          entrySide: "West (Beachfront)",
-          walkTimeMinutesFromCenter: 2,
-          visualCue: "Open horizon with rows of longtail boats and colorful parasails against the twilight sky",
-        },
         photoScene: {
           heroUrl: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80",
-          caption: "Golden Andaman sunset along Patong Beachfront promenade",
           aspectRatio: "16/9",
         },
         googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Patong+Beach+Promenade",
@@ -618,8 +531,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         neighborhoodId: "patong",
         category: "street-food",
         categoryLabel: "Fresh Seafood Grill Night Market",
-        lat: 7.89120,
-        lng: 98.30210,
+        lat: 7.89129,
+        lng: 98.30174,
         elevationM: 6,
         streetName: "Sai Kor Road",
         streetNameTh: "ถนนสาย ก.",
@@ -639,16 +552,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         soundEffectTh: "หอมฉุย!",
         soundEffectRom: "SMOKE-GRILL!",
         comicBubbleColor: "#f97316",
-        neighborhoodOrientation: {
-          relativePosition: "Directly behind Jungceylon Shopping Center on Sai Kor Road",
-          landmarkProximity: "250m southeast of Bangla Road",
-          entrySide: "East (Town Center)",
-          walkTimeMinutesFromCenter: 4,
-          visualCue: "Plumes of aromatic grill smoke and yellow festoon lighting across the outdoor food plaza",
-        },
         photoScene: {
           heroUrl: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1000&q=80",
-          caption: "Banzaan night market seafood BBQ sizzle",
           aspectRatio: "16/9",
         },
         googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Banzaan+Fresh+Market+Patong",
@@ -661,8 +566,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         neighborhoodId: "patong",
         category: "viewpoint",
         categoryLabel: "Panoramic Skyline Vantage",
-        lat: 7.89070,
-        lng: 98.29740,
+        lat: 7.89161,
+        lng: 98.29571,
         elevationM: 52,
         streetName: "Thaweewong Road",
         streetNameTh: "ถนนทวีวงศ์",
@@ -680,16 +585,8 @@ export const PHUKET_WALKTHROUGH_NEIGHBORHOODS: Record<
         soundEffectTh: "วิว 360 องศา!",
         soundEffectRom: "SKYLINE-WOW!",
         comicBubbleColor: "#a855f7",
-        neighborhoodOrientation: {
-          relativePosition: "200m south of Bangla Road, directly fronting the beach lane",
-          landmarkProximity: "Visible as the sole high-rise tower on the Patong waterfront",
-          entrySide: "South (Ocean Side)",
-          walkTimeMinutesFromCenter: 3,
-          visualCue: "White 31-storey tower soaring above the coconut palms and resort tree line",
-        },
         photoScene: {
           heroUrl: "https://images.unsplash.com/photo-1512100356356-de1b84283e18?auto=format&fit=crop&w=1000&q=80",
-          caption: "Patong Bay panoramic skyline from the upper levels of Patong Tower",
           aspectRatio: "16/9",
         },
         googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Patong+Tower+Phuket",

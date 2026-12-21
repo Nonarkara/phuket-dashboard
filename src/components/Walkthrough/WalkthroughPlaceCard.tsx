@@ -83,16 +83,16 @@ export default function WalkthroughPlaceCard({
       <div className="flex items-start justify-between gap-2 border-b border-[var(--line)] pb-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="border border-[var(--cool)] bg-[rgba(15,111,136,0.1)] px-1.5 py-0.2 font-mono text-[8px] font-bold uppercase tracking-wider text-[var(--cool)]">
+            <span className="border border-[var(--cool)] bg-[rgba(15,111,136,0.1)] px-1.5 py-0.2 font-mono text-[11px] font-bold text-[var(--cool)]">
               {place.categoryLabel}
             </span>
             {place.badge && (
-              <span className="inline-flex items-center gap-1 border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.2 font-mono text-[8px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              <span className="inline-flex items-center gap-1 border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.2 font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400">
                 <Award size={10} />
                 {place.badge}
               </span>
             )}
-            <span className="font-mono text-[9px] font-bold text-[var(--dim)]">
+            <span className="font-mono text-[11px] font-bold text-[var(--dim)]">
               {place.priceRange}
             </span>
           </div>
@@ -120,7 +120,7 @@ export default function WalkthroughPlaceCard({
       <div className="my-2 flex items-center justify-between border border-dashed border-[var(--line)] bg-[var(--bg)] px-2.5 py-1.5">
         <div className="flex items-center gap-2">
           <div
-            className="flex h-6 items-center justify-center px-2 font-mono text-[10px] font-extrabold uppercase tracking-widest text-white shadow-sm"
+            className="flex h-6 items-center justify-center px-2 font-mono text-[11px] font-extrabold text-black shadow-sm"
             style={{ backgroundColor: place.comicBubbleColor }}
           >
             {place.soundEffectRom}
@@ -129,7 +129,7 @@ export default function WalkthroughPlaceCard({
             {place.soundEffectTh}
           </span>
         </div>
-        <div className="flex items-center gap-1 font-mono text-[9px] text-[var(--dim)]">
+        <div className="flex items-center gap-1 font-mono text-[11px] text-[var(--dim)]">
           <Sparkles size={11} className="text-amber-500" />
           <span>Vibe Radar</span>
         </div>
@@ -141,7 +141,7 @@ export default function WalkthroughPlaceCard({
           {viewMode === "photo" ? (
             <Image
               src={place.photoScene.heroUrl}
-              alt={place.name}
+              alt="Stock photo, not this place"
               fill
               className="object-cover"
               sizes="(max-width: 768px) 100vw, 420px"
@@ -158,11 +158,11 @@ export default function WalkthroughPlaceCard({
               />
               <div className="relative z-10 flex flex-col items-center">
                 <div
-                  className="mb-1 border border-stone-800 bg-white px-2 py-0.5 font-mono text-[11px] font-black uppercase tracking-widest text-stone-900 shadow-[2px_2px_0px_#000] dark:border-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:shadow-[2px_2px_0px_#fff]"
+                  className="mb-1 border border-stone-800 bg-white px-2 py-0.5 font-mono text-[11px] font-black text-stone-900 shadow-[2px_2px_0px_#000] dark:border-stone-200 dark:bg-stone-800 dark:text-stone-100 dark:shadow-[2px_2px_0px_#fff]"
                 >
                   3D SCENE · {place.streetNameTh}
                 </div>
-                <p className="max-w-[280px] font-mono text-[10px] text-stone-600 dark:text-stone-300">
+                <p className="max-w-[280px] font-mono text-[11px] text-stone-600 dark:text-stone-300">
                   {place.architecturalContext}
                 </p>
               </div>
@@ -174,7 +174,7 @@ export default function WalkthroughPlaceCard({
             <button
               type="button"
               onClick={() => setViewMode("comic")}
-              className={`flex items-center gap-1 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider transition-colors ${
+              className={`flex items-center gap-1 px-1.5 py-0.5 font-mono text-[11px] font-bold transition-colors ${
                 viewMode === "comic"
                   ? "bg-white text-black"
                   : "text-white/80 hover:text-white"
@@ -186,48 +186,34 @@ export default function WalkthroughPlaceCard({
             <button
               type="button"
               onClick={() => setViewMode("photo")}
-              className={`flex items-center gap-1 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider transition-colors ${
+              className={`flex items-center gap-1 px-1.5 py-0.5 font-mono text-[11px] font-bold transition-colors ${
                 viewMode === "photo"
                   ? "bg-white text-black"
                   : "text-white/80 hover:text-white"
               }`}
             >
               <Camera size={10} />
-              Real Scene
+              Stock photo
             </button>
           </div>
         </div>
-        <div className="border-t border-[var(--line)] bg-[var(--bg)] px-2 py-1 font-mono text-[8px] text-[var(--dim)]">
-          {place.photoScene.caption}
+        <div className="border-t border-[var(--line)] bg-[var(--bg)] px-2 py-1 font-mono text-[11px] text-[var(--dim)]">
+          {viewMode === "photo" ? "Stock photo from Unsplash. It does not show this place." : "A drawing, not a survey."}
         </div>
       </div>
 
-      {/* Neighborhood Orientation & Finding It */}
-      <div className="mb-2 space-y-1.5 border border-[var(--line)] bg-[var(--bg)] p-2">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-[8px] font-bold uppercase tracking-widest text-[var(--dim)]">
-            Neighborhood Orientation (ตำแหน่งในย่าน)
-          </span>
-          <span className="font-mono text-[8px] text-[var(--cool)]">
-            {place.neighborhoodOrientation.entrySide}
-          </span>
-        </div>
-        <p className="font-mono text-[10px] leading-relaxed text-[var(--ink)]">
-          <strong>How to find it:</strong> {place.neighborhoodOrientation.relativePosition}
-        </p>
-        <p className="font-mono text-[9px] text-[var(--muted)]">
-          <strong>Visual cue:</strong> {place.neighborhoodOrientation.visualCue}
-        </p>
-      </div>
+      <p className="mb-2 border border-[var(--line)] bg-[var(--bg)] p-2 text-[13px] text-[var(--ink)]">
+        {place.address}
+      </p>
 
       {/* Signature Dishes / Highlights */}
       {place.signatureDishes.length > 0 && (
         <div className="mb-3 border border-[var(--line)] p-2">
-          <div className="mb-1 flex items-center gap-1.5 font-mono text-[8px] font-bold uppercase tracking-widest text-[var(--dim)]">
+          <div className="mb-1 flex items-center gap-1.5 font-mono text-[11px] font-bold text-[var(--dim)]">
             <UtensilsCrossed size={11} className="text-[var(--cool)]" />
             <span>Must-Try / Signature Order (เมนูเด็ด)</span>
           </div>
-          <ul className="space-y-1 pl-1 font-mono text-[10px] text-[var(--ink)]">
+          <ul className="space-y-1 pl-1 font-mono text-[11px] text-[var(--ink)]">
             {place.signatureDishes.map((dish) => (
               <li key={dish} className="flex items-start gap-1.5 leading-snug">
                 <span className="text-[var(--cool)]">•</span>
@@ -241,16 +227,16 @@ export default function WalkthroughPlaceCard({
       {/* Distance & Action Footer */}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-2.5">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1 font-mono text-[10px] font-bold text-[var(--ink)]">
+          <div className="flex items-center gap-1 font-mono text-[11px] font-bold text-[var(--ink)]">
             <MapPin size={12} className="text-red-500" />
             <span>{distanceM} m</span>
           </div>
-          <div className="flex items-center gap-1 font-mono text-[10px] text-[var(--dim)]">
+          <div className="flex items-center gap-1 font-mono text-[11px] text-[var(--dim)]">
             <Footprints size={12} />
             <span>~{walkMinutes} min walk</span>
           </div>
           <div
-            className="flex items-center gap-1 font-mono text-[9px] text-[var(--dim)]"
+            className="flex items-center gap-1 font-mono text-[11px] text-[var(--dim)]"
             title={`Relative heading: ${Math.round(relativeAngle)}°`}
           >
             <Compass
@@ -267,7 +253,7 @@ export default function WalkthroughPlaceCard({
             href={place.googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1 border border-[var(--line)] px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--dim)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--ink)]"
+            className="flex items-center gap-1 border border-[var(--line)] px-2 py-1 font-mono text-[11px] font-bold text-[var(--dim)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--ink)]"
           >
             <ExternalLink size={10} />
             Google Maps
@@ -275,7 +261,7 @@ export default function WalkthroughPlaceCard({
           <button
             type="button"
             onClick={() => onTeleportToDoorstep(place)}
-            className="flex items-center gap-1.5 border border-[var(--cool)] bg-[var(--cool)] px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-widest text-white shadow-sm transition-all hover:brightness-110 active:scale-95"
+            className="flex items-center gap-1.5 border border-[var(--cool)] bg-[var(--cool)] px-3 py-1 font-mono text-[11px] font-bold text-white shadow-sm transition-all hover:brightness-110 active:scale-95"
           >
             <Clock size={10} />
             Stand at Doorstep (F)

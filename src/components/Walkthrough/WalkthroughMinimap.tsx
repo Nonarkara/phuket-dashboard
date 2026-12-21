@@ -84,12 +84,12 @@ export default function WalkthroughMinimap({
   return (
     <div className="relative flex flex-col border border-[var(--line)] bg-[var(--bg-raised)] overflow-hidden">
       {/* Header bar */}
-      <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--bg)] px-2.5 py-1.5 font-mono text-[9px]">
-        <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[var(--ink)]">
+      <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--bg)] px-2.5 py-1.5 font-mono text-[11px]">
+        <div className="flex items-center gap-1.5 font-bold text-[var(--ink)]">
           <Locate size={11} className="text-[var(--cool)] animate-pulse" />
           <span>Neighborhood Radar (เรดาร์ย่าน)</span>
         </div>
-        <span className="text-[8px] text-[var(--dim)]">
+        <span className="text-[11px] text-[var(--dim)]">
           {cameraPosition[0].toFixed(5)}, {cameraPosition[1].toFixed(5)}
         </span>
       </div>
@@ -117,7 +117,7 @@ export default function WalkthroughMinimap({
           <rect width="100" height="100" fill="url(#radar-grid)" />
 
           {/* Key Street lines */}
-          {neighborhood.keyStreets.map((street, idx) => {
+          {neighborhood.keyStreets.map((street) => {
             const pos = project(street.center[0], street.center[1]);
             return (
               <g key={street.name}>
@@ -127,14 +127,7 @@ export default function WalkthroughMinimap({
                   r="1.5"
                   className="fill-stone-400 dark:fill-stone-600"
                 />
-                <text
-                  x={pos.x}
-                  y={pos.y + (idx % 2 === 0 ? -3 : 4)}
-                  textAnchor="middle"
-                  className="fill-stone-500 text-[3.2px] font-mono font-bold uppercase tracking-wider dark:fill-stone-400 pointer-events-none select-none"
-                >
-                  {street.name}
-                </text>
+                <title>{street.name}</title>
               </g>
             );
           })}
@@ -180,7 +173,7 @@ export default function WalkthroughMinimap({
                     cx={pos.x}
                     cy={pos.y}
                     r="5"
-                    className="animate-ping fill-red-500 opacity-40"
+                    className="fill-red-500 opacity-40"
                   />
                 )}
                 {/* Pin base */}
@@ -195,26 +188,24 @@ export default function WalkthroughMinimap({
                   }
                   style={!isSelected ? { fill: place.comicBubbleColor } : {}}
                 />
-                {/* Pin tiny label */}
-                <text
-                  x={pos.x}
-                  y={pos.y - 3.5}
-                  textAnchor="middle"
-                  className={`text-[2.8px] font-mono font-bold select-none pointer-events-none ${
-                    isSelected
-                      ? "fill-red-600 dark:fill-red-400 font-extrabold"
-                      : "fill-stone-600 dark:fill-stone-300"
-                  }`}
-                >
-                  {place.name.split(" ")[0]}
-                </text>
+                <title>{place.name}</title>
+                {isSelected && (
+                  <text
+                    x={Math.max(22, Math.min(78, pos.x))}
+                    y={pos.y < 12 ? pos.y + 8 : pos.y - 5}
+                    textAnchor="middle"
+                    className="pointer-events-none select-none fill-[var(--ink)] text-[4px] font-bold"
+                  >
+                    {place.name}
+                  </text>
+                )}
               </g>
             );
           })}
         </svg>
 
         {/* Floating Quick Controls on Minimap */}
-        <div className="absolute bottom-1.5 left-1.5 flex items-center gap-1 bg-black/60 px-1 py-0.5 text-[8px] font-mono text-white backdrop-blur-xs">
+        <div className="absolute bottom-1.5 left-1.5 flex items-center gap-1 bg-black/60 px-1 py-0.5 text-[11px] font-mono text-white backdrop-blur-xs">
           <span>Click radar to walk</span>
         </div>
 
@@ -222,7 +213,7 @@ export default function WalkthroughMinimap({
           <button
             type="button"
             onClick={() => onTeleportToCoord(neighborhood.center[0], neighborhood.center[1])}
-            className="flex h-5 w-5 items-center justify-center border border-[var(--line)] bg-[var(--bg-raised)] text-[var(--ink)] shadow-xs transition-colors hover:bg-[var(--cool)] hover:text-white"
+            className="flex h-8 w-8 items-center justify-center border border-[var(--line)] bg-[var(--bg-raised)] text-[var(--ink)] shadow-xs transition-colors hover:bg-[var(--cool)] hover:text-white"
             title="Reset to neighborhood center"
           >
             <Locate size={10} />
@@ -231,7 +222,7 @@ export default function WalkthroughMinimap({
       </div>
 
       {/* Legend strip */}
-      <div className="flex items-center justify-between border-t border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[8px] text-[var(--dim)]">
+      <div className="flex items-center justify-between border-t border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] text-[var(--dim)]">
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-1">
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--cool)]" /> You

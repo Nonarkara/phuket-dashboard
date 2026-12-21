@@ -37,6 +37,13 @@ interface WalkthroughCanvasProps {
   onSelectPlace: (place: WalkthroughPlace) => void;
 }
 
+const WALK_PAD = [
+  ["ArrowUp", "ArrowUp", "▲", "Walk forward", "col-start-2"],
+  ["ArrowLeft", "ArrowLeft", "◀", "Turn left", "col-start-1"],
+  ["ArrowDown", "ArrowDown", "▼", "Walk back", "col-start-2"],
+  ["ArrowRight", "ArrowRight", "▶", "Turn right", "col-start-3"],
+] as const;
+
 export default function WalkthroughCanvas({
   neighborhood,
   places,
@@ -56,9 +63,12 @@ export default function WalkthroughCanvas({
 }: WalkthroughCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const [viewEngine, setViewEngine] = useState<"three-street" | "maplibre-aerial">("three-street");
+  const [chosenEngine, setViewEngine] = useState<"three-street" | "maplibre-aerial">("three-street");
+  // Only Old Town has been drawn. Patong opens on the real map.
+  const hasStreetScene = neighborhood.id === "phuket-old-town";
+  const viewEngine = hasStreetScene ? chosenEngine : "maplibre-aerial";
   const [isWarping, setIsWarping] = useState(false);
-  const [viewPreset, setViewPreset] = useState<"eye" | "scout" | "aerial">("eye");
+  const [viewPreset, setViewPreset] = useState<"eye" | "scout" | "aerial">("scout");
   const markersRef = useRef<maplibregl.Marker[]>([]);
 
   // Synchronize player movement from ThreeWalkthroughEngine with parent coordinates
@@ -352,15 +362,13 @@ export default function WalkthroughCanvas({
 
     mapRef.current.flyTo({
       center: [selectedPlace.lng, selectedPlace.lat],
-      zoom: 18.8,
-      pitch: 76,
-      bearing: (cameraBearing + 30) % 360,
+      zoom: 17.2,
+      pitch: 48,
       duration: 1300,
       essential: true,
     });
 
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPlace]);
 
   // Render onomatopoeia markers on the 3D map
@@ -381,9 +389,9 @@ export default function WalkthroughCanvas({
       el.className = "group relative cursor-pointer select-none transition-transform hover:scale-110";
       el.innerHTML = `
         <div style="background-color: ${place.comicBubbleColor}; box-shadow: 2px 2px 0px rgba(0,0,0,0.8);"
-             class="relative flex items-center gap-1.5 border border-black px-2 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-white">
+             class="relative flex items-center gap-1.5 border border-black px-2 py-0.5 font-mono text-[11px] font-black text-black">
           <span>${place.soundEffectRom}</span>
-          <span class="text-[8px] opacity-90">${place.name.split(" ")[0]}</span>
+          <span class="text-[11px] opacity-90">${place.name.split(" ")[0]}</span>
           <div style="border-top-color: ${place.comicBubbleColor};"
                class="absolute -bottom-1.5 left-3 h-0 w-0 border-x-4 border-x-transparent border-t-[6px]"></div>
         </div>
@@ -407,10 +415,27 @@ export default function WalkthroughCanvas({
     };
   }, [places, showComicSoundEffects, onSelectPlace]);
 
+  // The map is created while its box is hidden, so it has no size until shown
+  // (and resizing cancels a flight in progress, so jump to the place once it settles).
+  useEffect(() => {
+    if (viewEngine !== "maplibre-aerial") return;
+    const timer = setTimeout(() => {
+      const map = mapRef.current;
+      if (!map) return;
+      map.resize();
+      if (selectedPlace) {
+        map.jumpTo({ center: [selectedPlace.lng, selectedPlace.lat], zoom: 17.2, pitch: 48 });
+      }
+    }, 150);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewEngine]);
+
   // Keyboard navigation for first-person street walking
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!mapRef.current) return;
+      if (e.target instanceof HTMLElement && e.target.closest("input, select, textarea")) return;
       const map = mapRef.current;
       const TURN_STEP = 15; // 15 degrees
       const currentBearing = map.getBearing();
@@ -496,7 +521,8 @@ export default function WalkthroughCanvas({
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#e8e6df] select-none">
       {/* 3D Walkthrough Viewport: Three.js Procedural Sino-Portuguese Old Town */}
-      <div className={`h-full w-full ${viewEngine === "three-street" ? "block" : "hidden"}`}>
+      {viewEngine === "three-street" && (
+      <div className="h-full w-full">
         <ThreeWalkthroughEngine
           places={places}
           selectedPlaceId={selectedPlace?.id}
@@ -510,6 +536,7 @@ export default function WalkthroughCanvas({
           onPlayerMove={handleThreePlayerMove}
         />
       </div>
+      )}
 
       {/* MapLibre 3D GIS & Satellite / Elevation Viewport */}
       <div
@@ -607,34 +634,33 @@ export default function WalkthroughCanvas({
       {/* Floating View Engine & Angle Toolbar */}
       <div className="pointer-events-auto absolute top-3 left-3 z-30 flex items-center gap-1 border border-[var(--line-bright)] bg-[var(--bg-raised)]/95 p-1 shadow-sm backdrop-blur-md">
         {/* Engine switcher */}
+        {hasStreetScene && (
+          <button
+            type="button"
+            onClick={() => setViewEngine("three-street")}
+            className={`flex items-center gap-1 border px-2 py-1 font-mono text-[11px] font-bold transition-colors ${
+              viewEngine === "three-street"
+                ? "border-[var(--cool)] bg-[var(--cool)] text-white shadow-xs"
+                : "border-transparent text-[var(--ink)] hover:border-[var(--line)]"
+            }`}
+            title="Procedural Sino-Portuguese 3D Walkthrough with Arches, Shophouses & Screentone"
+          >
+            <Building2 size={12} />
+            <span>3D Old Town Walk</span>
+          </button>
+        )}
         <button
           type="button"
-          onClick={() => setViewEngine("three-street")}
-          className={`flex items-center gap-1 border px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-wider transition-colors ${
-            viewEngine === "three-street"
-              ? "border-[var(--cool)] bg-[var(--cool)] text-white shadow-xs"
-              : "border-transparent text-[var(--ink)] hover:border-[var(--line)]"
-          }`}
-          title="Procedural Sino-Portuguese 3D Walkthrough with Arches, Shophouses & Screentone"
-        >
-          <Building2 size={12} />
-          <span>3D Old Town Walk</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setViewEngine("maplibre-aerial");
-            setTimeout(() => mapRef.current?.resize(), 50);
-          }}
-          className={`flex items-center gap-1 border px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-wider transition-colors ${
+          onClick={() => setViewEngine("maplibre-aerial")}
+          className={`flex items-center gap-1 border px-2 py-1 font-mono text-[11px] font-bold transition-colors ${
             viewEngine === "maplibre-aerial"
               ? "border-[var(--cool)] bg-[var(--cool)] text-white shadow-xs"
               : "border-transparent text-[var(--ink)] hover:border-[var(--line)]"
           }`}
-          title="Satellite & DEM Elevation Map"
+          title="Street map with real building footprints and terrain"
         >
           <Layers size={12} />
-          <span>Satellite & DEM</span>
+          <span>3D map</span>
         </button>
 
         <div className="h-3 w-px bg-[var(--line)] mx-1" />
@@ -645,7 +671,7 @@ export default function WalkthroughCanvas({
             <button
               type="button"
               onClick={() => handleViewPresetChange("eye")}
-              className={`flex items-center gap-1 border px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-wider transition-colors ${
+              className={`flex items-center gap-1 border px-2 py-1 font-mono text-[11px] font-bold transition-colors ${
                 viewPreset === "eye"
                   ? "border-[var(--cool)] bg-[var(--cool)] text-white"
                   : "border-transparent text-[var(--ink)] hover:border-[var(--line)]"
@@ -658,7 +684,7 @@ export default function WalkthroughCanvas({
             <button
               type="button"
               onClick={() => handleViewPresetChange("scout")}
-              className={`flex items-center gap-1 border px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-wider transition-colors ${
+              className={`flex items-center gap-1 border px-2 py-1 font-mono text-[11px] font-bold transition-colors ${
                 viewPreset === "scout"
                   ? "border-[var(--cool)] bg-[var(--cool)] text-white"
                   : "border-transparent text-[var(--ink)] hover:border-[var(--line)]"
@@ -671,7 +697,7 @@ export default function WalkthroughCanvas({
             <button
               type="button"
               onClick={() => handleViewPresetChange("aerial")}
-              className={`flex items-center gap-1 border px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-wider transition-colors ${
+              className={`flex items-center gap-1 border px-2 py-1 font-mono text-[11px] font-bold transition-colors ${
                 viewPreset === "aerial"
                   ? "border-[var(--cool)] bg-[var(--cool)] text-white"
                   : "border-transparent text-[var(--ink)] hover:border-[var(--line)]"
@@ -686,8 +712,8 @@ export default function WalkthroughCanvas({
       </div>
 
       {/* Street Compass HUD & Controls legend */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-30 flex items-center gap-3">
-        <div className="pointer-events-auto flex items-center gap-1.5 border border-[var(--line)] bg-[var(--bg-raised)]/90 px-2.5 py-1 font-mono text-[9px] font-bold text-[var(--ink)] backdrop-blur-xs">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-30 hidden items-center gap-3 sm:flex">
+        <div className="pointer-events-auto flex items-center gap-1.5 border border-[var(--line)] bg-[var(--bg-raised)]/90 px-2.5 py-1 font-mono text-[11px] font-bold text-[var(--ink)] backdrop-blur-xs">
           <Compass
             size={13}
             className="text-[var(--cool)] transition-transform duration-200"
@@ -700,7 +726,7 @@ export default function WalkthroughCanvas({
           <span>{Math.round(cameraPitch)}° PITCH</span>
         </div>
 
-        <div className="hidden sm:flex pointer-events-auto items-center gap-2 border border-[var(--line)] bg-[var(--bg-raised)]/90 px-2.5 py-1 font-mono text-[8px] text-[var(--dim)] backdrop-blur-xs">
+        <div className="hidden sm:flex pointer-events-auto items-center gap-2 border border-[var(--line)] bg-[var(--bg-raised)]/90 px-2.5 py-1 font-mono text-[11px] text-[var(--dim)] backdrop-blur-xs">
           <span className="font-bold text-[var(--ink)]">WASD / Arrows:</span>
           <span>Walk</span>
           <span>•</span>
@@ -712,38 +738,27 @@ export default function WalkthroughCanvas({
         </div>
       </div>
 
-      {/* On-Screen Mobile Walking D-Pad (for phones & tablets) */}
-      <div className="sm:hidden pointer-events-auto absolute bottom-3 right-3 z-30 grid grid-cols-3 gap-1 bg-black/60 p-1.5 backdrop-blur-md">
-        <div />
-        <button
-          type="button"
-          onClick={() => mapRef.current?.panBy([0, -80], { duration: 250 })}
-          className="flex h-8 w-8 items-center justify-center bg-white/20 text-white font-mono text-[10px] font-bold active:bg-white active:text-black"
-        >
-          ▲
-        </button>
-        <div />
-        <button
-          type="button"
-          onClick={() => mapRef.current?.easeTo({ bearing: mapRef.current.getBearing() - 20, duration: 250 })}
-          className="flex h-8 w-8 items-center justify-center bg-white/20 text-white font-mono text-[10px] font-bold active:bg-white active:text-black"
-        >
-          ◀
-        </button>
-        <button
-          type="button"
-          onClick={() => mapRef.current?.panBy([0, 80], { duration: 250 })}
-          className="flex h-8 w-8 items-center justify-center bg-white/20 text-white font-mono text-[10px] font-bold active:bg-white active:text-black"
-        >
-          ▼
-        </button>
-        <button
-          type="button"
-          onClick={() => mapRef.current?.easeTo({ bearing: mapRef.current.getBearing() + 20, duration: 250 })}
-          className="flex h-8 w-8 items-center justify-center bg-white/20 text-white font-mono text-[10px] font-bold active:bg-white active:text-black"
-        >
-          ▶
-        </button>
+      {/* Walking pad for phones: presses the same keys the street scene and map listen to */}
+      <div className="sm:hidden pointer-events-auto absolute bottom-3 right-3 z-30 grid grid-cols-3 gap-1 bg-black/70 p-1.5">
+        {WALK_PAD.map(([key, code, glyph, label, cell]) => {
+          const send = (type: "keydown" | "keyup") => () =>
+            window.dispatchEvent(new KeyboardEvent(type, { key, code }));
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-label={label}
+              onPointerDown={send("keydown")}
+              onPointerUp={send("keyup")}
+              onPointerLeave={send("keyup")}
+              onPointerCancel={send("keyup")}
+              onContextMenu={(e) => e.preventDefault()}
+              className={`${cell} flex h-11 w-11 touch-none items-center justify-center bg-white/20 text-[13px] font-bold text-white active:bg-white active:text-black`}
+            >
+              {glyph}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

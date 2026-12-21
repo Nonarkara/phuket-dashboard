@@ -84,19 +84,21 @@ export function createScreentoneMaterial(options?: {
 
         // Simple ambient occlusion approximation based on downward normal
         float ao = clamp(norm.y * 0.3 + 0.7, 0.2, 1.0);
-        float intensity = light * ao;
+        // Ink and tone carry the wall colour too: dark wood prints darker than plaster.
+        float baseLum = dot(uBaseColor, vec3(0.2126, 0.7152, 0.0722));
+        float intensity = light * ao * (uToneMode == 0 ? mix(0.6, 1.0, sqrt(baseLum)) : 1.0);
 
         if (uToneMode == 0) {
           // ─── Mode 0: Pure Manga Line + Screentone (線画＋トーン) ─────────────
           // High-contrast manga ink & tone
-          float shadowDensity = 1.0 - smoothstep(0.35, 0.85, intensity);
+          float shadowDensity = 1.0 - smoothstep(0.1, 0.55, intensity);
           float tone = screentone(gl_FragCoord.xy, shadowDensity);
           
           // Pure white paper with black ink halftone dots
           vec3 toneColor = mix(uShadowColor, uPaperTint, tone);
           
           // Darken deep crevices completely (ink fill / ベタ)
-          if (intensity < 0.22) {
+          if (intensity < 0.12) {
             toneColor = uShadowColor;
           }
           
@@ -104,7 +106,7 @@ export function createScreentoneMaterial(options?: {
         } 
         else if (uToneMode == 1) {
           // ─── Mode 1: Manga Color + Tone (カラー＋線＋トーン) ────────────────
-          float shadowDensity = 1.0 - smoothstep(0.3, 0.8, intensity);
+          float shadowDensity = 1.0 - smoothstep(0.1, 0.55, intensity);
           float tone = screentone(gl_FragCoord.xy, shadowDensity * 0.6);
           
           // Blend base pastel color with subtle dot tone in shadows

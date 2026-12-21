@@ -134,23 +134,22 @@ export function createSinoPortugueseUnit(
     archBeam.position.set(0, arcadeHeight - archBeamHeight / 2, -pillarD / 2);
     group.add(archBeam);
 
-    // Decorative Molded Arch Crown (Semi-circular arch cutout fill)
-    const archWidth = width - pillarW * 2;
-    const archCurveGeo = new THREE.CylinderGeometry(
-      archWidth / 2,
-      archWidth / 2,
-      pillarD,
-      16,
-      1,
-      false,
-      0,
-      Math.PI
+    // Arch: a panel under the beam with a half-ellipse opening cut out of it
+    const archHalf = width / 2 - pillarW;
+    const archRise = 0.9;
+    const springY = arcadeHeight - archBeamHeight - archRise;
+    const archShape = new THREE.Shape();
+    archShape.moveTo(-archHalf, springY);
+    archShape.lineTo(-archHalf, springY + archRise);
+    archShape.lineTo(archHalf, springY + archRise);
+    archShape.lineTo(archHalf, springY);
+    archShape.absellipse(0, springY, archHalf, archRise * 0.92, 0, Math.PI, false, 0);
+    const arch = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(archShape, { depth: pillarD, bevelEnabled: false, curveSegments: 16 }),
+      plasterWhiteMat
     );
-    archCurveGeo.rotateZ(Math.PI / 2);
-    archCurveGeo.rotateX(Math.PI / 2);
-    const archCurveMesh = new THREE.Mesh(archCurveGeo, plasterWhiteMat);
-    archCurveMesh.position.set(0, arcadeHeight - archBeamHeight, -pillarD / 2);
-    group.add(archCurveMesh);
+    arch.position.z = -pillarD;
+    group.add(arch);
 
     // Recessed Ground Floor Shop Front Wall (Set back behind arcade)
     const shopFrontW = width;
@@ -308,16 +307,28 @@ export function createSinoPortugueseUnit(
 
   // ─── 6. Optional Venue Signboard (Vintage Teak or Painted Sign) ──────
   if (venueSign) {
-    const signGeo = new THREE.BoxGeometry(width * 0.65, 0.5, 0.12);
-    const signMat = createScreentoneMaterial({
-      color: venueSign.color,
-      shadowColor: 0x111116,
-      dotScale: 5.0,
-    });
-    signMat.uniforms.uToneMode.value = toneMode;
-    const signMesh = new THREE.Mesh(signGeo, signMat);
-    signMesh.position.set(0, arcadeHeight + 0.35, 0.15);
-    group.add(signMesh);
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = 200;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.fillStyle = venueSign.color;
+      ctx.fillRect(0, 0, 1024, 200);
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.font = '700 84px "IBM Plex Sans Thai", "Source Sans 3", sans-serif';
+      ctx.fillText(venueSign.text, 512, 96, 980);
+      ctx.font = '600 56px "Source Sans 3", sans-serif';
+      ctx.fillText(venueSign.subText ?? "", 512, 168, 980);
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const board = new THREE.Mesh(
+      new THREE.PlaneGeometry(width * 0.9, width * 0.9 * (200 / 1024)),
+      new THREE.MeshBasicMaterial({ map: texture })
+    );
+    board.position.set(0, arcadeHeight + 0.4, 0.2);
+    group.add(board);
   }
 
   // Set unit position & orientation
@@ -325,9 +336,9 @@ export function createSinoPortugueseUnit(
   if (config.facing === "north") {
     group.rotation.y = Math.PI;
   } else if (config.facing === "east") {
-    group.rotation.y = -Math.PI / 2;
-  } else if (config.facing === "west") {
     group.rotation.y = Math.PI / 2;
+  } else if (config.facing === "west") {
+    group.rotation.y = -Math.PI / 2;
   }
 
   return group;
