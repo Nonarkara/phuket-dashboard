@@ -136,7 +136,7 @@ export default function WalkthroughApp() {
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--bg)] text-[var(--ink)] font-mono">
+    <div className="flex h-[calc(100dvh/var(--wall))] w-full flex-col overflow-hidden bg-[var(--bg)] text-[var(--ink)] font-mono">
       {/* ── TOP HEADER BAR (Rokehan Style) ── */}
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--line-bright)] bg-[var(--bg-raised)] px-3 text-[11px] z-50">
         <div className="flex items-center gap-2 sm:gap-3">

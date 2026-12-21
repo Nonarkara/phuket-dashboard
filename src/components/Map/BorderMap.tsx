@@ -1841,8 +1841,8 @@ export default function BorderMap({
                   getTooltip={({ object }: PickingInfo<unknown>) => getTooltipText(object)}
                 />
                 {/* Wireframe label */}
-                <div className="absolute left-3 top-3 z-50 border border-[var(--line)] bg-[rgba(248,246,240,0.9)] px-2 py-1">
-                  <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
+                <div className="absolute left-3 top-3 z-50 border border-[var(--line)] bg-[var(--bg-raised)] px-2 py-1">
+                  <span className="text-[11px] font-bold first-letter:uppercase text-[var(--ink)]">
                     Street watch
                   </span>
                 </div>
@@ -1854,60 +1854,13 @@ export default function BorderMap({
         <div className="pointer-events-none absolute inset-0 px-5 pb-24 pt-24">
           <div className="flex h-full items-center justify-center border border-[var(--line)] bg-[rgba(248,246,240,0.72)] backdrop-blur-sm">
             <div className="w-[min(680px,100%)] border border-[var(--line)] bg-[var(--bg)] p-5">
-              <div className="eyebrow">Operational map fallback</div>
-              <h3 className="pt-1 text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
-                {activeCorridor?.label ?? "Island corridor"} still stays in focus
+              <h3 className="text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
+                The map cannot draw in this browser
               </h3>
               <p className="pt-2 text-[13px] leading-5 text-[var(--muted)]">
-                This client does not expose WebGL, so the deck.gl map cannot render here.
-                The operator workflow is still live through corridor focus, bus and ferry counts,
-                road friction, and the airport-to-pier handoff story.
+                It needs WebGL, which is switched off or missing here. The news, the brief and the
+                counts around it still work.
               </p>
-
-              <div className="mt-4 grid gap-2 md:grid-cols-4">
-                {[
-                  { label: "Road events", value: trafficEvents.length },
-                  { label: "Weather alerts", value: disasterAlertCount },
-                  { label: "Live cameras", value: verifiedCameraCount },
-                  { label: "Boat contacts", value: maritimeVesselCount },
-                ].map((item) => (
-                  <div key={item.label} className="border border-[var(--line)] px-3 py-2">
-                    <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
-                      {item.label}
-                    </div>
-                    <div className="pt-1 text-[20px] font-mono font-bold text-[var(--ink)]">
-                      {item.value}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-4 grid gap-2 md:grid-cols-2">
-                <div className="border border-[var(--line)] px-3 py-3">
-                  <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
-                    Focus corridor
-                  </div>
-                  <div className="pt-1 text-[13px] font-semibold text-[var(--ink)]">
-                    {activeCorridor?.label ?? "Phuket island"}
-                  </div>
-                  <div className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
-                    {activeCorridor
-                      ? `${activeCorridor.focusAreas.join(", ")} remain available through the governor corridor cards.`
-                      : "Island chokepoints remain available through the governor corridor cards."}
-                  </div>
-                </div>
-                <div className="border border-[var(--line)] px-3 py-3">
-                  <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
-                    Operator focus
-                  </div>
-                  <div className="pt-1 text-[13px] font-semibold text-[var(--ink)]">
-                    {BASEMAP_OPTIONS.find((b) => b.id === activeBasemap)?.label ?? "Street"} basemap
-                  </div>
-                  <div className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
-                    The main controls stay limited to corridor focus, basemap choice, and three overlay toggles.
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -1916,7 +1869,7 @@ export default function BorderMap({
       <div className="map-kpi-cover pointer-events-none absolute left-0 top-0 z-40 p-2 sm:p-3 xl:p-4">
         <section
           data-map-panel="operator"
-          className="pointer-events-auto w-[290px] max-w-[calc(100vw-1.25rem)] border border-[rgba(15,23,42,0.16)] bg-[#f1ede2] px-2.5 py-2 backdrop-blur-md sm:w-[320px] min-[3000px]:w-[380px]"
+          className="pointer-events-auto w-[290px] max-w-[calc(100vw-1.25rem)] border border-[rgba(15,23,42,0.16)] bg-[#f1ede2] px-2.5 py-2 backdrop-blur-md sm:w-[320px] wall:w-[380px]"
           style={{
             color: "#0d1117",
             ["--ink" as never]: "#0d1117",
@@ -2069,7 +2022,7 @@ export default function BorderMap({
                 aria-pressed={activeBasemap === option.id}
                 data-control-classification="changes view"
                 onClick={() => setActiveBasemap(option.id)}
-                className={`border px-2 py-0.5 text-[11px] font-bold first-letter:uppercase transition-colors ${
+                className={`border px-2 py-1 text-[11px] font-bold first-letter:uppercase transition-colors ${
                   activeBasemap === option.id
                     ? "border-[var(--ink)] bg-[var(--ink)] text-white"
                     : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--line-bright)]"
@@ -2102,7 +2055,7 @@ export default function BorderMap({
                     }));
                   }}
                   title={m.title}
-                  className={`border px-2 py-0.5 font-mono text-[11px] font-bold first-letter:uppercase transition-all duration-300 ${
+                  className={`border px-2 py-1 font-mono text-[11px] font-bold first-letter:uppercase transition-all duration-300 ${
                     viewMode === m.id
                       ? "border-[var(--cool)] bg-[var(--cool)] text-white"
                       : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--cool)] hover:text-[var(--cool)]"
@@ -2114,7 +2067,7 @@ export default function BorderMap({
               <Link
                 href="/walkthrough"
                 title="Location Scout 3D — Manga & Comic Walkthrough of Phuket Old Town & Patong"
-                className="flex items-center gap-1 border border-[var(--line)] px-2 py-0.5 font-mono text-[11px] font-bold first-letter:uppercase text-[var(--cool)] transition-all duration-300 hover:border-[var(--cool)] hover:bg-[rgba(15,111,136,0.1)]"
+                className="flex items-center gap-1 border border-[var(--line)] px-2 py-1 font-mono text-[11px] font-bold first-letter:uppercase text-[var(--cool)] transition-all duration-300 hover:border-[var(--cool)] hover:bg-[rgba(15,111,136,0.1)]"
               >
                 <span>探</span>
                 <span>Scout</span>
@@ -2216,7 +2169,7 @@ export default function BorderMap({
                     [toggle.id]: !prev[toggle.id],
                   }))
                 }
-                className={`border px-2 py-0.5 text-[11px] font-bold first-letter:uppercase transition-colors ${
+                className={`border px-2 py-1 text-[11px] font-bold first-letter:uppercase transition-colors ${
                   enabledOverlays[toggle.id]
                     ? "border-[var(--cool)] bg-[var(--cool)] text-white"
                     : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--line-bright)]"
@@ -2239,7 +2192,7 @@ export default function BorderMap({
                 onClick={() =>
                   setEnabledOverlays((prev) => ({ ...prev, gridScale: scale }))
                 }
-                className={`border px-2 py-0.5 text-[11px] font-bold first-letter:uppercase transition-colors ${
+                className={`border px-2 py-1 text-[11px] font-bold first-letter:uppercase transition-colors ${
                   enabledOverlays.gridScale === scale
                     ? "border-[var(--ink)] bg-[var(--ink)] text-white"
                     : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--line-bright)]"

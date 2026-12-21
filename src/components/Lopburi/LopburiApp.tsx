@@ -125,7 +125,7 @@ function LopburiShell({ scenarioId }: { scenarioId: string | null }) {
       id="main-content"
       tabIndex={-1}
       data-surface="phuket-dashboard"
-      className="relative flex min-h-[100dvh] w-screen flex-col overflow-x-hidden bg-[var(--bg)] text-[var(--ink)] xl:h-[100dvh] xl:overflow-hidden"
+      className="relative flex min-h-[calc(100dvh/var(--wall))] w-full flex-col overflow-x-hidden bg-[var(--bg)] text-[var(--ink)] xl:h-[calc(100dvh/var(--wall))] xl:overflow-hidden"
     >
       <LopburiTopBar
         flood={flood}
@@ -141,7 +141,7 @@ function LopburiShell({ scenarioId }: { scenarioId: string | null }) {
       <section className="relative flex min-h-0 flex-none overflow-hidden border-t border-[var(--line)] xl:flex-1">
         <aside
           aria-label="Social listening stream"
-          className="hidden w-[260px] shrink-0 xl:block 2xl:w-[300px] min-[3000px]:w-[520px]"
+          className="hidden w-[260px] shrink-0 xl:block 2xl:w-[300px] wall:w-[520px]"
         >
           <SocialSidebar scenarioId={scenarioId} />
         </aside>
@@ -162,7 +162,7 @@ function LopburiShell({ scenarioId }: { scenarioId: string | null }) {
 
         <aside
           aria-label="FloodDash operations desk"
-          className="hidden w-[360px] shrink-0 xl:block 2xl:w-[420px] min-[3000px]:w-[520px]"
+          className="hidden w-[360px] shrink-0 xl:block 2xl:w-[420px] wall:w-[520px]"
         >
           <FloodOpsPanel data={flood} />
         </aside>

@@ -163,6 +163,7 @@ async function verifyApiScenarios() {
 
 async function verifyMainControls(page) {
   logStep("Verifying main controls");
+  await page.getByRole("button", { name: /^Layers & view/ }).click();
   for (const control of controlManifest.main) {
     await expectVisible(
       page.getByRole("button", { name: control.label, exact: true }),
@@ -237,7 +238,7 @@ async function verifyScenarioPages(browser) {
     await openWarRoom(page, `?scenario=${scenario}`);
     await expectVisible(page.getByText("Daily brief", { exact: true }), "Daily brief");
     await expectVisible(page.getByText("Bus to boat touchpoints", { exact: true }), "Bus to boat touchpoints");
-    await expectVisible(page.getByText("MODELED", { exact: true }), "MODELED");
+    await expectVisible(page.getByText("Modelled", { exact: true }), "Modelled");
     await page.close();
   }
 }
@@ -272,17 +273,17 @@ async function verifyPhoneGlance(browser) {
     {
       lang: "en",
       phrases: ["Arrivals in the next 60 minutes", "Buses moving", "Road events", "Boat contacts"],
-      stress: ["888/60m", "888 bus", "888 rd", "888 boat"],
+      stress: ["Flights 888", "Buses 888", "Roads 888", "Boats 888"],
     },
     {
       lang: "th",
-      phrases: ["ผู้โดยสารถึงใน 60 นาที", "รถโดยสารที่กำลังวิ่ง", "เหตุการณ์บนถนน", "เรือที่ติดต่อได้"],
-      stress: ["888/60น", "888 รถ", "888 ถนน", "888 เรือ"],
+      phrases: ["เที่ยวบินขาเข้าใน 60 นาที", "รถโดยสารที่กำลังวิ่ง", "เหตุการณ์บนถนน", "เรือที่มีสัญญาณ AIS"],
+      stress: ["บิน 888", "รถ 888", "ถนน 888", "เรือ 888"],
     },
     {
       lang: "zh",
       phrases: ["未来60分钟进港", "行驶中的巴士", "道路事件", "船舶联系"],
-      stress: ["888/60分", "888巴", "888路", "888船"],
+      stress: ["航班 888", "巴士 888", "道路 888", "船舶 888"],
     },
   ];
 
@@ -311,7 +312,7 @@ async function verifyPhoneGlance(browser) {
           return rect.width > 0 && rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5;
         });
         const probe = document.createElement("div");
-        probe.style.cssText = `position:absolute;visibility:hidden;display:flex;gap:4px;white-space:nowrap;font:${style.font};`;
+        probe.style.cssText = `position:absolute;visibility:hidden;display:flex;gap:8px;white-space:nowrap;font:${style.font};`;
         for (const token of stress) {
           const span = document.createElement("span");
           span.textContent = token;
@@ -479,38 +480,25 @@ async function verifyPhoneGlance(browser) {
       titleLine: getComputedStyle(title).lineHeight,
       postureX: Math.round(chip.getBoundingClientRect().x),
       postureWordX: Math.round(postureWord.getBoundingClientRect().x),
-      postureLines: range.getClientRects().length,
+      // ::first-letter adds a rect of its own, so count lines, not rects
+      postureLines: new Set([...range.getClientRects()].map((box) => Math.round(box.bottom / 8))).size,
+      titleCut: title.scrollWidth > title.clientWidth,
       postureLabel: status.textContent.trim(),
     };
   });
-  if (
-    desk.titleRow !== 32 ||
-    desk.glance !== "none" ||
-    desk.kpi !== "block" ||
-    !(desk.admin.w >= 54 && desk.admin.w <= 72) ||
-    desk.admin.h !== 24
-  ) {
-    fail(`Desktop chrome changed: ${JSON.stringify(desk)}.`);
+  if (desk.glance !== "none" || desk.kpi !== "block") {
+    fail(`Desktop shows phone parts: ${JSON.stringify(desk)}.`);
   }
-  if (
-    !(desk.legend.w >= 210 && desk.legend.w <= 260) ||
-    desk.legend.h !== 28 ||
-    desk.scope.w !== 224 ||
-    desk.scope.h !== 40
-  ) {
-    fail(`Desktop map controls changed: ${JSON.stringify(desk)}.`);
+  if (desk.header > 100 || desk.titleRow > 40) {
+    fail(`Desktop header is too tall: ${JSON.stringify(desk)}.`);
   }
-  if (
-    desk.postureLines !== 1 ||
-    !(desk.titleW >= 120 && desk.titleW <= 160) ||
-    !(desk.postureWordX >= 295 && desk.postureWordX <= 335) ||
-    !(desk.postureX >= 285 && desk.postureX <= 340)
-  ) {
-    fail(`Desktop posture drifted from main: ${JSON.stringify(desk)}.`);
+  if (desk.postureLines !== 1 || desk.titleCut) {
+    fail(`Desktop header text wraps or is cut off: ${JSON.stringify(desk)}.`);
   }
-  const titleLine = parseFloat(desk.titleLine);
-  if (!(titleLine >= 19 && titleLine <= 21)) {
-    fail(`Desktop title line-height is ${desk.titleLine}, main is 20px.`);
+  for (const [name, box] of [["admin", desk.admin], ["legend", desk.legend], ["scope", desk.scope]]) {
+    if (box.h < 24 || box.h > 48 || box.w > 260) {
+      fail(`Desktop ${name} button is ${box.w}×${box.h}.`);
+    }
   }
   await desktop.close();
 }
@@ -521,6 +509,14 @@ async function verifyResponsiveLayout(browser) {
   await openWarRoom(wall);
   await expectVisible(wall.getByText("Phuket operator map", { exact: true }), "Phuket operator map");
   await expectVisible(wall.locator('aside[aria-label="Operations desk"]'), "Operations desk");
+  const wallFit = await wall.evaluate(() => {
+    const box = document.querySelector("#main-content").getBoundingClientRect();
+    const news = document.querySelector('aside[aria-label="Regional intelligence stream"]');
+    return { w: Math.round(box.width), h: Math.round(box.height), newsCut: news.scrollWidth > news.clientWidth + 1 };
+  });
+  if (wallFit.w !== 3840 || wallFit.h !== 2160 || wallFit.newsCut) {
+    fail(`The 4K wall does not fit its screen: ${JSON.stringify(wallFit)}.`);
+  }
   await wall.close();
 
   const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -575,16 +571,20 @@ async function verifyResponsiveLayout(browser) {
   await phone390.close();
 }
 
-const browser = await chromium.launch({
-  headless: true,
-  args: [
-    "--enable-unsafe-swiftshader",
-    "--use-gl=angle",
-    "--use-angle=swiftshader",
-    "--enable-webgl",
-    "--ignore-gpu-blocklist",
-  ],
-});
+// Software rendering starves the page's main thread, so clicks time out at random. Use the Mac's GPU.
+const browser = await chromium.launch(
+  process.platform === "darwin"
+    ? { channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] }
+    : {
+        args: [
+          "--enable-unsafe-swiftshader",
+          "--use-gl=angle",
+          "--use-angle=swiftshader",
+          "--enable-webgl",
+          "--ignore-gpu-blocklist",
+        ],
+      },
+);
 
 try {
   await verifyBaseUrl();

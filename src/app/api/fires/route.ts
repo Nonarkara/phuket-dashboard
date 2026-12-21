@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { query } from "../../../lib/db";
+import { isDatabaseConfigured, query } from "../../../lib/db";
 import { getErrorMessage } from "../../../lib/errors";
 import { fallbackFires } from "../../../lib/mock-data";
 import type { FireEvent } from "../../../types/dashboard";
@@ -37,7 +37,7 @@ export async function GET() {
 
     return NextResponse.json(fires.length > 0 ? fires : fallbackFires);
   } catch (error: unknown) {
-    console.error("Fire query error:", getErrorMessage(error));
+    if (isDatabaseConfigured) console.error("Fire query error:", getErrorMessage(error));
     return NextResponse.json(fallbackFires, { status: 200 });
   }
 }

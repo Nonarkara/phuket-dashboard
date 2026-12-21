@@ -1,4 +1,4 @@
-import { query } from "./db";
+import { isDatabaseConfigured, query } from "./db";
 import { getErrorMessage } from "./errors";
 import { fallbackRainfall } from "./mock-data";
 import type { RainfallPoint } from "../types/dashboard";
@@ -44,7 +44,7 @@ export async function loadRainfallPoints(): Promise<RainfallPoint[]> {
 
     return rainfall.length > 0 ? rainfall : fallbackRainfall;
   } catch (error: unknown) {
-    console.error("Rainfall query error:", getErrorMessage(error));
+    if (isDatabaseConfigured) console.error("Rainfall query error:", getErrorMessage(error));
     return fallbackRainfall;
   }
 }

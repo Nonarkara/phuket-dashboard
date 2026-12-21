@@ -21,7 +21,7 @@ export default function OpenGraphImage() {
           justifyContent: "space-between",
           background: "#0d1117",
           color: "#e6edf3",
-          padding: "36px 120px 36px 64px",
+          padding: "36px 104px 36px 64px",
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 700 }}>
@@ -33,7 +33,7 @@ export default function OpenGraphImage() {
             </div>
           </div>
         </div>
-        <svg width="246" height="558" viewBox="0 0 246 558">
+        <svg width="262" height="558" viewBox="-1 0 262 558">
           <path d={ISLAND} fill="none" stroke="#f59e0b" strokeWidth="2" />
         </svg>
       </div>

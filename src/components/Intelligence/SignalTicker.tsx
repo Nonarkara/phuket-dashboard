@@ -132,7 +132,7 @@ export default function SignalTicker({
       className={
         scroll
           ? "no-scrollbar flex h-full min-h-0 w-full min-w-0 max-w-full items-center overflow-x-auto bg-[var(--bg-raised)]"
-          : "no-scrollbar flex h-[48px] overflow-x-auto bg-[var(--bg-raised)] min-[3000px]:h-[48px] sm:grid sm:h-[28px] sm:grid-cols-2 sm:overflow-visible sm:bg-[var(--bg-surface)] lg:grid-cols-4 min-[3000px]:grid-cols-8"
+          : "no-scrollbar flex h-[48px] overflow-x-auto bg-[var(--bg-raised)] wall:h-[48px] sm:grid sm:h-[28px] sm:grid-cols-2 sm:overflow-visible sm:bg-[var(--bg-surface)] lg:grid-cols-4 wall:grid-cols-[1.7fr_1.2fr_1fr_1.2fr_1fr_1fr_1.2fr_1.3fr]"
       }
     >
       {items.map((item) => {
@@ -152,18 +152,18 @@ export default function SignalTicker({
         return (
           <div
             key={item.id}
-            className="flex w-[190px] shrink-0 items-center justify-between gap-2 border-r border-[var(--line)] px-3 last:border-r-0 sm:w-auto sm:min-w-0 sm:px-4"
+            className="flex w-[190px] shrink-0 items-center justify-between gap-2 border-r border-[var(--line)] px-3 last:border-r-0 sm:w-auto sm:min-w-0 sm:px-4 wall:gap-1 wall:px-3"
           >
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)] min-[3000px]:text-[11px]">
+              <span className="whitespace-nowrap text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                 {item.label}
               </span>
-              <span className="truncate font-mono text-[11px] font-bold tabular-nums text-[var(--ink)] min-[3000px]:text-[16px] sm:text-[13px]">
+              <span className="truncate font-mono text-[11px] font-bold tabular-nums text-[var(--ink)] sm:text-[13px]">
                 {item.value}
               </span>
             </div>
             <div
-              className={`flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums min-[3000px]:text-[13px] ${toneClass}`}
+              className={`flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums ${toneClass}`}
             >
               <Icon size={is4K ? 14 : 10} />
               <span className="truncate">{item.delta}</span>

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function WalkthroughPage() {
   return (
-    <Suspense fallback={<div className="h-screen w-screen bg-[#efede5] dark:bg-[#0d1117] animate-pulse" />}>
+    <Suspense fallback={<div className="h-[calc(100dvh/var(--wall))] w-full bg-[#efede5] dark:bg-[#0d1117] animate-pulse" />}>
       <WalkthroughApp />
     </Suspense>
   );

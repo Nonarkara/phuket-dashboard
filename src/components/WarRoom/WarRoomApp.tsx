@@ -319,7 +319,7 @@ function WarRoomShell({
       id="main-content"
       tabIndex={-1}
       data-surface="phuket-dashboard"
-      className="relative flex h-[100dvh] max-h-[100dvh] w-screen flex-col overflow-hidden bg-[var(--bg)] text-[var(--ink)]"
+      className="relative flex h-[calc(100dvh/var(--wall))] max-h-[calc(100dvh/var(--wall))] w-full flex-col overflow-hidden bg-[var(--bg)] text-[var(--ink)]"
     >
       <TopBar
         brief={brief}
@@ -343,7 +343,7 @@ function WarRoomShell({
       <section className="relative flex min-h-0 flex-1 overflow-hidden border-t border-[var(--line)]">
         <aside
           aria-label="Regional intelligence stream"
-          className="hidden w-[260px] shrink-0 xl:block 2xl:w-[300px] min-[3000px]:w-[520px]"
+          className="hidden w-[260px] shrink-0 xl:block 2xl:w-[300px] wall:w-[440px]"
         >
           <NewsSidebar />
         </aside>
@@ -367,7 +367,7 @@ function WarRoomShell({
 
         <aside
           aria-label="Operations desk"
-          className="hidden w-[360px] shrink-0 xl:block 2xl:w-[420px] min-[3000px]:w-[520px]"
+          className="hidden w-[360px] shrink-0 xl:block 2xl:w-[420px]"
         >
           <OperationsPanel
             data={operations}

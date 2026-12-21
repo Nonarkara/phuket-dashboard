@@ -1,4 +1,5 @@
 "use client";
+import { Skeleton } from "../Skeleton";
 import { apiUrl } from "../../lib/asset-path";
 
 import { useCallback, useEffect, useState } from "react";
@@ -115,8 +116,10 @@ export default function ModuleSelector({ onClose, onEnabledChange }: ModuleSelec
         </div>
 
         {loading && (
-          <div className="px-4 py-8 text-center text-[11px]" style={{ color: "var(--dim)" }}>
-            Loading modules…
+          <div className="space-y-2 px-4 py-4" role="status" aria-label="Fetching the module list">
+            <Skeleton width="100%" height="32px" />
+            <Skeleton width="100%" height="32px" />
+            <Skeleton width="100%" height="32px" />
           </div>
         )}
 

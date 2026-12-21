@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { query } from "../../../lib/db";
+import { isDatabaseConfigured, query } from "../../../lib/db";
 import { getErrorMessage } from "../../../lib/errors";
 import { fallbackEconomicIndicators } from "../../../lib/mock-data";
 import { fetchReferenceEconomicIndicators } from "../../../lib/reference-data";
@@ -82,7 +82,7 @@ export async function GET() {
       indicators.length > 0 ? indicators : fallbackEconomicIndicators,
     );
   } catch (error: unknown) {
-    console.error("Economic query error:", getErrorMessage(error));
+    if (isDatabaseConfigured) console.error("Economic query error:", getErrorMessage(error));
     return NextResponse.json(fallbackEconomicIndicators, { status: 200 });
   }
 }

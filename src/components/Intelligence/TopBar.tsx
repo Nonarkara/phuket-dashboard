@@ -169,7 +169,7 @@ export default function TopBar({
     visitorOrigins?.sources.join(" / ") ?? "Curated Phuket feeder ranking";
 
   return (
-    <header className="phone-topbar max-h-14 shrink-0 border-b border-[var(--line)] bg-[var(--bg-raised)] px-3 py-1 sm:max-h-none sm:px-5 sm:py-1.5 min-[3000px]:py-2">
+    <header className="phone-topbar max-h-14 shrink-0 border-b border-[var(--line)] bg-[var(--bg-raised)] px-3 py-1 sm:max-h-none sm:px-5 sm:py-1.5 wall:py-2">
       <div className="flex items-center justify-between gap-2 sm:gap-4">
         {/* Left: Title + posture */}
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
@@ -180,28 +180,28 @@ export default function TopBar({
               alt="SLIC"
               width={50}
               height={24}
-              className="h-6 min-[3000px]:h-10 w-auto"
+              className="h-6 wall:h-10 w-auto"
             />
             <Image
               src={assetPath("/logos/depa.jpg")}
               alt="depa"
               width={50}
               height={24}
-              className="h-6 min-[3000px]:h-10 w-auto"
+              className="h-6 wall:h-10 w-auto"
             />
             <Image
               src={assetPath("/logos/smart-city-thailand.jpg")}
               alt="Smart City Thailand"
               width={70}
               height={24}
-              className="h-6 min-[3000px]:h-10 w-auto"
+              className="h-6 wall:h-10 w-auto"
             />
           </div>
           <div className="hidden h-8 w-[1px] bg-[var(--line)] sm:block" />
           <div className="w-full min-w-0 xl:w-auto">
-            <div className="phone-topbar-version truncate text-[11px] font-bold first-letter:uppercase text-[var(--dim)] min-[3000px]:text-[13px]">Phuket Dashboard v7.0</div>
+            <div className="phone-topbar-version truncate text-[11px] font-bold first-letter:uppercase text-[var(--dim)] wall:text-[13px]">Phuket Dashboard v7.0</div>
             <GlanceLine glance={operatorGlance} lang={glanceLang} />
-            <div className="phone-war-title truncate text-[13px] font-bold tracking-tight text-[var(--ink)] min-[3000px]:text-[20px] min-[3000px]:leading-normal">
+            <div className="phone-war-title truncate text-[13px] font-bold tracking-tight text-[var(--ink)] wall:text-[20px] wall:leading-normal">
               Governor War Room
             </div>
           </div>
@@ -219,24 +219,22 @@ export default function TopBar({
           </div>
           {/* Press tone. GDELT scores article tone; it is not an approval poll. */}
           {narrative && (
-            <div className="relative hidden sm:block">
+            <div className="relative hidden lg:block">
               <button
                 type="button"
                 onClick={() => {
                   setShowNarrativeDetail(!showNarrativeDetail);
                   if (!showNarrativeDetail && !trendData) loadTrend(trendRange);
                 }}
-                className={`flex items-center gap-2 border px-2.5 py-1 transition-colors ${
-                  narrative.freshness.isFresh
-                    ? "border-[var(--line)] hover:border-[var(--line-bright)]"
-                    : "border-[#f59e0b] bg-[rgba(245,158,11,0.06)]"
-                }`}
+                className="flex items-center gap-2 border border-[var(--line)] px-2.5 py-1 transition-colors hover:border-[var(--line-bright)]"
                 title="Share of news articles about the governor with a positive tone (GDELT). Not a poll."
               >
                 <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">Press tone</span>
                 <div className="flex items-center gap-1.5">
                   <span className={`text-[13px] font-mono font-bold ${
-                    (narrative.positivePct ?? 0) >= 50 ? "text-[var(--success)]" : "text-[var(--danger)]"
+                    !narrative.freshness.isFresh || narrative.positivePct == null
+                      ? "text-[var(--dim)]"
+                      : narrative.positivePct >= 50 ? "text-[var(--success)]" : "text-[var(--danger)]"
                   }`}>
                     {narrative.freshness.isFresh ? `${narrative.positivePct ?? "--"}%` : "n/a"}
                   </span>
@@ -259,7 +257,9 @@ export default function TopBar({
                     </div>
                     <div className="mt-1 flex items-baseline gap-2">
                       <span className={`text-[28px] font-mono font-bold ${
-                        (narrative.positivePct ?? 0) >= 50 ? "text-[var(--success)]" : "text-[var(--danger)]"
+                        narrative.positivePct == null
+                          ? "text-[var(--dim)]"
+                          : narrative.positivePct >= 50 ? "text-[var(--success)]" : "text-[var(--danger)]"
                       }`}>
                         {narrative.positivePct ?? "--"}%
                       </span>
@@ -342,10 +342,10 @@ export default function TopBar({
         {/* Right: Clock + utils */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <div className="flex items-baseline gap-1 sm:gap-1.5">
-            <span className="font-mono text-[13px] font-bold tracking-normal text-[var(--ink)] min-[3000px]:text-[28px] sm:text-[20px] sm:tracking-tighter">
+            <span className="font-mono text-[13px] font-bold tracking-normal text-[var(--ink)] wall:text-[28px] sm:text-[20px] sm:tracking-tighter">
               {time || "--:--:--"}
             </span>
-            <span className="hidden font-mono text-[11px] first-letter:uppercase text-[var(--dim)] min-[3000px]:text-[13px] sm:inline">
+            <span className="hidden font-mono text-[11px] first-letter:uppercase text-[var(--dim)] wall:text-[13px] sm:inline">
               ICT
             </span>
           </div>

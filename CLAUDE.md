@@ -46,16 +46,16 @@ OpsControlStrip
 └──────────┴───────────────────┴──────────────┘
 SignalTicker
 ```
-- Sidebars hidden below `xl` (1280px), expand to 520px at `min-[3000px]`
+- Sidebars hidden below `xl` (1280px), the news one widens to 440px (two columns) at `wall:` (3000px)
 - Mobile: operations panel stacks below map at `max-h-[46dvh]`
 
 ### Large display scaling
 CSS `zoom` on `<html>` — NOT JavaScript scaling:
 ```css
-@media (min-width: 2560px) { html { zoom: 1.5; } }
+@media (min-width: 2560px) { html { zoom: 1.4; } }
 @media (min-width: 3840px) { html { zoom: 2; } }
 ```
-This keeps viewport units correct and scales all fixed-pixel UI proportionally.
+Zoom scales viewport units too, so `100vw` at zoom 2 is twice the screen: the wall showed only its top-left quarter until December 2026. Size full-screen surfaces with `w-full` and `h-[calc(100dvh/var(--wall))]`. For wall-only styles use the `wall:` breakpoint; `min-[3000px]:` loses to `sm:` and `2xl:`.
 
 ---
 
@@ -186,7 +186,7 @@ These come from real frustrations across multiple sessions. Follow them exactly.
 5. **No database needed.** Every feed degrades gracefully. Don't add database-required codepaths without fallbacks.
 6. **Map overlay positioning.** Overlays are `absolute` inside the map `div`, NOT flex children of the layout. `z-40` (below controls at `z-50`). The `pointer-events-none` / `pointer-events-auto` pattern prevents click-blocking the map.
 7. **Corridor buttons stay compact.** Inline pills inside the top-left info panel. Never a separate full-width bar. This was explicitly broken and fixed — don't regress.
-8. **4K split-view.** At `min-[3000px]`, `useWarRoomScale()` returns `true` and BorderMap renders a secondary wireframe map panel (1/3 width). The primary map gets `flex-[2]`.
+8. **4K split-view.** At `wall:` (3000px and up), `useWarRoomScale()` returns `true` and BorderMap renders a secondary wireframe map panel (1/3 width). The primary map gets `flex-[2]`.
 9. **Skeleton, not "Loading..."** Every loading state uses the shimmer skeleton system. Search for "Loading" text — if you find any, replace it with the appropriate Skeleton component.
 10. **Deploy and verify.** After any meaningful change: `npm run build` → `npx @opennextjs/cloudflare build` → `npx wrangler deploy` → `curl -sI` the URL to confirm HTTP 200. Don't leave deployment as a "next step."
 

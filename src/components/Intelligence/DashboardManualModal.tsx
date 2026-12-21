@@ -197,7 +197,7 @@ export default function DashboardManualModal({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className="dashboard-panel-strong flex h-[100dvh] w-full flex-col border-[var(--line-bright)] sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[min(1220px,100%)] sm:"
+        className="dashboard-panel-strong flex h-[calc(100dvh/var(--wall))] w-full flex-col border-[var(--line-bright)] sm:h-auto sm:max-h-[calc(100dvh/var(--wall)-3rem)] sm:max-w-[min(1220px,100%)] sm:"
       >
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--line)] px-4 py-4 sm:px-6">
           <div className="min-w-0">

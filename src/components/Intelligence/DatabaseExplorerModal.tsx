@@ -1,4 +1,5 @@
 "use client";
+import { Skeleton } from "../Skeleton";
 import { apiUrl } from "../../lib/asset-path";
 
 import {
@@ -345,7 +346,7 @@ export default function DatabaseExplorerModal({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className="dashboard-panel-strong flex h-[100dvh] w-full flex-col border-[var(--line-bright)] sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[min(1380px,100%)] sm:"
+        className="dashboard-panel-strong flex h-[calc(100dvh/var(--wall))] w-full flex-col border-[var(--line-bright)] sm:h-auto sm:max-h-[calc(100dvh/var(--wall)-3rem)] sm:max-w-[min(1380px,100%)] sm:"
       >
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--line)] px-4 py-4 sm:px-6">
           <div className="min-w-0">
@@ -445,9 +446,7 @@ export default function DatabaseExplorerModal({
                   </div>
                 </div>
                 {loadingCatalog && (
-                  <span className="text-[11px] font-mono first-letter:uppercase text-[var(--dim)]">
-                    Loading
-                  </span>
+                  <Skeleton width="64px" height="12px" />
                 )}
               </div>
 
@@ -634,7 +633,7 @@ export default function DatabaseExplorerModal({
                                 colSpan={selectedTable.columns.length}
                                 className="px-3 py-10 text-center text-[13px] text-[var(--muted)]"
                               >
-                                Loading preview…
+                                <Skeleton width="100%" height="80px" />
                               </td>
                             </tr>
                           ) : (preview?.rows.length ?? 0) === 0 ? (

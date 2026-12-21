@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { query } from "../../../lib/db";
+import { isDatabaseConfigured, query } from "../../../lib/db";
 import { getErrorMessage } from "../../../lib/errors";
 import type { ConflictTrendsResponse } from "../../../types/dashboard";
 
@@ -93,7 +93,7 @@ export async function GET() {
 
     return NextResponse.json(response);
   } catch (error: unknown) {
-    console.error("Conflict trends query error:", getErrorMessage(error));
+    if (isDatabaseConfigured) console.error("Conflict trends query error:", getErrorMessage(error));
     return NextResponse.json(fallbackData);
   }
 }

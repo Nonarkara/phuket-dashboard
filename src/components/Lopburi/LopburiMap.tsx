@@ -253,11 +253,11 @@ export default function LopburiMap({
       {/* Overlay wrapper — never blocks the map */}
       <div className="pointer-events-none absolute inset-0 z-40">
         {/* Top-left: province info panel with inline corridor pills */}
-        <div className="pointer-events-auto absolute left-2 top-2 w-[248px] map-overlay-panel px-2.5 py-2 min-[3000px]:w-[400px]">
-          <div className="text-[7px] font-bold uppercase tracking-[0.2em] text-[var(--dim)] min-[3000px]:text-[11px]">
+        <div className="pointer-events-auto absolute left-2 top-2 w-[248px] map-overlay-panel px-2.5 py-2 wall:w-[400px]">
+          <div className="text-[7px] font-bold uppercase tracking-[0.2em] text-[var(--dim)] wall:text-[11px]">
             ลพบุรี · Lopburi province
           </div>
-          <div className="mt-0.5 text-[12px] font-bold tracking-[-0.02em] text-[var(--ink)] min-[3000px]:text-[18px]">
+          <div className="mt-0.5 text-[12px] font-bold tracking-[-0.02em] text-[var(--ink)] wall:text-[18px]">
             Basin operations map
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1">
@@ -269,7 +269,7 @@ export default function LopburiMap({
                   type="button"
                   onClick={() => flyToCorridor(c.id)}
                   aria-pressed={active}
-                  className={`border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.08em] transition-colors min-[3000px]:text-[11px] ${
+                  className={`border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.08em] transition-colors wall:text-[11px] ${
                     active
                       ? "border-[var(--cool)] text-[var(--cool)]"
                       : "border-[var(--line)] text-[var(--dim)] hover:text-[var(--ink)]"
@@ -281,19 +281,19 @@ export default function LopburiMap({
             })}
           </div>
           {corridor && (
-            <p className="mt-1.5 text-[8px] leading-[13px] text-[var(--muted)] min-[3000px]:text-[12px] min-[3000px]:leading-5">
+            <p className="mt-1.5 text-[8px] leading-[13px] text-[var(--muted)] wall:text-[12px] wall:leading-5">
               {corridor.defaultAction}
             </p>
           )}
         </div>
 
         {/* Bottom-left: satellite lens selector + basemap + legend */}
-        <div className="pointer-events-auto absolute bottom-2 left-2 w-[212px] map-overlay-panel px-2.5 py-2 min-[3000px]:w-[340px]">
+        <div className="pointer-events-auto absolute bottom-2 left-2 w-[212px] map-overlay-panel px-2.5 py-2 wall:w-[340px]">
           <div className="flex items-center justify-between gap-1.5">
             <button
               type="button"
               onClick={() => setSatPanelOpen((v) => !v)}
-              className="flex min-w-0 flex-1 items-center justify-between text-[7px] font-bold uppercase tracking-[0.2em] text-[var(--dim)] min-[3000px]:text-[11px]"
+              className="flex min-w-0 flex-1 items-center justify-between text-[7px] font-bold uppercase tracking-[0.2em] text-[var(--dim)] wall:text-[11px]"
             >
               <span className="flex items-center gap-1.5">
                 <Satellite size={10} className="text-[var(--cool)]" /> Satellite layers
@@ -305,7 +305,7 @@ export default function LopburiMap({
               onClick={() => setIs3D((v) => !v)}
               aria-pressed={is3D}
               title="Every OSM building in the province, extruded on real terrain"
-              className={`flex shrink-0 items-center gap-1 border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.08em] min-[3000px]:text-[11px] ${
+              className={`flex shrink-0 items-center gap-1 border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.08em] wall:text-[11px] ${
                 is3D
                   ? "border-[var(--cool)] text-[var(--cool)]"
                   : "border-[var(--line)] text-[var(--dim)] hover:text-[var(--ink)]"
@@ -321,7 +321,7 @@ export default function LopburiMap({
                   type="button"
                   onClick={() => setSatLayerId(null)}
                   aria-pressed={satLayerId === null}
-                  className={`border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.08em] min-[3000px]:text-[11px] ${
+                  className={`border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.08em] wall:text-[11px] ${
                     satLayerId === null
                       ? "border-[var(--cool)] text-[var(--cool)]"
                       : "border-[var(--line)] text-[var(--dim)] hover:text-[var(--ink)]"
@@ -336,7 +336,7 @@ export default function LopburiMap({
                     onClick={() => setSatLayerId(l.id)}
                     aria-pressed={satLayerId === l.id}
                     title={`${l.label} — ${l.source}`}
-                    className={`border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.08em] min-[3000px]:text-[11px] ${
+                    className={`border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.08em] wall:text-[11px] ${
                       satLayerId === l.id
                         ? "border-[var(--cool)] text-[var(--cool)]"
                         : "border-[var(--line)] text-[var(--dim)] hover:text-[var(--ink)]"
@@ -347,12 +347,12 @@ export default function LopburiMap({
                 ))}
               </div>
               {activeSatLayer && (
-                <div className="mt-1 text-[7px] uppercase tracking-[0.14em] text-[var(--dim)] min-[3000px]:text-[10px]">
+                <div className="mt-1 text-[7px] uppercase tracking-[0.14em] text-[var(--dim)] wall:text-[10px]">
                   {activeSatLayer.source}
                 </div>
               )}
               <div className="mt-2 border-t border-[var(--line)] pt-1.5">
-                <div className="text-[7px] font-bold uppercase tracking-[0.2em] text-[var(--dim)] min-[3000px]:text-[10px]">
+                <div className="text-[7px] font-bold uppercase tracking-[0.2em] text-[var(--dim)] wall:text-[10px]">
                   Basemap
                 </div>
                 <div className="mt-1 flex flex-wrap gap-1">
@@ -362,7 +362,7 @@ export default function LopburiMap({
                       type="button"
                       onClick={() => setActiveBasemap(b.id)}
                       aria-pressed={activeBasemap === b.id}
-                      className={`border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.08em] min-[3000px]:text-[11px] ${
+                      className={`border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.08em] wall:text-[11px] ${
                         activeBasemap === b.id
                           ? "border-[var(--cool)] text-[var(--cool)]"
                           : "border-[var(--line)] text-[var(--dim)] hover:text-[var(--ink)]"
@@ -373,7 +373,7 @@ export default function LopburiMap({
                   ))}
                 </div>
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-[var(--line)] pt-1.5 text-[7px] uppercase tracking-[0.1em] text-[var(--dim)] min-[3000px]:text-[10px]">
+              <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-[var(--line)] pt-1.5 text-[7px] uppercase tracking-[0.1em] text-[var(--dim)] wall:text-[10px]">
                 <span className="flex items-center gap-1">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" /> normal
                 </span>
@@ -393,13 +393,13 @@ export default function LopburiMap({
 
         {/* Top-right: selection detail card */}
         {selection && (
-          <div className="pointer-events-auto absolute right-2 top-2 w-[240px] map-overlay-panel px-2.5 py-2 min-[3000px]:w-[380px]">
+          <div className="pointer-events-auto absolute right-2 top-2 w-[240px] map-overlay-panel px-2.5 py-2 wall:w-[380px]">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-[7px] font-bold uppercase tracking-[0.2em] text-[var(--dim)] min-[3000px]:text-[10px]">
+                <div className="text-[7px] font-bold uppercase tracking-[0.2em] text-[var(--dim)] wall:text-[10px]">
                   {selection.kind === "station" ? "Flood telemetry" : "CCTV slot"}
                 </div>
-                <div className="mt-0.5 truncate text-[11px] font-bold text-[var(--ink)] min-[3000px]:text-[16px]" lang="th">
+                <div className="mt-0.5 truncate text-[11px] font-bold text-[var(--ink)] wall:text-[16px]" lang="th">
                   {selection.kind === "station" ? selection.station?.name : selection.camera?.label}
                 </div>
               </div>
@@ -414,7 +414,7 @@ export default function LopburiMap({
             </div>
 
             {selection.kind === "station" && selection.station && (
-              <div className="mt-1.5 space-y-1 text-[8px] text-[var(--muted)] min-[3000px]:text-[12px]">
+              <div className="mt-1.5 space-y-1 text-[8px] text-[var(--muted)] wall:text-[12px]">
                 <div className="flex justify-between font-mono">
                   <span>STATUS</span>
                   <span style={{ color: `rgb(${STATUS_RGB[selection.station.status].join(",")})` }} className="font-bold uppercase">
@@ -437,14 +437,14 @@ export default function LopburiMap({
                   <span>CAPACITY</span>
                   <span className="text-[var(--ink)]">{selection.station.capacityPct}%</span>
                 </div>
-                <p className="border-t border-[var(--line)] pt-1 leading-[13px] min-[3000px]:leading-5">
+                <p className="border-t border-[var(--line)] pt-1 leading-[13px] wall:leading-5">
                   {selection.station.advice}
                 </p>
               </div>
             )}
 
             {selection.kind === "camera" && selection.camera && (
-              <div className="mt-1.5 space-y-1 text-[8px] text-[var(--muted)] min-[3000px]:text-[12px]">
+              <div className="mt-1.5 space-y-1 text-[8px] text-[var(--muted)] wall:text-[12px]">
                 {selection.camera.snapshotUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -455,7 +455,7 @@ export default function LopburiMap({
                 ) : (
                   <div className="flex h-[72px] flex-col items-center justify-center gap-1 border border-[var(--line)] bg-[var(--bg-raised)]">
                     <Cctv size={14} className="text-[var(--dim)]" />
-                    <span className="font-mono text-[6px] uppercase tracking-[0.18em] text-[var(--dim)] min-[3000px]:text-[9px]">
+                    <span className="font-mono text-[6px] uppercase tracking-[0.18em] text-[var(--dim)] wall:text-[9px]">
                       slot — awaiting feed
                     </span>
                   </div>
@@ -468,7 +468,7 @@ export default function LopburiMap({
                   <span>OWNER</span>
                   <span className="text-[var(--ink)]">{selection.camera.wiring.owner}</span>
                 </div>
-                <p className="border-t border-[var(--line)] pt-1 leading-[13px] min-[3000px]:leading-5">
+                <p className="border-t border-[var(--line)] pt-1 leading-[13px] wall:leading-5">
                   {selection.camera.wiring.note}
                 </p>
               </div>
@@ -477,7 +477,7 @@ export default function LopburiMap({
         )}
 
         {/* Bottom-right: attribution */}
-        <div className="pointer-events-none absolute bottom-1 right-1 bg-[var(--bg-surface)] px-1.5 py-0.5 text-[6px] uppercase tracking-[0.12em] text-[var(--dim)] min-[3000px]:text-[9px]">
+        <div className="pointer-events-none absolute bottom-1 right-1 bg-[var(--bg-surface)] px-1.5 py-0.5 text-[6px] uppercase tracking-[0.12em] text-[var(--dim)] wall:text-[9px]">
           {activeSatLayer ? `${activeSatLayer.source} · ` : ""}basemap © OSM / Carto / Esri
         </div>
       </div>
