@@ -152,3 +152,17 @@ Per §13: the same mistake never happens twice.
 
 - **What went wrong:** In the embedded Browser pane, a page booted while hidden leaves the deck canvas at the HTML default 300x150 (MapLibre's canvas resizes fine) and deck's loop dead — no tiles requested, no layers drawn. Looks exactly like broken layer code.
 - **Correct behaviour:** Check `document.querySelector('#phuket-deck canvas').width` first. If 300x150, reload while keeping the pane visible (screenshot immediately after navigate, then wait/screenshot again). Sibling of the earlier 0x0-viewport lesson.
+
+---
+
+## 2026-12-21 · "Graceful fallback" had become invented data shown as live
+
+- **What went wrong:** When a feed failed, live routes answered with stand-ins: twelve aircraft, named cruise ships, AQI figures, flood banks, a random mood line, wave heights. Nothing on the wall said so. The walkthrough captioned stock photos as real restaurants, and its pins, described as "traceable to OpenStreetMap", were 44 to 327 m off.
+- **Correct behaviour:** In live mode a dead feed returns `[]` or null plus a status of unavailable, and the panel prints "n/a". Modelled values belong only to the three named drills.
+- **How to recognise:** Run `npm test`. `scripts/test-live-honesty.mjs` cuts the network and fails if any route or module still returns something.
+
+## 2026-12-21 · A map created inside a hidden box, then resized, loses its flight
+
+- **What went wrong:** The Patong map was created with `display: none`. Showing it needs `resize()`, and MapLibre's resize cancels a `flyTo` in progress, so the camera stopped over the hills and the page looked blank.
+- **Correct behaviour:** Resize once the box is visible, then `jumpTo` the place.
+- **How to recognise:** The map draws tiles but the centre is far from the chosen place.

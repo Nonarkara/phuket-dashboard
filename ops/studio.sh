@@ -1,0 +1,120 @@
+#!/bin/sh
+# Runs the dashboard around the clock on a Mac (built for the Mac Studio).
+#   ops/studio.sh install   build, start now, start again at login, restart on a crash
+#   ops/studio.sh update    pull main, rebuild, restart; keeps the old build if the new one fails
+#   ops/studio.sh status    is it running, and does it answer?
+#   ops/studio.sh stop      stop it and take it out of login
+# PORT (default 3080) is fixed at install time. It listens on this Mac only.
+set -eu
+
+cd "$(dirname "$0")/.."
+ROOT=$(pwd)
+LABEL=${LABEL:-org.nonarkara.phuket-dashboard}
+PORT=${PORT:-3080}
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+LOG="$HOME/Library/Logs/$LABEL.log"
+JOB="gui/$(id -u)/$LABEL"
+export PATH="/opt/homebrew/opt/node@22/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+need_node() {
+  case "$(node -v 2>/dev/null || echo none)" in
+    v22.*) ;;
+    *) echo "Node 22 is needed. Run: brew install node@22" >&2; exit 1 ;;
+  esac
+}
+
+build() {
+  npm ci --no-audit --no-fund
+  npm run build
+}
+
+port_of_job() {
+  /usr/libexec/PlistBuddy -c "Print :EnvironmentVariables:PORT" "$PLIST" 2>/dev/null || echo "$PORT"
+}
+
+wait_healthy() {
+  url="http://127.0.0.1:$(port_of_job)/api/health"
+  for _ in $(seq 1 30); do
+    if curl -fsS -m 3 "$url" 2>/dev/null | grep -q '"service":"phuket-dashboard"'; then
+      echo "Running at http://127.0.0.1:$(port_of_job)"
+      return 0
+    fi
+    sleep 1
+  done
+  echo "Not answering at $url. Last log lines:" >&2
+  tail -n 20 "$LOG" >&2 || true
+  return 1
+}
+
+case "${1:-}" in
+  run)
+    # launchd calls this. It never rotates logs, so start afresh past 10 MB.
+    if [ "$(stat -f %z "$LOG" 2>/dev/null || echo 0)" -gt 10485760 ]; then : > "$LOG"; fi
+    exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$PORT"
+    ;;
+  install)
+    need_node
+    if ! launchctl print "$JOB" >/dev/null 2>&1 && lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+      echo "Port $PORT is taken. Pick another: PORT=3081 ops/studio.sh install" >&2
+      exit 1
+    fi
+    build
+    mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
+    cat > "$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key><array>
+    <string>/bin/sh</string><string>$ROOT/ops/studio.sh</string><string>run</string>
+  </array>
+  <key>WorkingDirectory</key><string>$ROOT</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PORT</key><string>$PORT</string>
+    <key>LABEL</key><string>$LABEL</string>
+    <key>NODE_ENV</key><string>production</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>StandardOutPath</key><string>$LOG</string>
+  <key>StandardErrorPath</key><string>$LOG</string>
+</dict></plist>
+EOF
+    plutil -lint "$PLIST" >/dev/null
+    launchctl bootout "$JOB" 2>/dev/null || true
+    # bootout returns before the old job is gone
+    for _ in 1 2 3 4 5; do launchctl print "$JOB" >/dev/null 2>&1 || break; sleep 1; done
+    launchctl bootstrap "gui/$(id -u)" "$PLIST"
+    wait_healthy
+    ;;
+  update)
+    need_node
+    git pull --ff-only
+    # ponytail: rebuilds in place, so pages can stutter for about a minute.
+    # Build in a second checkout and swap if that ever matters.
+    rm -rf .next.previous
+    cp -cR .next .next.previous
+    if ! build; then
+      rm -rf .next
+      mv .next.previous .next
+      echo "The new version did not build. The old build is back in place and still running." >&2
+      exit 1
+    fi
+    launchctl kickstart -k "$JOB"
+    wait_healthy
+    ;;
+  status)
+    launchctl print "$JOB" 2>/dev/null | grep -E "^\s(state|pid|last exit code)" || echo "Not installed."
+    wait_healthy
+    ;;
+  stop)
+    launchctl bootout "$JOB" 2>/dev/null || true
+    rm -f "$PLIST"
+    echo "Stopped."
+    ;;
+  *)
+    sed -n '2,7p' "$0"
+    exit 1
+    ;;
+esac

@@ -18,8 +18,8 @@ Standard desktop (1440px) is the middle ground, not the design origin.
 
 | Surface | Route | Purpose | Mode |
 |---------|-------|---------|------|
-| **Showcase** | `/` | Narrative landing, scenario cards, design philosophy, evaluation guide | Light theme, scroll-driven |
-| **War Room** | `/war-room` | Live operational instrument panel | Dark theme default, real-time feeds |
+| **Showcase** | `/showcase` | Narrative landing, scenario cards, design philosophy, evaluation guide | Light theme, scroll-driven |
+| **War Room** | `/` (`/war-room` redirects here) | Live operational instrument panel | Dark theme default, real-time feeds |
 
 Both accept `?scenario=tourism-surge-weekend|red-monsoon-day|stable-recovery-day` for deterministic demo states.
 
@@ -90,7 +90,7 @@ Three pre-modeled scenarios produce deterministic data for demos. When `?scenari
 ### Caching tiers (`src/lib/cache.ts`)
 `live` → `database` → `cache` → `scenario` → `reference` → `unavailable`
 
-In-memory LRU with TTL + promise deduplication. Every API route gracefully degrades through these tiers. **Database is optional** — when `DATABASE_URL` is unset, everything still works via scenario/mock data.
+In-memory LRU with TTL + promise deduplication. **Database is optional.** In live mode a dead feed returns nothing and says so: `scenario` data appears only in the three named drills, and there is no mock data (`npm test` runs every route and module with the network cut and fails if anything is invented).
 
 ### Module system (`src/modules/`)
 30+ data source integrations organized by category:
@@ -100,7 +100,7 @@ In-memory LRU with TTL + promise deduplication. Every API route gracefully degra
 - `environmental/` — Open-Meteo, OpenAQ, TMD, MeteoBLUE
 - `thailand/` — PKSB Transit, Highway Cameras, Longdo Traffic
 
-Each module exports `fetchData()`, `mockData`, `uiType`, and `pollInterval`.
+Each module exports `fetchData()`, `uiType`, and `pollInterval`.
 
 ### Governor config (`src/lib/governor-config.ts`)
 Defines corridors (Airport->Patong, Old Town, Chalong/Rassada, etc.), marine points, and city zones. Each corridor has map view coordinates, focus areas, and default operational actions.
@@ -142,10 +142,11 @@ npx wrangler deploy      # Deploy to Cloudflare Workers
 ### Platforms
 | Platform | Status | URL |
 |----------|--------|-----|
-| **Cloudflare Workers** | Active (primary) | `phuket-dashboard.drnon.workers.dev` |
-| **GitHub Pages** | CI via `.github/workflows/` | Static export only |
+| **Mac Studio** | Ready to install, see `docs/STUDIO.md` | 127.0.0.1:3080 |
+| **Cloudflare Workers** | Active (API for the public site) | `phuket-dashboard.drnon.workers.dev` |
+| **GitHub Pages** | CI on push to `main` | phuket.nonarkara.org (static export) |
 | **Vercel** | Billing-limited ($20 cap) | Disabled until payment |
-| **Render** | Available via `render.yaml` | Needs dashboard setup |
+| **Render** | Dead (503 on 21 Dec 2026) | `render.yaml` is stale |
 
 ### Environment variables
 ```
@@ -154,7 +155,7 @@ MAPBOX_TOKEN          # Optional — Mapbox GL basemap (falls back to OSM/ESRI)
 NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN  # Client-side Mapbox
 FIRMS_MAP_KEY         # NASA FIRMS fire data
 ```
-All optional. The dashboard runs fully on mock/scenario data without any of them.
+All optional. Without a key, that feed shows as unavailable.
 
 ---
 

@@ -4,21 +4,24 @@
   "private": true,
   "license": "MIT",
   "engines": {
-    "node": "20.x"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "WATCHPACK_POLLING=true next dev --webpack -H 127.0.0.1",
     "dev:3001": "WATCHPACK_POLLING=true next dev --webpack -H 127.0.0.1 -p 3001",
     "build": "next build --webpack",
-    "start": "next start",
+    "start": "next start -H 127.0.0.1 -p ${PORT:-3080}",
     "lint": "eslint",
     "test:ui": "node scripts/test-ui.mjs",
     "build:cf": "rm -rf .open-next && npx @opennextjs/cloudflare build",
     "build:lopburi": "rm -rf .open-next && NEXT_PUBLIC_PROVINCE=lopburi NEXT_PUBLIC_SITE_URL=https://lopburi.nonarkara.org npx @opennextjs/cloudflare build",
-    "deploy:lopburi": "npm run build:lopburi && npx wrangler deploy -c wrangler.lopburi.jsonc",
-    "deploy:cf": "rm -rf .open-next && npx @opennextjs/cloudflare build && wrangler pages deploy",
-    "preview:cf": "rm -rf .open-next && npx @opennextjs/cloudflare build && wrangler pages dev",
-    "build:static": "node scripts/static-export.mjs"
+    "deploy:lopburi": "echo 'Lopburi has its own repo: Nonarkara/lopburi-dashboard. Deploy it from there.' && exit 1",
+    "deploy:cf": "npm run build:cf && npx wrangler deploy",
+    "preview:cf": "npm run build:cf && npx wrangler dev",
+    "build:static": "node scripts/static-export.mjs",
+    "test": "node workers/ingest/test.mjs && node scripts/test-boundaries.mjs && node scripts/test-smart-bus-blank-times.mjs && node scripts/test-live-honesty.mjs",
+    "check": "tsc -b && eslint src workers --quiet && npm test",
+    "deploy:ingest": "cd workers/ingest && npx wrangler deploy"
   },
   "dependencies": {
     "@deck.gl/aggregation-layers": "^9.2.11",
@@ -32,37 +35,30 @@
     "@luma.gl/webgl": "^9.4.2",
     "@supabase/supabase-js": "^2.100.0",
     "@tailwindcss/postcss": "^4.2.1",
-    "@types/mapbox-gl": "^3.4.1",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.187.0",
     "axios": "^1.21.1",
     "chart.js": "^4.5.1",
-    "clsx": "^2.1.1",
-    "deck.gl": "^9.2.11",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
-    "framer-motion": "^12.35.2",
+    "eslint-config-next": "16.5.3",
     "gsap": "^3.14.2",
     "lucide-react": "^0.577.0",
-    "mapbox-gl": "^3.19.1",
     "maplibre-gl": "^5.24.0",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "pg": "^8.20.0",
     "postcss": "^8.5.8",
     "react": "19.2.3",
     "react-chartjs-2": "^5.3.1",
     "react-dom": "19.2.3",
     "react-map-gl": "^8.1.3",
-    "redis": "^5.11.0",
-    "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4",
     "three": "^0.187.0",
     "typescript": "^5"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "^1.20.18",
+    "@opennextjs/cloudflare": "^1.21.2",
     "playwright": "^1.58.2"
   }
 }

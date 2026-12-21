@@ -181,7 +181,7 @@ async function verifyMainControls(page) {
   }
 
   for (const corridor of [
-    "Airport -> Patong",
+    "Airport to Patong",
     "Old Town",
     "Chalong / Rassada / Ao Po",
     "Patong / Karon / Kata",

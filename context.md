@@ -5,11 +5,11 @@ https://phuket.nonarkara.org (GitHub Pages — static export)
 Repo: https://github.com/Nonarkara/phuket-dashboard
 
 ## Stack
-Next.js 16.1.6 + React 19.2.3 + TypeScript
-Deck.gl 9.2.11 + Mapbox GL JS 3.19.1 + react-map-gl 8.1.0
+Next.js 16.5.3 + React 19.2.3 + TypeScript
+Deck.gl 9 + MapLibre GL 5 (stay on 5.x: 6.x draws a blank basemap)
 PostgreSQL + PostGIS + Python ingestion
 Tailwind CSS v4
-**Node.js 20.x required** (`engines.node: "20.x"`)
+**Node.js 22.x required** (`engines.node: "22.x"`; Wrangler no longer runs on 20)
 
 ## Dev
 ```bash
@@ -31,15 +31,24 @@ npm run build:static   # → out/  (base path: /phuket-dashboard)
 ## Deploy — Cloudflare Workers (alternative)
 ```bash
 npm run build:cf     # @opennextjs/cloudflare build → .open-next/
-npm run deploy:cf    # build + wrangler pages deploy
+npm run deploy:cf    # build + wrangler deploy (the live API behind phuket.nonarkara.org)
+npm run deploy:ingest # the news collector Worker (cron, every 15 minutes)
 # CF Workers API base: https://phuket-dashboard.drnon.workers.dev
 ```
+
+## Run on the Mac Studio, 24/7
+`ops/studio.sh install | update | status | stop`. Guide: `docs/STUDIO.md`.
+
+## Checks
+`npm run check` runs types, lint, and the offline tests. CI runs it before every Pages deploy.
+
+## Lopburi
+lopburi.nonarkara.org is served from its own repo, `Nonarkara/lopburi-dashboard`. Never deploy it from here.
 
 ## Env Vars
 File: `shared/.secrets-backup/dashboards_phuket-dashboard_.env`
 - `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` — Mapbox basemap
 - `DATABASE_URL` — PostgreSQL+PostGIS connection string
-- `REDIS_URL` — caching
 - `FIRMS_KEY` — NASA FIRMS fire data
 - `REFERENCE_DASHBOARD_URL` — optional external data feed
 - `OPENAI_API_KEY` + `OPENAI_MODEL` — AI headline summaries (optional)

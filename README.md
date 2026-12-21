@@ -14,7 +14,7 @@ Public surfaces that already exist in this repo:
 
 | Surface | Route | Role |
 |---------|-------|------|
-| **War Room** | `/` | Live operational instrument. Dark by default. |
+| **War Room** | `/` | Live operational instrument. Follows the system light or dark setting. |
 | **Showcase** | `/showcase` | Narrative landing, design philosophy, evaluation path. |
 | **Scenarios** | `?scenario=tourism-surge-weekend` · `red-monsoon-day` · `stable-recovery-day` | Deterministic demo states on either surface. `/war-room` permanently redirects to `/`. |
 
@@ -90,7 +90,7 @@ deck.gl + Mapbox/MapLibre map  +  panels that never lie about freshness
 
 **Frontend.** Next.js 16 App Router, React 19, TypeScript. The war room is a client instrument around `BorderMap` (deck.gl + Mapbox/MapLibre). Webpack is required — Turbopack does not transpile deck.gl the way this repo needs.
 
-**Data.** Optional PostgreSQL/PostGIS (`db/schema.sql`) and Python ingestion under `ingestion/`. When `DATABASE_URL` is unset, routes fall through to in-memory cache, scenario payloads, reference feeds, or static fallbacks. That is intentional.
+**Data.** Optional PostgreSQL/PostGIS (`db/schema.sql`) and Python ingestion under `ingestion/`. When `DATABASE_URL` is unset, live routes answer from the feed or a recent cached reading, and otherwise say the feed is unavailable. They never fill the gap with invented values; `scripts/test-live-honesty.mjs` checks this with the network cut.
 
 **Scenario engine.** `src/lib/scenario.ts` can freeze the wall into one of three modeled days so a demo is repeatable.
 
@@ -104,7 +104,7 @@ deck.gl + Mapbox/MapLibre map  +  panels that never lie about freshness
 
 ### Prerequisites
 
-- Node.js 20.x
+- Node.js 22.x
 - npm
 - PostgreSQL + PostGIS only if you want the optional database
 - Python 3.9+ only if you want ingestion scripts
@@ -118,7 +118,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The war room should render on fallback/scenario data with no environment file.
+Open [http://localhost:3000](http://localhost:3000). The war room renders with no environment file; feeds that need a key show as unavailable.
 
 Optional database:
 
@@ -147,20 +147,20 @@ Create a local `.env` if you have credentials. **Do not commit it.** `.env*` is 
 | `FIRMS_KEY` | NASA FIRMS live fire ingest. Optional. |
 | `OPENAI_API_KEY` / `OPENAI_MODEL` | Optional headline synthesis for intelligence packages. |
 | `REFERENCE_DASHBOARD_URL` | Optional external reference feed. |
-| `REDIS_URL` | Optional cache. |
 
 The app is built to boot when these are absent. Do not paste tokens into issues, pull requests, or this file.
 
 ### Quality and deploy scripts
 
 ```bash
-npm run lint
+npm run check          # types, lint, and the offline tests
 npm run build          # next build --webpack
+npm start              # serve the build on 127.0.0.1:3080
 npm run build:static   # GitHub Pages export → ./out
 npm run build:cf       # Cloudflare (@opennextjs/cloudflare)
 ```
 
-`render.yaml` describes a single Render web service. Mapbox and database remain optional there too.
+To run it around the clock on a Mac, see [`docs/STUDIO.md`](docs/STUDIO.md).
 
 ### Forking
 
