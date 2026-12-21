@@ -1,3 +1,4 @@
+import { selfUrl } from "../../lib/self-url";
 import type { ModuleDefinition } from "../../types/modules";
 
 interface AcledEvent {
@@ -25,7 +26,7 @@ export const acled: ModuleDefinition<AcledEvent[]> = {
   requiredEnvVars: ["ACLED_KEY"],
 
   async fetchData() {
-    const res = await fetch("http://127.0.0.1:3000/api/incidents", {
+    const res = await fetch(selfUrl("/api/incidents"), {
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) throw new Error(`ACLED proxy: ${res.status}`);

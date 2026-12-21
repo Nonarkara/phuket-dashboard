@@ -1,3 +1,4 @@
+import { selfUrl } from "../../lib/self-url";
 import type { ModuleDefinition } from "../../types/modules";
 
 interface TrendingTopic {
@@ -20,7 +21,7 @@ export const googleTrends: ModuleDefinition<TrendingTopic[]> = {
   ],
 
   async fetchData() {
-    const res = await fetch("http://127.0.0.1:3000/api/trends", {
+    const res = await fetch(selfUrl("/api/trends"), {
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) throw new Error(`Trends proxy: ${res.status}`);

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the dashboard around the clock on a Mac (built for the Mac Studio).
 #   ops/studio.sh install   build, start now, start again at login, restart on a crash
-#   ops/studio.sh update    pull main, rebuild, restart; keeps the old build if the new one fails
+#   ops/studio.sh update    pull main, rebuild, restart; goes back to the old build if the new one fails
 #   ops/studio.sh status    is it running, and does it answer?
 #   ops/studio.sh stop      stop it and take it out of login
 # PORT (default 3080) is fixed at install time. It listens on this Mac only.
@@ -23,9 +23,16 @@ need_node() {
   esac
 }
 
+# Joined with && because "set -e" is off inside "if ! build".
 build() {
-  npm ci --no-audit --no-fund
-  npm run build
+  npm ci --no-audit --no-fund && npm run build
+}
+
+go_back() {
+  rm -rf .next node_modules
+  mv .previous/next .next
+  mv .previous/node_modules node_modules
+  rm -rf .previous
 }
 
 port_of_job() {
@@ -93,19 +100,23 @@ EOF
     git pull --ff-only
     # ponytail: rebuilds in place, so pages can stutter for about a minute.
     # Build in a second checkout and swap if that ever matters.
-    rm -rf .next.previous
-    cp -cR .next .next.previous
-    if ! build; then
-      rm -rf .next
-      mv .next.previous .next
-      echo "The new version did not build. The old build is back in place and still running." >&2
+    rm -rf .previous
+    mkdir .previous
+    cp -cR .next .previous/next
+    cp -cR node_modules .previous/node_modules
+    if build && launchctl kickstart -k "$JOB" && wait_healthy; then
+      rm -rf .previous
+    else
+      echo "The new version failed. Going back to the old build." >&2
+      go_back
+      launchctl kickstart -k "$JOB"
+      wait_healthy
       exit 1
     fi
-    launchctl kickstart -k "$JOB"
-    wait_healthy
     ;;
   status)
-    launchctl print "$JOB" 2>/dev/null | grep -E "^\s(state|pid|last exit code)" || echo "Not installed."
+    [ -f "$PLIST" ] || { echo "Not installed. Run: ops/studio.sh install"; exit 1; }
+    launchctl print "$JOB" 2>/dev/null | grep -E "^\s(state|pid|last exit code)" || echo "Installed, not loaded."
     wait_healthy
     ;;
   stop)

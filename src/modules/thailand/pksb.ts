@@ -1,3 +1,4 @@
+import { selfUrl } from "../../lib/self-url";
 import type { ModuleDefinition } from "../../types/modules";
 
 interface BusPosition {
@@ -27,7 +28,7 @@ export const pksbTransit: ModuleDefinition<BusPosition[]> = {
   ],
 
   async fetchData() {
-    const res = await fetch("http://127.0.0.1:3000/api/transit/pksb", {
+    const res = await fetch(selfUrl("/api/transit/pksb"), {
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) throw new Error(`PKSB proxy: ${res.status}`);

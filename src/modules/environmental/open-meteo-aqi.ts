@@ -1,3 +1,4 @@
+import { selfUrl } from "../../lib/self-url";
 import type { ModuleDefinition } from "../../types/modules";
 
 interface AirQualityPoint {
@@ -26,7 +27,7 @@ export const openMeteoAqi: ModuleDefinition<AirQualityPoint[]> = {
   ],
 
   async fetchData() {
-    const res = await fetch("http://127.0.0.1:3000/api/air-quality", {
+    const res = await fetch(selfUrl("/api/air-quality"), {
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) throw new Error(`AQI proxy: ${res.status}`);
