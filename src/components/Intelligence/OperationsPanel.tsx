@@ -41,7 +41,7 @@ function statusTheme(status: ExecutiveStatus) {
   if (status === "intervene") {
     return {
       border: "border-[#ef4444]",
-      text: "text-[#ef4444]",
+      text: "text-[var(--danger)]",
       bg: "bg-[rgba(239,68,68,0.08)]",
     };
   }
@@ -49,7 +49,7 @@ function statusTheme(status: ExecutiveStatus) {
   if (status === "watch") {
     return {
       border: "border-[#f59e0b]",
-      text: "text-[#f59e0b]",
+      text: "text-[var(--warn)]",
       bg: "bg-[rgba(245,158,11,0.08)]",
     };
   }
@@ -71,15 +71,16 @@ function formatGeneratedAt(value: string) {
   });
 }
 
-function formatRate(value: number, unit: string) {
+function formatRate(value: number | null, unit: string) {
+  if (value === null) return "n/a";
   return `${value.toLocaleString()} ${unit}`;
 }
 
 function modeLabel(mode: OperationsDashboardResponse["mode"]) {
-  if (mode === "live") return "LIVE";
-  if (mode === "modeled") return "MODELED";
-  if (mode === "degraded") return "DEGRADED";
-  return "HYBRID";
+  if (mode === "live") return "Live";
+  if (mode === "modeled") return "Modelled";
+  if (mode === "degraded") return "Partly down";
+  return "Live and modelled";
 }
 
 function SnapshotCard({
@@ -101,7 +102,7 @@ function SnapshotCard({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+              <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                 {title}
               </span>
               <span
@@ -110,42 +111,41 @@ function SnapshotCard({
                 className={`h-1.5 w-1.5 rounded-full ${modeDotClass(snapshot.sourceSummary.mode)}`}
               />
             </div>
-            <div className={`truncate text-[15px] font-bold tracking-tight ${theme.text}`}>
+            <div className={`truncate text-[16px] font-bold tracking-tight ${theme.text}`}>
               {snapshot.label}
             </div>
           </div>
         </div>
         <div className="text-right">
-          <div className="text-[18px] font-mono font-bold text-[var(--ink)]">
-            {snapshot.gapRate > 0 ? "+" : ""}
-            {snapshot.gapRate}
+          <div className="text-[20px] font-mono font-bold text-[var(--ink)]">
+            {snapshot.gapRate === null ? "n/a" : `${snapshot.gapRate > 0 ? "+" : ""}${snapshot.gapRate}`}
           </div>
-          <div className="text-[8px] uppercase tracking-wider text-[var(--dim)]">
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
             gap {snapshot.unit}
           </div>
         </div>
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[var(--line)] pt-2 text-[10px]">
+      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[var(--line)] pt-2 text-[11px]">
         <div>
-          <div className="text-[7px] uppercase tracking-[0.16em] text-[var(--dim)]">Demand</div>
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Demand</div>
           <div className="mt-0.5 font-mono font-bold text-[var(--ink)]">
             {formatRate(snapshot.demandRate, snapshot.unit)}
           </div>
         </div>
         <div>
-          <div className="text-[7px] uppercase tracking-[0.16em] text-[var(--dim)]">Supply</div>
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Supply</div>
           <div className="mt-0.5 font-mono font-bold text-[var(--ink)]">
             {formatRate(snapshot.supplyRate, snapshot.unit)}
           </div>
         </div>
         <div>
-          <div className="text-[7px] uppercase tracking-[0.16em] text-[var(--dim)]">Window</div>
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Window</div>
           <div className="mt-0.5 font-mono font-bold text-[var(--ink)]">
             {snapshot.windowLabel}
           </div>
         </div>
       </div>
-      <p className="mt-2 text-[10px] leading-4 text-[var(--muted)]">
+      <p className="mt-2 text-[11px] leading-4 text-[var(--muted)]">
         {snapshot.summary}
       </p>
     </section>
@@ -180,7 +180,7 @@ function ConstraintCard({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+              <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                 {title}
               </span>
               <span
@@ -189,16 +189,16 @@ function ConstraintCard({
                 className={`h-1.5 w-1.5 rounded-full ${modeDotClass(constraint.sourceSummary.mode)}`}
               />
             </div>
-            <div className={`truncate text-[15px] font-bold tracking-tight ${theme.text}`}>
+            <div className={`truncate text-[16px] font-bold tracking-tight ${theme.text}`}>
               {label}
             </div>
           </div>
         </div>
       </div>
-      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[var(--line)] pt-2 text-[10px]">
+      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[var(--line)] pt-2 text-[11px]">
         {metrics.slice(0, 3).map((metric) => (
           <div key={`${title}-${metric.label}`}>
-            <div className="text-[7px] uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
               {metric.label}
             </div>
             <div className="mt-0.5 font-mono font-bold text-[var(--ink)]">
@@ -208,11 +208,11 @@ function ConstraintCard({
         ))}
       </div>
       {"seaState" in constraint && (
-        <div className="mt-2 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+        <div className="mt-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
           Sea state: <span className="font-mono text-[var(--ink)]">{constraint.seaState}</span>
         </div>
       )}
-      <p className="mt-2 text-[10px] leading-4 text-[var(--muted)]">
+      <p className="mt-2 text-[11px] leading-4 text-[var(--muted)]">
         {constraint.summary}
       </p>
     </section>
@@ -226,15 +226,15 @@ function TouchpointCard({ touchpoint }: { touchpoint: InterchangeTouchpoint }) {
     <section className={`overflow-hidden border ${theme.border} bg-[var(--bg)] px-3 py-3`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
             {touchpoint.area}
           </div>
-          <div className={`mt-0.5 truncate text-[15px] font-bold tracking-tight ${theme.text}`}>
+          <div className={`mt-0.5 truncate text-[16px] font-bold tracking-tight ${theme.text}`}>
             {touchpoint.label}
           </div>
         </div>
         <div className="text-right">
-          <div className="text-[7px] uppercase tracking-[0.16em] text-[var(--dim)]">
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
             Slack
           </div>
           <div className="text-[16px] font-mono font-bold text-[var(--ink)]">
@@ -245,21 +245,21 @@ function TouchpointCard({ touchpoint }: { touchpoint: InterchangeTouchpoint }) {
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[var(--line)] pt-2 text-[10px]">
+      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[var(--line)] pt-2 text-[11px]">
         <div>
-          <div className="text-[7px] uppercase tracking-[0.16em] text-[var(--dim)]">Demand</div>
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Demand</div>
           <div className="mt-0.5 font-mono font-bold text-[var(--ink)]">
             {formatRate(touchpoint.demandRate, touchpoint.unit)}
           </div>
         </div>
         <div>
-          <div className="text-[7px] uppercase tracking-[0.16em] text-[var(--dim)]">Boat lift</div>
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Boat lift</div>
           <div className="mt-0.5 font-mono font-bold text-[var(--ink)]">
             {formatRate(touchpoint.supplyRate, touchpoint.unit)}
           </div>
         </div>
         <div>
-          <div className="text-[7px] uppercase tracking-[0.16em] text-[var(--dim)]">Departure</div>
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Departure</div>
           <div className="mt-0.5 font-mono font-bold text-[var(--ink)]">
             {touchpoint.nextDepartureAt
               ? formatGeneratedAt(touchpoint.nextDepartureAt)
@@ -268,7 +268,7 @@ function TouchpointCard({ touchpoint }: { touchpoint: InterchangeTouchpoint }) {
         </div>
       </div>
 
-      <p className="mt-2 text-[10px] leading-4 text-[var(--muted)]">
+      <p className="mt-2 text-[11px] leading-4 text-[var(--muted)]">
         {touchpoint.summary}
       </p>
 
@@ -276,13 +276,13 @@ function TouchpointCard({ touchpoint }: { touchpoint: InterchangeTouchpoint }) {
         {touchpoint.vehicles.map((vehicle) => (
           <div
             key={vehicle.id}
-            className={`max-w-full border px-2 py-1 text-[9px] ${
+            className={`max-w-full border px-2 py-1 text-[11px] ${
               vehicle.kind === "ferry"
                 ? "border-[rgba(15,111,136,0.24)] bg-[rgba(15,111,136,0.06)]"
                 : "border-[var(--line)] bg-[var(--bg-raised)]"
             }`}
           >
-            <div className="truncate font-bold uppercase tracking-[0.12em] text-[var(--ink)]">
+            <div className="truncate font-bold first-letter:uppercase text-[var(--ink)]">
               {vehicle.kind === "ferry" ? "Ferry" : "Bus"} {vehicle.label}
             </div>
             <div className="mt-0.5 truncate font-mono text-[var(--dim)]">
@@ -307,16 +307,16 @@ export default function OperationsPanel({
     return (
       <aside className="flex h-full flex-col border-[var(--line)] bg-[var(--bg-raised)] xl:border-l">
         <div className="border-b border-[var(--line)] px-4 py-3">
-          <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]">
+          <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
             Governor&apos;s desk
           </div>
-          <div className="mt-0.5 text-[18px] font-bold tracking-tight text-[var(--ink)]">
+          <div className="mt-0.5 text-[20px] font-bold tracking-tight text-[var(--ink)]">
             Daily brief
           </div>
         </div>
         <div className="flex-1 overflow-y-auto">
           {brief ? <GovernorDailyBrief brief={brief} operations={null} /> : null}
-          <p className="px-4 py-3 text-[12px] text-[var(--muted)]">
+          <p className="px-4 py-3 text-[13px] text-[var(--muted)]">
             No record from Operations feed right now.
           </p>
         </div>
@@ -333,19 +333,19 @@ export default function OperationsPanel({
       <div className="border-b border-[var(--line)] px-4 py-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]">
+            <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Governor&apos;s desk
             </div>
-            <div className="mt-0.5 text-[18px] font-bold tracking-tight text-[var(--ink)]">
+            <div className="mt-0.5 text-[20px] font-bold tracking-tight text-[var(--ink)]">
               Daily brief
             </div>
           </div>
           <div className="text-right">
-            <div className="border border-[var(--line)] px-2 py-1 text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--ink)]">
+            <div className="border border-[var(--line)] px-2 py-1 text-[11px] font-bold first-letter:uppercase text-[var(--ink)]">
               {modeLabel(data.mode)}
             </div>
-            <div className="mt-1 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
-              {formatGeneratedAt(data.generatedAt)} HKT
+            <div className="mt-1 text-[11px] first-letter:uppercase text-[var(--dim)]">
+              {formatGeneratedAt(data.generatedAt)} ICT
             </div>
           </div>
         </div>
@@ -387,7 +387,7 @@ export default function OperationsPanel({
         <div className="border-t border-[var(--line)] px-4 py-3">
           <div className="flex items-center gap-2">
             <AlertTriangle size={14} className="text-[var(--cool)]" />
-            <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]">
+            <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Bus to boat touchpoints
             </div>
           </div>
@@ -399,16 +399,16 @@ export default function OperationsPanel({
         </div>
 
         <div className="border-t border-[var(--line)] px-4 py-3">
-          <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]">
+          <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
             Immediate actions
           </div>
           <div className="mt-3 space-y-2">
             {data.actions.map((action, index) => (
               <div key={action} className="flex gap-2 border border-[var(--line)] bg-[var(--bg)] px-3 py-2">
-                <div className="w-5 shrink-0 text-[10px] font-mono font-bold text-[var(--cool)]">
+                <div className="w-5 shrink-0 text-[11px] font-mono font-bold text-[var(--cool)]">
                   {index + 1}
                 </div>
-                <p className="text-[10px] leading-4 text-[var(--muted)]">
+                <p className="text-[11px] leading-4 text-[var(--muted)]">
                   {action}
                 </p>
               </div>

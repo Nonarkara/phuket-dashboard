@@ -59,7 +59,7 @@ function TVSlot({
         {error || !embedUrl ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
             <Tv size={14} className="text-[var(--dim)]" />
-            <span className="text-[9px] text-[var(--muted)]">TV source loading</span>
+            <span className="text-[11px] text-[var(--muted)]">TV source loading</span>
           </div>
         ) : (
           <iframe
@@ -86,12 +86,12 @@ function TVSlot({
       <div className="flex items-center justify-between px-2 py-1.5">
         <div>
           <div
-            className="text-[8px] font-bold uppercase tracking-[0.16em]"
+            className="text-[11px] font-bold first-letter:uppercase"
             style={{ color: channelColor }}
           >
             {channelName}
           </div>
-          <div className="text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
             Live wall
           </div>
         </div>
@@ -161,7 +161,7 @@ export default function LiveTVPanel({
             {corridor?.label ?? "Governor feed mix"}
           </div>
         </div>
-        <div className="text-right text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+        <div className="text-right text-[11px] first-letter:uppercase text-[var(--dim)]">
           {liveVerifiedCameras.length} live / {scoutCameras.length} scout
         </div>
       </div>
@@ -182,7 +182,7 @@ export default function LiveTVPanel({
 
         <div className="min-h-0 overflow-y-auto border border-[var(--line)] bg-[var(--bg)]">
           <div className="border-b border-[var(--line)] px-3 py-2">
-            <div className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Verified live feeds
             </div>
           </div>
@@ -192,16 +192,16 @@ export default function LiveTVPanel({
               <div key={camera.id} className="px-3 py-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-[10px] font-semibold text-[var(--ink)]">
+                    <div className="text-[11px] font-semibold text-[var(--ink)]">
                       {camera.label}
                     </div>
-                    <div className="pt-0.5 flex items-center gap-1 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+                    <div className="pt-0.5 flex items-center gap-1 text-[11px] first-letter:uppercase text-[var(--dim)]">
                       <MapPin size={8} />
                       {camera.locationLabel}
                     </div>
                   </div>
                   <span
-                    className={`border px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.16em] ${
+                    className={`border px-1.5 py-0.5 text-[11px] font-bold first-letter:uppercase ${
                       camera.operationalState === "live" || camera.operationalState === "reachable"
                         ? "border-[var(--cool)] bg-[rgba(15,111,136,0.08)] text-[var(--cool)]"
                         : "border-[var(--line)] bg-[rgba(17,17,17,0.03)] text-[var(--dim)]"
@@ -210,10 +210,10 @@ export default function LiveTVPanel({
                     {camera.operationalState}
                   </span>
                 </div>
-                <p className="pt-1 text-[9px] leading-4 text-[var(--muted)]">
+                <p className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
                   {camera.strategicNote}
                 </p>
-                <div className="pt-1 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+                <div className="pt-1 text-[11px] first-letter:uppercase text-[var(--dim)]">
                   {camera.freshness?.isFresh ? `checked ${camera.lastCheckedAt?.slice(11, 16) ?? "recently"}` : "data unavailable"}
                 </div>
 
@@ -222,27 +222,27 @@ export default function LiveTVPanel({
                     href={camera.accessUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1 border border-[var(--line)] px-2 py-1 text-[8px] uppercase tracking-[0.16em] text-[var(--ink)]"
+                    className="mt-2 inline-flex items-center gap-1 border border-[var(--line)] px-2 py-1 text-[11px] first-letter:uppercase text-[var(--ink)]"
                   >
                     Open feed
                     <ExternalLink size={9} />
                   </a>
                 ) : (
-                  <div className="mt-2 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+                  <div className="mt-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
                     {camera.candidateSourceNote ?? "Candidate source pending validation"}
                   </div>
                 )}
               </div>
             ))}
             {liveVerifiedCameras.length === 0 && (
-              <div className="px-3 py-3 text-[9px] uppercase tracking-[0.16em] text-[var(--dim)]">
+              <div className="px-3 py-3 text-[11px] first-letter:uppercase text-[var(--dim)]">
                 No validated public feed is fresh right now.
               </div>
             )}
           </div>
 
           <div className="border-y border-[var(--line)] px-3 py-2">
-            <div className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Scout targets
             </div>
           </div>
@@ -252,27 +252,27 @@ export default function LiveTVPanel({
               <div key={camera.id} className="px-3 py-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-[10px] font-semibold text-[var(--ink)]">
+                    <div className="text-[11px] font-semibold text-[var(--ink)]">
                       {camera.label}
                     </div>
-                    <div className="pt-0.5 flex items-center gap-1 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+                    <div className="pt-0.5 flex items-center gap-1 text-[11px] first-letter:uppercase text-[var(--dim)]">
                       <MapPin size={8} />
                       {camera.locationLabel}
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
-                    <span className="border border-[var(--line)] bg-[rgba(17,17,17,0.03)] px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+                    <span className="border border-[var(--line)] bg-[rgba(17,17,17,0.03)] px-1.5 py-0.5 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                       scout
                     </span>
-                    <span className="border border-[var(--line)] px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+                    <span className="border border-[var(--line)] px-1.5 py-0.5 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                       {camera.operationalState ?? "candidate"}
                     </span>
                   </div>
                 </div>
-                <p className="pt-1 text-[9px] leading-4 text-[var(--muted)]">
+                <p className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
                   {camera.candidateSourceNote ?? camera.strategicNote}
                 </p>
-                <div className="pt-1 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+                <div className="pt-1 text-[11px] first-letter:uppercase text-[var(--dim)]">
                   {camera.freshness?.isFresh
                     ? `checked ${camera.lastCheckedAt?.slice(11, 16) ?? "recently"}`
                     : "not yet validated"}
@@ -282,7 +282,7 @@ export default function LiveTVPanel({
                     href={camera.accessUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1 border border-[var(--line)] px-2 py-1 text-[8px] uppercase tracking-[0.16em] text-[var(--ink)]"
+                    className="mt-2 inline-flex items-center gap-1 border border-[var(--line)] px-2 py-1 text-[11px] first-letter:uppercase text-[var(--ink)]"
                   >
                     Open scout source
                     <ExternalLink size={9} />

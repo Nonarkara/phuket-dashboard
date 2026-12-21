@@ -9,11 +9,11 @@ interface NewsDeskProps {
 
 function statusClasses(status: ExecutiveStatus) {
   if (status === "intervene") {
-    return "bg-[rgba(239,68,68,0.15)] text-[#ef4444]";
+    return "bg-[rgba(239,68,68,0.15)] text-[var(--danger)]";
   }
 
   if (status === "watch") {
-    return "bg-[rgba(245,158,11,0.15)] text-[#f59e0b]";
+    return "bg-[rgba(245,158,11,0.15)] text-[var(--warn)]";
   }
 
   return "bg-[var(--line-bright)] text-[var(--cool)]";
@@ -50,13 +50,13 @@ export default function NewsDesk({ mediaWatch, brief }: NewsDeskProps) {
         <div className="pt-1 text-[16px] font-bold tracking-[-0.02em] text-[var(--ink)]">
           Public narrative and recommended line
         </div>
-        <p className="pt-2 text-[10px] leading-4 text-[var(--muted)]">
+        <p className="pt-2 text-[11px] leading-4 text-[var(--muted)]">
           {mediaWatch.postureSummary}
         </p>
       </div>
 
       <div className="pt-3 border-b border-[var(--line)] pb-3">
-        <div className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+        <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
           What the governor should do next
         </div>
         <div className="mt-2 space-y-2">
@@ -74,17 +74,17 @@ export default function NewsDesk({ mediaWatch, brief }: NewsDeskProps) {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.18em] ${statusClasses(
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold first-letter:uppercase ${statusClasses(
                     item.status,
                   )}`}
                 >
                   {item.kind}
                 </span>
-                <span className="text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+                <span className="text-[11px] first-letter:uppercase text-[var(--dim)]">
                   {item.zone}
                 </span>
               </div>
-              <span className="text-[9px] font-mono tabular-nums text-[var(--dim)]">
+              <span className="text-[11px] font-mono tabular-nums text-[var(--dim)]">
                 {item.volumeLabel}
               </span>
             </div>
@@ -105,7 +105,7 @@ export default function NewsDesk({ mediaWatch, brief }: NewsDeskProps) {
             <p className="pt-1 text-[11px] leading-5 text-[var(--muted)]">
               {item.summary}
             </p>
-            <div className="pt-2 text-[9px] uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="pt-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
               {item.source}
             </div>
           </article>

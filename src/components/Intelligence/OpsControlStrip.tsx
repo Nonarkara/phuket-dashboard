@@ -47,11 +47,11 @@ function freshnessLabel(freshness?: DataFreshness) {
 
 function modeClasses(mode: FeedMode | "degraded", freshness?: DataFreshness) {
   if (mode === "degraded" || freshness?.isFresh === false) {
-    return "border-[#ef4444] bg-[rgba(239,68,68,0.08)] text-[#ef4444]";
+    return "border-[#ef4444] bg-[rgba(239,68,68,0.08)] text-[var(--danger)]";
   }
 
   if (mode === "modeled" || mode === "hybrid") {
-    return "border-[#f59e0b] bg-[rgba(245,158,11,0.08)] text-[#f59e0b]";
+    return "border-[#f59e0b] bg-[rgba(245,158,11,0.08)] text-[var(--warn)]";
   }
 
   return "border-[rgba(15,111,136,0.22)] bg-[rgba(15,111,136,0.07)] text-[var(--cool)]";
@@ -128,7 +128,7 @@ export default function OpsControlStrip({
         <div className="shrink-0 border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1.5">
           <div className="flex items-center gap-1.5">
             <ListTodo size={12} className="text-[var(--cool)]" />
-            <span className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Action queue
             </span>
           </div>
@@ -137,7 +137,7 @@ export default function OpsControlStrip({
           actions.map((action, index) => (
             <div
               key={`${index + 1}-${action}`}
-              className="max-w-[82vw] shrink-0 truncate border border-[var(--line)] bg-[var(--panel-strong)] px-2.5 py-1.5 text-[10px] text-[var(--muted)] sm:max-w-none sm:bg-[var(--panel)]"
+              className="max-w-[82vw] shrink-0 truncate border border-[var(--line)] bg-[var(--panel-strong)] px-2.5 py-1.5 text-[11px] text-[var(--muted)] sm:max-w-none sm:bg-[var(--panel)]"
               title={action}
             >
               <span className="font-mono font-bold text-[var(--ink)]">{index + 1}.</span>{" "}
@@ -145,7 +145,7 @@ export default function OpsControlStrip({
             </div>
           ))
         ) : unavailable ? (
-          <div className="shrink-0 border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1.5 text-[10px] text-[var(--muted)]">
+          <div className="shrink-0 border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1.5 text-[11px] text-[var(--muted)]">
             No record from Operations feed right now.
           </div>
         ) : (
@@ -154,7 +154,7 @@ export default function OpsControlStrip({
         <div className="shrink-0 border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1.5">
           <div className="flex items-center gap-1.5">
             <Video size={12} className="text-[var(--cool)]" />
-            <span className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Feed health
             </span>
           </div>
@@ -166,10 +166,10 @@ export default function OpsControlStrip({
               className={`shrink-0 border px-2.5 py-1.5 ${modeClasses(item.mode, item.freshness)}`}
               title={item.note}
             >
-              <div className="text-[8px] font-bold uppercase tracking-[0.16em]">
+              <div className="text-[11px] font-bold first-letter:uppercase">
                 {item.label} {item.mode}
               </div>
-              <div className="text-[8px] uppercase tracking-[0.14em] text-[var(--dim)]">
+              <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
                 {freshnessLabel(item.freshness)}
               </div>
             </div>

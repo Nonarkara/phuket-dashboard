@@ -38,15 +38,15 @@ export default function ModulePanel({ moduleId }: ModulePanelProps) {
     <div className="flex flex-col gap-1">
       {/* Header */}
       <div className="flex items-center justify-between px-3 pt-2">
-        <span className="text-[10px] font-medium uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+        <span className="text-[11px] font-medium first-letter:uppercase" style={{ color: "var(--muted)" }}>
           {meta.label}
         </span>
-        {tier === "mock" && (
+        {tier === "unavailable" && (
           <span
-            className="text-[9px] px-1.5 py-0.5 font-medium uppercase tracking-wider"
+            className="text-[11px] px-1.5 py-0.5 font-medium first-letter:uppercase"
             style={{ background: "var(--cool-dim)", color: "var(--cool)" }}
           >
-            Mock
+            Unavailable
           </span>
         )}
       </div>
@@ -87,7 +87,7 @@ function TableView({
             {cols.map((col) => (
               <th
                 key={col.key}
-                className="px-3 py-1.5 text-left font-medium uppercase tracking-wider"
+                className="px-3 py-1.5 text-left font-medium first-letter:uppercase"
                 style={{ color: "var(--dim)", fontSize: "9px" }}
               >
                 {col.label}
@@ -112,7 +112,7 @@ function TableView({
         </tbody>
       </table>
       {rows.length > 50 && (
-        <div className="px-3 py-1 text-[10px]" style={{ color: "var(--dim)" }}>
+        <div className="px-3 py-1 text-[11px]" style={{ color: "var(--dim)" }}>
           Showing 50 of {rows.length}
         </div>
       )}
@@ -159,12 +159,12 @@ function FeedView({ data }: { data: unknown }) {
               {title}
             </div>
             {subtitle && (
-              <div className="text-[10px] mt-0.5 line-clamp-2" style={{ color: "var(--muted)" }}>
+              <div className="text-[11px] mt-0.5 line-clamp-2" style={{ color: "var(--muted)" }}>
                 {subtitle}
               </div>
             )}
             {date && (
-              <div className="text-[9px] mt-0.5" style={{ color: "var(--dim)" }}>
+              <div className="text-[11px] mt-0.5" style={{ color: "var(--dim)" }}>
                 {date}
               </div>
             )}
@@ -185,7 +185,7 @@ function StatCardView({ data }: { data: unknown }) {
       <div className="grid grid-cols-2 gap-2 px-3 py-2">
         {entries.map(([key, val]) => (
           <div key={key}>
-            <div className="text-[9px] uppercase tracking-wider" style={{ color: "var(--dim)" }}>
+            <div className="text-[11px] first-letter:uppercase" style={{ color: "var(--dim)" }}>
               {key}
             </div>
             <div className="text-sm font-medium" style={{ color: "var(--ink)" }}>

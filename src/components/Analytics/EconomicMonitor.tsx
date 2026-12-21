@@ -164,7 +164,7 @@ export default function EconomicMonitor() {
       <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
         <div>
           <div className="eyebrow">Economic radar</div>
-          <h3 className="pt-1 text-[14px] font-bold tracking-[-0.02em] text-[var(--ink)]">
+          <h3 className="pt-1 text-[13px] font-bold tracking-[-0.02em] text-[var(--ink)]">
             Tourism & cost
           </h3>
         </div>
@@ -179,10 +179,10 @@ export default function EconomicMonitor() {
       <div className="mt-3 space-y-4 flex-1">
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Live operating signals
             </span>
-            <span className="text-[8px] font-mono uppercase tracking-[0.14em] text-[var(--dim)]">
+            <span className="text-[11px] font-mono first-letter:uppercase text-[var(--dim)]">
               90s refresh
             </span>
           </div>
@@ -193,10 +193,10 @@ export default function EconomicMonitor() {
                 className="flex items-center justify-between px-3 py-2"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--dim)]">
+                  <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                     {item.category ?? "REF"}
                   </span>
-                  <span className="truncate text-[12px] font-bold text-[var(--ink)]">
+                  <span className="truncate text-[13px] font-bold text-[var(--ink)]">
                     {item.label}
                   </span>
                 </div>
@@ -205,8 +205,8 @@ export default function EconomicMonitor() {
                     {formatSignalValue(item)}
                   </span>
                   <span
-                    className={`font-mono text-[10px] font-bold tabular-nums ${
-                      item.up ? "text-[#22c55e]" : "text-[#ef4444]"
+                    className={`font-mono text-[11px] font-bold tabular-nums ${
+                      item.up ? "text-[var(--success)]" : "text-[var(--danger)]"
                     }`}
                   >
                     {item.up ? "▲" : "▼"} {formatSignalChange(item)}
@@ -219,15 +219,15 @@ export default function EconomicMonitor() {
 
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Regional GDP context
             </span>
-            <span className="text-[8px] font-mono uppercase tracking-[0.14em] text-[var(--dim)]">
+            <span className="text-[11px] font-mono first-letter:uppercase text-[var(--dim)]">
               {formatMacroCoverage(aseanGdp)}
             </span>
           </div>
-          <div className="overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--bg)]">
-            <div className="grid grid-cols-[minmax(0,1fr)_72px_72px_40px] gap-2 border-b border-[var(--line)] px-3 py-2 text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+          <div className="overflow-hidden border border-[var(--line)] bg-[var(--bg)]">
+            <div className="grid grid-cols-[minmax(0,1fr)_72px_72px_40px] gap-2 border-b border-[var(--line)] px-3 py-2 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               <span>Country</span>
               <span className="text-right">GDP</span>
               <span className="text-right">GDP/cap</span>
@@ -237,7 +237,7 @@ export default function EconomicMonitor() {
               {aseanGdp.map((entry) => (
                 <div
                   key={entry.countryCode}
-                  className="grid grid-cols-[minmax(0,1fr)_72px_72px_40px] gap-2 border-b border-[var(--line)] px-3 py-2 text-[10px] leading-4 last:border-b-0"
+                  className="grid grid-cols-[minmax(0,1fr)_72px_72px_40px] gap-2 border-b border-[var(--line)] px-3 py-2 text-[11px] leading-4 last:border-b-0"
                 >
                   <span className="truncate font-semibold text-[var(--ink)]">
                     {entry.country}
@@ -261,7 +261,7 @@ export default function EconomicMonitor() {
           </div>
         </div>
       </div>
-      <div className="mt-2 text-[7px] font-mono tracking-[0.1em] text-[var(--dim)]">
+      <div className="mt-2 text-[11px] font-mono text-[var(--dim)]">
         Source: {sources.join(" · ")}. GDP uses the latest annual official release.
       </div>
     </section>

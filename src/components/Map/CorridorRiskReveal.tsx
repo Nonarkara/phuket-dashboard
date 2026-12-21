@@ -31,7 +31,7 @@ function pad2(n: number): string {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-3 border-t border-[rgba(15,23,42,0.12)] py-1.5 first:border-t-0">
-      <div className="w-[64px] shrink-0 pt-0.5 text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+      <div className="w-[64px] shrink-0 pt-0.5 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
         {label}
       </div>
       <div className="min-w-0 flex-1 text-[11px] leading-4 text-[var(--ink)]">{children}</div>
@@ -83,14 +83,14 @@ export default function CorridorRiskReveal({ blackspot, peak, twinCount, onClose
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="h-2 w-2" style={{ backgroundColor: accent }} aria-hidden="true" />
-              <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[var(--dim)]">
+              <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                 Corridor risk
               </span>
             </div>
-            <h3 className="mt-1 truncate text-[15px] font-bold tracking-[-0.01em] text-[var(--ink)]">
+            <h3 className="mt-1 truncate text-[16px] font-bold tracking-[-0.01em] text-[var(--ink)]">
               {blackspot.name}
             </h3>
-            <div className="text-[9px] uppercase tracking-[0.14em] text-[var(--dim)]">
+            <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
               {KIND_LABEL[blackspot.kind] ?? blackspot.kind} · {blackspot.corridor} corridor
             </div>
           </div>
@@ -98,7 +98,7 @@ export default function CorridorRiskReveal({ blackspot, peak, twinCount, onClose
             type="button"
             onClick={onClose}
             aria-label="Close corridor risk"
-            className="shrink-0 border border-[rgba(15,23,42,0.2)] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[var(--dim)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+            className="shrink-0 border border-[rgba(15,23,42,0.2)] px-1.5 py-0.5 text-[11px] font-bold leading-none text-[var(--dim)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
           >
             ✕
           </button>
@@ -159,7 +159,7 @@ export default function CorridorRiskReveal({ blackspot, peak, twinCount, onClose
           <Row label="Why">{why}</Row>
           <Row label="Act">{action}</Row>
 
-          <div className="mt-2 text-[7px] uppercase tracking-[0.16em] text-[var(--dim)]">
+          <div className="mt-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
             SRTM 30 m · THAIRSC · TimesFM{twinCount ? " · AlphaEarth" : ""}
           </div>
         </div>

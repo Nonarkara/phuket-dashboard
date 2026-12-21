@@ -151,12 +151,12 @@ export default function ConflictTrends() {
               <RefreshCw size={11} className={refreshing ? "animate-spin" : ""} />
             </button>
           </div>
-            <div className="pt-1 text-[14px] font-bold tracking-[-0.02em] text-[var(--ink)]">
+            <div className="pt-1 text-[13px] font-bold tracking-[-0.02em] text-[var(--ink)]">
               Road safety
             </div>
           </div>
           <div className="text-right">
-            <div className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Cur / base
             </div>
             <div className="pt-0.5 text-[13px] font-mono font-bold tabular-nums text-[var(--ink)]">
@@ -167,7 +167,7 @@ export default function ConflictTrends() {
         <div className="flex-1">
           <Bar options={options} data={provincialData} />
         </div>
-        <div className="mt-1 text-[7px] font-mono tracking-[0.1em] text-[var(--dim)]">
+        <div className="mt-1 text-[11px] font-mono text-[var(--dim)]">
           Source: local incident cache · Refreshes every 5 min
         </div>
       </div>
@@ -176,15 +176,15 @@ export default function ConflictTrends() {
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
             <div className="eyebrow">Weather cycle</div>
-            <div className="pt-1 text-[14px] font-bold tracking-[-0.02em] text-[var(--ink)]">
+            <div className="pt-1 text-[13px] font-bold tracking-[-0.02em] text-[var(--ink)]">
               Rain burden
             </div>
           </div>
           <div className="text-right">
-            <div className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Latest
             </div>
-            <div className="pt-0.5 text-[13px] font-mono font-bold tabular-nums text-[#f59e0b]">
+            <div className="pt-0.5 text-[13px] font-mono font-bold tabular-nums text-[var(--warn)]">
               {latestFatalityValue}
             </div>
           </div>
@@ -192,7 +192,7 @@ export default function ConflictTrends() {
         <div className="flex-1">
           <Line options={options} data={fatalitiesTrend} />
         </div>
-        <div className="mt-1 text-[7px] font-mono tracking-[0.1em] text-[var(--dim)]">
+        <div className="mt-1 text-[11px] font-mono text-[var(--dim)]">
           Source: weekly pressure proxy · 5-min polling
         </div>
       </div>

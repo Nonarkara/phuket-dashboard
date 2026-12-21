@@ -8,11 +8,11 @@ interface SidebarProps {
 
 function statusClasses(status: ExecutiveStatus) {
   if (status === "intervene") {
-    return "border-[#ef4444] bg-[rgba(239,68,68,0.08)] text-[#ef4444]";
+    return "border-[#ef4444] bg-[rgba(239,68,68,0.08)] text-[var(--danger)]";
   }
 
   if (status === "watch") {
-    return "border-[#f59e0b] bg-[rgba(245,158,11,0.08)] text-[#f59e0b]";
+    return "border-[#f59e0b] bg-[rgba(245,158,11,0.08)] text-[var(--warn)]";
   }
 
   return "border-[var(--line)] bg-[rgba(15,111,136,0.05)] text-[var(--cool)]";
@@ -25,13 +25,13 @@ export default function Sidebar({ brief }: SidebarProps) {
         <div className="flex items-center justify-between">
           <div>
             <div className="eyebrow">Governor path</div>
-            <h1 className="pt-1 text-[16px] font-bold tracking-[-0.03em] text-[var(--ink)]">
+            <h1 className="pt-1 text-[16px] font-bold tracking-[-0.02em] text-[var(--ink)]">
               Clear It Up Today
             </h1>
           </div>
           <div className="live-badge">LIVE</div>
         </div>
-        <p className="pt-2 text-[10px] leading-4 text-[var(--muted)]">
+        <p className="pt-2 text-[11px] leading-4 text-[var(--muted)]">
           Lead with island posture, then clear access, piers, public messaging, and
           tourism coordination before noise becomes disruption.
         </p>
@@ -45,32 +45,32 @@ export default function Sidebar({ brief }: SidebarProps) {
               <article key={concern.id} className="border border-[var(--line)] px-3 py-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ink)]">
+                    <div className="text-[11px] font-semibold first-letter:uppercase text-[var(--ink)]">
                       {concern.label}
                     </div>
-                    <div className="pt-1 text-[13px] font-mono font-bold tracking-[-0.03em] text-[var(--ink)]">
+                    <div className="pt-1 text-[13px] font-mono font-bold tracking-[-0.02em] text-[var(--ink)]">
                       {concern.metricValue}
                     </div>
-                    <div className="text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+                    <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
                       {concern.metricLabel}
                     </div>
                   </div>
                   <span
-                    className={`border px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.16em] ${statusClasses(
+                    className={`border px-2 py-0.5 text-[11px] font-bold first-letter:uppercase ${statusClasses(
                       concern.status,
                     )}`}
                   >
                     {concern.status}
                   </span>
                 </div>
-                <p className="pt-2 text-[10px] leading-4 text-[var(--muted)]">
+                <p className="pt-2 text-[11px] leading-4 text-[var(--muted)]">
                   {concern.whyNow}
                 </p>
               </article>
             ))}
 
             {!brief ? (
-              <div className="border border-[var(--line)] px-3 py-3 text-[10px] text-[var(--muted)]">
+              <div className="border border-[var(--line)] px-3 py-3 text-[11px] text-[var(--muted)]">
                 Loading governor concern stack...
               </div>
             ) : null}
@@ -82,7 +82,7 @@ export default function Sidebar({ brief }: SidebarProps) {
           <div className="space-y-2">
             {(brief?.nextActions ?? []).map((action, index) => (
               <div key={action} className="border border-[var(--line)] px-3 py-2">
-                <div className="text-[8px] font-mono uppercase tracking-[0.16em] text-[var(--dim)]">
+                <div className="text-[11px] font-mono first-letter:uppercase text-[var(--dim)]">
                   Action {String(index + 1).padStart(2, "0")}
                 </div>
                 <p className="pt-1 text-[11px] leading-5 text-[var(--ink)]">{action}</p>
@@ -90,7 +90,7 @@ export default function Sidebar({ brief }: SidebarProps) {
             ))}
 
             {!brief?.nextActions.length ? (
-              <div className="border border-[var(--line)] px-3 py-3 text-[10px] text-[var(--muted)]">
+              <div className="border border-[var(--line)] px-3 py-3 text-[11px] text-[var(--muted)]">
                 Intervention queue is building from marine, access, and narrative feeds.
               </div>
             ) : null}
@@ -99,7 +99,7 @@ export default function Sidebar({ brief }: SidebarProps) {
 
         <section className="px-3 py-3">
           <div className="eyebrow mb-2 opacity-50">Why this view</div>
-          <div className="space-y-2 text-[10px] leading-4 text-[var(--muted)]">
+          <div className="space-y-2 text-[11px] leading-4 text-[var(--muted)]">
             <p className="border border-[var(--line)] px-3 py-2">
               `20 seconds`: island posture from six concern tiles.
             </p>

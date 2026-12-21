@@ -52,10 +52,10 @@ export default function ScopeSelector({ scope, units, onSelect, loaded }: Props)
         <span className="flex min-w-0 items-center gap-1.5">
           <Layers size={11} className="shrink-0 text-[var(--cool)]" />
           <span className="min-w-0">
-            <span className="block text-[7px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <span className="block text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               {scope.kind === "province" ? "Province" : scope.kind === "district" ? "District" : scope.type}
             </span>
-            <span className="block truncate text-[10px] font-semibold text-[var(--ink)]">
+            <span className="block truncate text-[11px] font-semibold text-[var(--ink)]">
               {scope.nameEn}
             </span>
           </span>
@@ -71,7 +71,7 @@ export default function ScopeSelector({ scope, units, onSelect, loaded }: Props)
           so the drawn polygon overstates them — say so rather than imply survey
           accuracy. */}
       {scope.boundaryPrecision === "shared-tambon" && (
-        <div className="pointer-events-none mb-1 w-full border border-[#f59e0b]/40 bg-[var(--bg-surface)]/90 px-2 py-1 text-[7px] leading-[11px] tracking-wide text-[#7a3a00] backdrop-blur-md dark:text-[#f59e0b]">
+        <div className="pointer-events-none mb-1 w-full border border-[#f59e0b]/40 bg-[var(--bg-surface)]/90 px-2 py-1 text-[11px] leading-[15px] text-[var(--warn)] backdrop-blur-md dark:text-[var(--warn)]">
           Boundary approximate — this tambon holds two local governments and no
           public polygon separates them.
         </div>
@@ -83,7 +83,7 @@ export default function ScopeSelector({ scope, units, onSelect, loaded }: Props)
             <button
               type="button"
               onClick={() => pick(province.id)}
-              className={`flex min-h-[30px] w-full items-center px-2.5 py-1 text-left text-[10px] transition-colors duration-150 ease-out ${
+              className={`flex min-h-[30px] w-full items-center px-2.5 py-1 text-left text-[11px] transition-colors duration-150 ease-out ${
                 isActive(province.id)
                   ? "bg-[rgba(245,158,11,0.12)] font-semibold text-[var(--ink)]"
                   : "text-[var(--muted)] hover:text-[var(--ink)]"
@@ -109,10 +109,10 @@ export default function ScopeSelector({ scope, units, onSelect, loaded }: Props)
                         : "text-[var(--muted)] hover:text-[var(--ink)]"
                     }`}
                   >
-                    <span className="text-[9px] font-bold uppercase tracking-[0.14em]">
+                    <span className="text-[11px] font-bold first-letter:uppercase">
                       {DISTRICT_LABELS[code]?.en ?? district.nameEn}
                     </span>
-                    <span className="font-mono text-[8px] text-[var(--dim)]">{members.length}</span>
+                    <span className="font-mono text-[11px] text-[var(--dim)]">{members.length}</span>
                   </button>
                 )}
                 {members.map((u) => (
@@ -127,12 +127,12 @@ export default function ScopeSelector({ scope, units, onSelect, loaded }: Props)
                         : "text-[var(--muted)] hover:text-[var(--ink)]"
                     }`}
                   >
-                    <span className="shrink-0 font-mono text-[7px] uppercase text-[var(--dim)]">
+                    <span className="shrink-0 font-mono text-[11px] first-letter:uppercase text-[var(--dim)]">
                       {u.type}
                     </span>
-                    <span className="truncate text-[10px]">{u.nameEn}</span>
+                    <span className="truncate text-[11px]">{u.nameEn}</span>
                     {u.boundaryPrecision === "shared-tambon" && (
-                      <span className="ml-auto shrink-0 font-mono text-[7px] text-[#f59e0b]" title="Boundary approximate">
+                      <span className="ml-auto shrink-0 font-mono text-[11px] text-[var(--warn)]" title="Boundary approximate">
                         ~
                       </span>
                     )}

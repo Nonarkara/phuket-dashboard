@@ -101,7 +101,7 @@ export default function ModuleSelector({ onClose, onEnabledChange }: ModuleSelec
             <div className="text-sm font-semibold" style={{ color: "var(--ink)" }}>
               Global Satellite Toolkit
             </div>
-            <div className="text-[10px] mt-0.5" style={{ color: "var(--dim)" }}>
+            <div className="text-[11px] mt-0.5" style={{ color: "var(--dim)" }}>
               {enabledIds.length} module{enabledIds.length !== 1 ? "s" : ""} active
             </div>
           </div>
@@ -124,7 +124,7 @@ export default function ModuleSelector({ onClose, onEnabledChange }: ModuleSelec
         {Object.entries(grouped).map(([category, mods]) => (
           <div key={category}>
             <div
-              className="px-4 py-2 text-[9px] font-semibold uppercase tracking-[0.12em] sticky top-[52px] z-[5]"
+              className="px-4 py-2 text-[11px] font-semibold first-letter:uppercase sticky top-[52px] z-[5]"
               style={{
                 color: "var(--cool)",
                 background: "var(--bg-raised)",
@@ -172,18 +172,18 @@ export default function ModuleSelector({ onClose, onEnabledChange }: ModuleSelec
                         {mod.label}
                       </span>
                       {mod.pollInterval > 0 && (
-                        <span className="text-[9px]" style={{ color: "var(--dim)" }}>
+                        <span className="text-[11px]" style={{ color: "var(--dim)" }}>
                           {mod.pollInterval < 60
                             ? `${mod.pollInterval}s`
                             : `${Math.round(mod.pollInterval / 60)}m`}
                         </span>
                       )}
                     </div>
-                    <div className="text-[10px] mt-0.5 line-clamp-2" style={{ color: "var(--muted)" }}>
+                    <div className="text-[11px] mt-0.5 line-clamp-2" style={{ color: "var(--muted)" }}>
                       {mod.description}
                     </div>
                     {notConfigured && (
-                      <div className="text-[9px] mt-1 font-medium" style={{ color: "var(--danger)" }}>
+                      <div className="text-[11px] mt-1 font-medium" style={{ color: "var(--danger)" }}>
                         API key needed: {mod.requiredEnvVars?.join(", ")}
                       </div>
                     )}

@@ -12,8 +12,8 @@ interface ShowcaseScrollStoryProps {
 }
 
 const STATUS_CLASS_MAP = {
-  intervene: "border-[#ef4444] bg-[rgba(239,68,68,0.14)] text-[#ef4444]",
-  watch: "border-[#f59e0b] bg-[rgba(245,158,11,0.14)] text-[#9a5b00]",
+  intervene: "border-[#ef4444] bg-[rgba(239,68,68,0.14)] text-[var(--danger)]",
+  watch: "border-[#f59e0b] bg-[rgba(245,158,11,0.14)] text-[var(--warn)]",
   stable: "border-[rgba(15,111,136,0.28)] bg-[rgba(15,111,136,0.12)] text-[var(--cool)]",
 } as const;
 
@@ -130,7 +130,7 @@ export default function ShowcaseScrollStory({
             <li
               key={corridor.id}
               data-story-step
-              className={`border px-4 py-4 transition-colors duration-300 backdrop-blur-sm ${
+              className={`border px-4 py-4 transition-colors duration-300 ${
                 isActive
                   ? "border-[var(--cool)] bg-[var(--panel-strong)]"
                   : "border-[var(--line)] bg-[var(--panel)]"
@@ -138,15 +138,15 @@ export default function ShowcaseScrollStory({
             >
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-[var(--dim)] [font-family:var(--font-mono)]">
+                  <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)] [font-family:var(--font-mono)]">
                     {String(index + 1).padStart(2, "0")}
                   </div>
-                  <h3 className="mt-1 text-[18px] font-semibold tracking-[-0.03em] text-[var(--ink)]">
+                  <h3 className="mt-1 text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
                     {corridor.label}
                   </h3>
                 </div>
                 <div
-                  className={`border px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] ${
+                  className={`border px-2.5 py-1 text-[11px] font-bold first-letter:uppercase ${
                     STATUS_CLASS_MAP[corridor.status]
                   }`}
                 >
@@ -158,21 +158,21 @@ export default function ShowcaseScrollStory({
               </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="border border-[var(--line)] bg-[var(--bg-surface)] px-3 py-2.5">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]">
+                  <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                     Signal
                   </div>
                   <div className="mt-1 text-[16px] font-semibold tracking-[-0.02em] text-[var(--ink)] [font-family:var(--font-mono)]">
                     {corridor.signalValue}
                   </div>
-                  <div className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[var(--dim)]">
+                  <div className="mt-1 text-[11px] first-letter:uppercase text-[var(--dim)]">
                     {corridor.signalLabel}
                   </div>
                 </div>
                 <div className="border border-[var(--line)] bg-[var(--bg-surface)] px-3 py-2.5">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]">
+                  <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                     Action
                   </div>
-                  <p className="mt-1 text-[12px] leading-5 text-[var(--ink)]">
+                  <p className="mt-1 text-[13px] leading-5 text-[var(--ink)]">
                     {corridor.action}
                   </p>
                 </div>
@@ -193,7 +193,7 @@ export default function ShowcaseScrollStory({
               return (
                 <div
                   key={lens.id}
-                  className={`border px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] transition-colors ${
+                  className={`border px-2.5 py-1 text-[11px] font-bold first-letter:uppercase transition-colors ${
                     active
                       ? "border-[var(--cool)] bg-[var(--cool)] text-white"
                       : "border-white/20 text-white/60"
@@ -207,10 +207,10 @@ export default function ShowcaseScrollStory({
 
           <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
             <div>
-              <div className="text-[10px] uppercase tracking-[0.24em] text-white/50">
+              <div className="text-[11px] first-letter:uppercase text-white/50">
                 Active corridor
               </div>
-              <h3 className="mt-2 text-[26px] font-semibold leading-none tracking-[-0.03em]">
+              <h3 className="mt-2 text-[28px] font-semibold leading-none tracking-[-0.02em]">
                 {activeCorridor.label}
               </h3>
               <p className="mt-3 max-w-[36ch] text-[13px] leading-6 text-white/70">
@@ -219,18 +219,18 @@ export default function ShowcaseScrollStory({
 
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 <div className="border border-white/12 bg-white/5 px-3 py-2.5">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/50">
+                  <div className="text-[11px] font-bold first-letter:uppercase text-white/50">
                     Signal
                   </div>
                   <div className="mt-1.5 text-[16px] font-semibold tracking-[-0.02em] text-white [font-family:var(--font-mono)]">
                     {activeCorridor.signalValue}
                   </div>
-                  <div className="mt-1 text-[10px] uppercase tracking-[0.16em] text-white/50">
+                  <div className="mt-1 text-[11px] first-letter:uppercase text-white/50">
                     {activeCorridor.signalLabel}
                   </div>
                 </div>
                 <div className="border border-white/12 bg-white/5 px-3 py-2.5">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/50">
+                  <div className="text-[11px] font-bold first-letter:uppercase text-white/50">
                     Focus areas
                   </div>
                   <div className="mt-1.5 text-[13px] leading-5 text-white/80">
@@ -300,16 +300,16 @@ export default function ShowcaseScrollStory({
             return (
               <div
                 key={lens.id}
-                className={`border px-4 py-3 transition-colors duration-300 backdrop-blur-sm ${
+                className={`border px-4 py-3 transition-colors duration-300 ${
                   active
                     ? "border-[var(--cool)] bg-[var(--panel-strong)]"
                     : "border-[var(--line)] bg-[var(--panel)]"
                 }`}
               >
-                <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]">
+                <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                   {lens.label}
                 </div>
-                <p className="mt-1.5 text-[12px] leading-5 text-[var(--muted)]">
+                <p className="mt-1.5 text-[13px] leading-5 text-[var(--muted)]">
                   {lens.summary}
                 </p>
               </div>

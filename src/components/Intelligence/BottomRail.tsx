@@ -192,7 +192,7 @@ export default function BottomRail({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-[var(--ink)] hover:text-[var(--cool)] transition-colors"
+            className="flex items-center gap-1 text-[11px] font-bold first-letter:uppercase text-[var(--ink)] hover:text-[var(--cool)] transition-colors"
           >
             {expanded ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
             {corridor?.label ?? "Corridor dossier"}
@@ -207,7 +207,7 @@ export default function BottomRail({
                 key={preset.id}
                 type="button"
                 onClick={() => onSelectCorridor(preset.id)}
-                className={`whitespace-nowrap border px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider transition-colors ${
+                className={`whitespace-nowrap border px-2 py-0.5 text-[11px] font-bold first-letter:uppercase transition-colors ${
                   selectedCorridorId === preset.id
                     ? "border-[var(--ink)] bg-[rgba(17,17,17,0.05)] text-[var(--ink)]"
                     : "border-[var(--line)] text-[var(--dim)] hover:text-[var(--ink)]"
@@ -219,7 +219,7 @@ export default function BottomRail({
           </div>
 
           {/* Quick stats */}
-          <div className="hidden items-center gap-3 text-[8px] font-mono uppercase tracking-wider text-[var(--dim)] sm:flex">
+          <div className="hidden items-center gap-3 text-[11px] font-mono first-letter:uppercase text-[var(--dim)] sm:flex">
             <span className="flex items-center gap-1">
               <Camera size={9} /> {verifiedCount} live
             </span>
@@ -239,15 +239,15 @@ export default function BottomRail({
       {/* Vertical mode header */}
       {verticalMode && (
         <div className="px-4 py-2 border-b border-[var(--line)]">
-          <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--ink)]">Intelligence Panel</div>
-          <div className="text-[9px] text-[var(--dim)] mt-0.5">{corridor?.label ?? "Corridor dossier"} — {verifiedCount} cameras / {corridorDisasterAlerts.length} alerts / {corridorVessels.length} vessels</div>
+          <div className="text-[11px] font-bold first-letter:uppercase text-[var(--ink)]">Intelligence Panel</div>
+          <div className="text-[11px] text-[var(--dim)] mt-0.5">{corridor?.label ?? "Corridor dossier"} — {verifiedCount} cameras / {corridorDisasterAlerts.length} alerts / {corridorVessels.length} vessels</div>
           <div className="flex gap-1 mt-2 flex-wrap">
             {GOVERNOR_CORRIDORS.map((preset) => (
               <button
                 key={preset.id}
                 type="button"
                 onClick={() => onSelectCorridor(preset.id)}
-                className={`whitespace-nowrap border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider transition-colors ${
+                className={`whitespace-nowrap border px-2 py-0.5 text-[11px] font-bold first-letter:uppercase transition-colors ${
                   selectedCorridorId === preset.id
                     ? "border-[var(--ink)] bg-[rgba(17,17,17,0.05)] text-[var(--ink)]"
                     : "border-[var(--line)] text-[var(--dim)] hover:text-[var(--ink)]"
@@ -266,11 +266,11 @@ export default function BottomRail({
           <div className={`grid gap-px bg-[var(--line)] ${verticalMode ? "grid-cols-1" : "lg:grid-cols-4"}`}>
             {/* Column 1: Corridor brief + cameras */}
             <div className="bg-[var(--bg-raised)] p-3">
-              <div className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)] flex items-center gap-1">
+              <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)] flex items-center gap-1">
                 <Tv size={9} /> Visual feeds
               </div>
               {corridorBrief && (
-                <p className="pt-1 text-[10px] leading-4 text-[var(--muted)]">
+                <p className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
                   {corridorBrief.action}
                 </p>
               )}
@@ -278,8 +278,8 @@ export default function BottomRail({
                 {featuredCameras.slice(0, camSlice).map((camera) => (
                   <div key={camera.id} className="flex items-center justify-between gap-2 border border-[var(--line)] px-2 py-1">
                     <div className="min-w-0">
-                      <div className="truncate text-[9px] font-semibold text-[var(--ink)]">{camera.label}</div>
-                      <div className="text-[7px] uppercase tracking-[0.14em] text-[var(--dim)]">{camera.locationLabel}</div>
+                      <div className="truncate text-[11px] font-semibold text-[var(--ink)]">{camera.label}</div>
+                      <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">{camera.locationLabel}</div>
                     </div>
                     <div className="flex items-center gap-1">
                       <span className={`h-1.5 w-1.5 rounded-full ${(camera.operationalState === "live" || camera.operationalState === "reachable") ? "bg-[var(--cool)]" : "bg-[var(--dim)]"}`} />
@@ -294,10 +294,10 @@ export default function BottomRail({
                 {featuredScouts.slice(0, 1).map((camera) => (
                   <div key={camera.id} className="flex items-center justify-between gap-2 border border-dashed border-[var(--line)] px-2 py-1">
                     <div className="min-w-0">
-                      <div className="truncate text-[9px] font-semibold text-[var(--ink)]">{camera.label}</div>
-                      <div className="text-[7px] uppercase tracking-[0.14em] text-[var(--dim)]">Scout target</div>
+                      <div className="truncate text-[11px] font-semibold text-[var(--ink)]">{camera.label}</div>
+                      <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Scout target</div>
                     </div>
-                    <span className="text-[7px] uppercase tracking-[0.14em] text-[var(--dim)]">gap</span>
+                    <span className="text-[11px] first-letter:uppercase text-[var(--dim)]">gap</span>
                   </div>
                 ))}
               </div>
@@ -305,28 +305,28 @@ export default function BottomRail({
 
             {/* Column 2: Marine + disaster */}
             <div className="bg-[var(--bg-raised)] p-3">
-              <div className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)] flex items-center gap-1">
+              <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)] flex items-center gap-1">
                 <Waves size={9} /> Marine / Disaster
               </div>
               {leadMarine ? (
-                <div className="pt-1 text-[10px] leading-4 text-[var(--muted)]">
+                <div className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
                   <div className="font-semibold text-[var(--ink)]">{leadMarine.label}: {leadMarine.alertPosture}</div>
                   <div>Wave {leadMarine.waveHeightMeters?.toFixed(1) ?? "--"}m / Wind {leadMarine.windSpeedKph?.toFixed(0) ?? "--"}kph</div>
                 </div>
               ) : (
-                <p className="pt-1 text-[10px] text-[var(--muted)]">No marine data for corridor</p>
+                <p className="pt-1 text-[11px] text-[var(--muted)]">No marine data for corridor</p>
               )}
               <div className="mt-2 space-y-1">
                 {corridorDisasterAlerts.slice(0, alertSlice).map((alert) => (
                   <div key={alert.id} className="border border-[var(--line)] px-2 py-1">
-                    <div className="text-[9px] font-semibold text-[var(--ink)]">{alert.title}</div>
-                    <div className="text-[8px] text-[var(--muted)]">{alert.area}</div>
+                    <div className="text-[11px] font-semibold text-[var(--ink)]">{alert.title}</div>
+                    <div className="text-[11px] text-[var(--muted)]">{alert.area}</div>
                   </div>
                 ))}
                 {corridorVessels.slice(0, vesselSlice).map((vessel) => (
                   <div key={vessel.id} className="border border-[var(--line)] px-2 py-1">
-                    <div className="text-[9px] font-semibold text-[var(--ink)]">{vessel.name}</div>
-                    <div className="text-[8px] text-[var(--muted)]">{vessel.type} / {vessel.speedKnots.toFixed(1)}kn</div>
+                    <div className="text-[11px] font-semibold text-[var(--ink)]">{vessel.name}</div>
+                    <div className="text-[11px] text-[var(--muted)]">{vessel.type} / {vessel.speedKnots.toFixed(1)}kn</div>
                   </div>
                 ))}
               </div>
@@ -334,23 +334,23 @@ export default function BottomRail({
 
             {/* Column 3: Tourism + mood */}
             <div className="bg-[var(--bg-raised)] p-3">
-              <div className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)] flex items-center gap-1">
+              <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)] flex items-center gap-1">
                 <MapPinned size={9} /> Tourism / Mood
               </div>
               <div className="mt-1 space-y-1">
                 {corridorTourismHotspots.slice(0, tourismSlice).map((hotspot) => (
                   <div key={hotspot.id} className="border border-[var(--line)] px-2 py-1">
-                    <div className="text-[9px] font-semibold text-[var(--ink)]">{hotspot.label}</div>
-                    <div className="text-[8px] text-[var(--muted)]">{hotspot.summary}</div>
+                    <div className="text-[11px] font-semibold text-[var(--ink)]">{hotspot.label}</div>
+                    <div className="text-[11px] text-[var(--muted)]">{hotspot.summary}</div>
                   </div>
                 ))}
                 {featuredVibes.slice(0, 2).map((zone) => (
                   <div key={zone.id} className="border border-[var(--line)] px-2 py-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-[9px] font-semibold text-[var(--ink)]">{zone.label}</span>
+                      <span className="text-[11px] font-semibold text-[var(--ink)]">{zone.label}</span>
                       <span className={`h-1.5 w-1.5 rounded-full ${statusDot(zone.status)}`} />
                     </div>
-                    <div className="text-[8px] text-[var(--muted)]">{zone.summary}</div>
+                    <div className="text-[11px] text-[var(--muted)]">{zone.summary}</div>
                   </div>
                 ))}
               </div>
@@ -358,11 +358,11 @@ export default function BottomRail({
 
             {/* Column 4: Narrative */}
             <div className="bg-[var(--bg-raised)] p-3">
-              <div className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)] flex items-center gap-1">
+              <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)] flex items-center gap-1">
                 <MessageSquare size={9} /> Narrative watch
               </div>
               {mediaWatch && (
-                <p className="pt-1 text-[10px] leading-4 text-[var(--muted)]">
+                <p className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
                   {mediaWatch.postureSummary}
                 </p>
               )}
@@ -371,13 +371,13 @@ export default function BottomRail({
                   <div key={item.id} className="border border-[var(--line)] px-2 py-1">
                     <div className="flex items-center justify-between gap-1">
                       {item.url ? (
-                        <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-[9px] font-semibold text-[var(--ink)] truncate hover:text-[var(--cool)] hover:underline underline-offset-2">{item.title}</a>
+                        <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-[var(--ink)] truncate hover:text-[var(--cool)] hover:underline underline-offset-2">{item.title}</a>
                       ) : (
-                        <span className="text-[9px] font-semibold text-[var(--ink)] truncate">{item.title}</span>
+                        <span className="text-[11px] font-semibold text-[var(--ink)] truncate">{item.title}</span>
                       )}
                       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDot(item.status)}`} />
                     </div>
-                    <div className="text-[8px] text-[var(--dim)]">{item.zone} / {item.volumeLabel}</div>
+                    <div className="text-[11px] text-[var(--dim)]">{item.zone} / {item.volumeLabel}</div>
                   </div>
                 ))}
               </div>

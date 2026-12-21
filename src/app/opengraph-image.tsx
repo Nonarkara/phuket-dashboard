@@ -1,22 +1,15 @@
 import { ImageResponse } from "next/og";
 
 export const dynamic = "force-static";
-export const size = {
-  width: 1200,
-  height: 630,
-};
-
+export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+export const alt = "Phuket Dashboard: a live map of the island";
 
-const BG = "#0d1117";
-const INK = "#e6edf3";
-const DIM = "#7d8590";
-const COOL = "#58a6ff";
-const FIRE = "#f87171";
-const WIN = "#4ade80";
-const RISK = "#fbbf24";
-const LINE = "#30363d";
+// Phuket's three districts, simplified from public/data/phuket-districts.geojson.
+const ISLAND =
+  "M166 285L159 283L155 279L152 282L152 278L148 279L142 286L138 286L130 291L127 291L123 295L121 309L119 314L121 316L125 326L134 323L136 324L134 331L134 338L130 344L133 368L130 372L121 376L108 393L105 394L100 394L90 399L86 400L71 396L65 396L60 398L55 396L48 400L42 394L36 393L31 397L27 396L25 400L27 403L31 407L36 405L38 406L37 413L46 414L50 425L52 446L52 448L47 451L46 454L46 456L49 454L52 456L56 460L57 466L54 467L53 468L54 471L56 472L57 478L55 480L50 491L41 492L40 497L47 498L47 501L44 503L42 507L44 508L44 511L49 511L52 509L57 510L63 508L66 512L66 514L64 517L65 521L62 527L61 532L64 530L70 533L76 531L77 529L80 528L81 524L78 521L80 518L92 512L95 512L96 513L101 510L103 505L98 500L96 497L111 456L122 443L130 441L134 437L145 437L147 436L150 439L149 443L152 454L159 467L158 473L162 477L162 471L168 466L171 466L175 474L183 478L184 483L187 484L190 481L190 480L188 479L187 473L184 471L181 473L177 468L177 465L180 465L181 462L178 461L175 458L177 451L181 448L177 447L177 443L181 442L184 442L187 439L183 437L182 438L180 437L178 439L177 438L171 438L167 423L168 418L167 408L169 407L167 402L170 403L171 402L169 401L185 395L188 391L190 393L195 390L194 401L199 396L205 395L209 398L209 400L213 402L214 405L220 405L219 401L213 400L210 396L210 394L211 390L215 392L221 386L225 390L226 388L226 385L228 385L226 380L223 381L221 378L219 370L223 358L224 348L213 352L210 361L208 363L207 367L206 367L206 361L203 364L204 361L200 360L195 355L193 356L194 354L192 350L189 350L191 347L187 344L192 341L189 332L183 323L182 324L180 324L175 316L171 315L170 305L169 304L169 308L166 307L168 305L169 303L167 302L167 300L168 297L166 285ZM234 302L232 300L233 296L233 293L230 293L228 296L228 300L234 305L236 305L238 301L237 299L234 302ZM219 313L217 311L212 313L208 318L197 314L195 315L193 326L197 326L197 329L194 328L195 331L197 332L202 329L205 331L206 330L212 334L218 329L220 323L220 320L218 315L219 313ZM203 447L204 443L202 440L201 442L201 446L203 447ZM193 447L192 446L190 449L186 448L187 451L194 453L197 451L197 448L193 447ZM138 488L133 489L131 493L123 497L124 499L127 501L130 506L143 506L149 508L156 507L158 504L161 504L163 507L162 504L163 501L160 500L159 496L156 496L154 492L155 490L151 489L148 491L138 488ZM60 524L61 523L58 522L56 522L55 524L60 524ZM166 534L168 533L169 530L175 526L175 524L165 529L163 533L166 534ZM98 528L97 530L93 532L91 539L95 539L98 536L97 533L99 528L98 528ZM60 543L58 544L59 550L62 546L60 545L60 543ZM119 314L114 316L106 311L94 307L92 308L88 308L80 314L78 314L75 309L75 302L72 294L67 291L64 288L49 286L43 281L31 283L34 284L33 287L35 290L38 290L39 292L38 303L32 307L33 309L31 306L27 306L25 309L21 310L15 308L14 309L15 313L11 318L10 324L13 325L14 329L13 333L15 336L14 338L19 335L21 335L22 338L24 338L25 335L28 335L32 339L34 339L37 344L40 346L47 345L49 346L54 354L54 364L49 377L47 380L43 382L43 384L42 380L38 380L36 378L31 380L26 381L23 376L18 375L17 375L17 373L15 373L16 376L14 377L13 381L16 384L17 388L19 388L25 385L26 391L30 393L28 396L31 397L35 393L41 394L48 400L55 396L60 398L65 396L71 396L89 400L100 394L105 394L108 393L121 376L130 372L133 368L130 344L134 338L134 331L136 324L134 323L125 326L121 316L119 314ZM136 89L132 92L126 103L118 109L116 112L114 110L111 94L112 88L114 85L114 78L108 75L107 64L109 64L111 62L105 55L104 49L102 45L97 44L85 37L82 32L75 27L73 26L70 28L65 21L59 24L56 24L63 19L63 19L59 21L61 17L60 14L48 11L42 12L39 16L43 23L54 67L61 106L61 118L59 125L55 131L57 136L55 143L46 142L44 143L33 152L28 154L25 157L25 167L31 173L32 184L30 187L32 190L31 197L26 200L26 202L30 207L35 208L36 206L40 205L41 207L40 209L36 210L35 212L38 213L40 210L44 211L46 214L48 221L50 243L48 257L43 265L36 266L35 264L32 264L31 263L29 263L25 260L23 264L26 265L26 266L30 266L31 269L31 271L32 272L33 279L31 283L43 281L48 286L64 288L67 292L71 293L75 302L75 309L78 314L80 314L88 308L92 308L94 307L106 311L114 316L119 314L121 309L123 296L126 291L130 291L138 286L142 286L148 279L152 278L152 282L155 279L159 283L166 285L169 282L170 277L167 273L170 270L169 267L174 269L175 263L184 259L189 258L194 259L197 261L199 266L202 264L203 265L205 261L204 260L201 262L199 260L196 255L194 254L191 248L188 245L187 240L189 236L185 238L185 236L188 235L189 234L189 231L186 231L188 222L187 223L187 212L189 211L190 216L191 213L190 211L193 208L192 206L195 204L195 201L196 197L200 198L199 193L203 193L204 196L207 197L210 201L213 200L211 197L212 193L210 186L211 181L217 169L221 168L222 171L225 170L226 165L224 162L218 163L218 160L215 157L216 145L221 143L223 138L216 135L214 131L208 131L207 127L204 129L206 133L201 140L197 144L189 145L185 152L181 152L178 148L173 151L160 145L155 138L165 118L168 107L155 105L144 97L136 89ZM183 120L181 119L177 120L175 122L175 124L181 122L183 120ZM234 173L233 171L227 174L225 177L233 181L231 177L234 173ZM252 175L243 176L242 182L246 189L249 189L253 193L254 197L253 201L255 202L257 201L259 193L255 176L252 175ZM247 209L245 211L245 217L246 221L248 215L247 209Z";
 
+/** The card carries no counts: it is built once, so any number on it would be made up. */
 export default function OpenGraphImage() {
   return new ImageResponse(
     (
@@ -25,171 +18,24 @@ export default function OpenGraphImage() {
           width: "100%",
           height: "100%",
           display: "flex",
-          flexDirection: "column",
-          background: BG,
-          color: INK,
-          fontFamily: '"Helvetica","Arial",sans-serif',
-          padding: "48px 56px",
-          gap: 28,
+          justifyContent: "space-between",
+          background: "#0d1117",
+          color: "#e6edf3",
+          padding: "36px 120px 36px 64px",
         }}
       >
-        {/* Header strip */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "baseline",
-            borderBottom: `1px solid ${LINE}`,
-            paddingBottom: 20,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              gap: 16,
-              fontSize: 14,
-              letterSpacing: "0.32em",
-              textTransform: "uppercase",
-              color: DIM,
-              fontWeight: 700,
-            }}
-          >
-            <span style={{ color: INK }}>PHUKET DASHBOARD</span>
-            <span>·</span>
-            <span>v7</span>
-          </div>
-          <div
-            style={{
-              display: "flex",
-              gap: 12,
-              fontSize: 14,
-              letterSpacing: "0.32em",
-              textTransform: "uppercase",
-              color: DIM,
-              fontWeight: 700,
-            }}
-          >
-            <span style={{ color: COOL }}>● LIVE</span>
-            <span>HKT</span>
-          </div>
-        </div>
-
-        {/* Hero title */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 4,
-            marginTop: 8,
-          }}
-        >
-          <div
-            style={{
-              fontSize: 14,
-              letterSpacing: "0.32em",
-              textTransform: "uppercase",
-              color: DIM,
-              fontWeight: 700,
-            }}
-          >
-            Governor&apos;s desk
-          </div>
-          <div
-            style={{
-              fontSize: 80,
-              lineHeight: 0.96,
-              letterSpacing: "-0.04em",
-              fontWeight: 700,
-              color: INK,
-            }}
-          >
-            Daily brief
-          </div>
-        </div>
-
-        {/* 4-tile grid: fires / wins / risk / reality */}
-        <div
-          style={{
-            display: "flex",
-            gap: 14,
-            marginTop: 4,
-          }}
-        >
-          {[
-            { label: "Today's fires", value: "03", color: FIRE },
-            { label: "Wins ready", value: "03", color: WIN },
-            { label: "Tomorrow's risk", value: "01", color: RISK },
-            { label: "Reality checks", value: "03", color: COOL },
-          ].map((tile) => (
-            <div
-              key={tile.label}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                flex: 1,
-                border: `1px solid ${LINE}`,
-                padding: "20px 22px",
-                background: "rgba(255,255,255,0.02)",
-              }}
-            >
-              <div
-                style={{
-                  fontSize: 14,
-                  letterSpacing: "0.24em",
-                  textTransform: "uppercase",
-                  color: DIM,
-                  fontWeight: 700,
-                }}
-              >
-                {tile.label}
-              </div>
-              <div
-                style={{
-                  marginTop: 10,
-                  fontSize: 64,
-                  lineHeight: 1,
-                  letterSpacing: "-0.04em",
-                  fontWeight: 700,
-                  fontFamily:
-                    '"IBM Plex Mono","SFMono-Regular","Menlo",monospace',
-                  color: tile.color,
-                }}
-              >
-                {tile.value}
-              </div>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 700 }}>
+          <div style={{ display: "flex", fontSize: 30, color: "#a5aeb8" }}>phuket.nonarkara.org</div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", fontSize: 104, fontWeight: 700, lineHeight: 1 }}>Phuket, live</div>
+            <div style={{ display: "flex", marginTop: 24, fontSize: 36, lineHeight: 1.3, color: "#a5aeb8" }}>
+              Roads, buses, sea, weather, floods, and the news in eleven languages.
             </div>
-          ))}
+          </div>
         </div>
-
-        {/* Footer strip */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            borderTop: `1px solid ${LINE}`,
-            paddingTop: 18,
-            marginTop: "auto",
-            fontSize: 14,
-            letterSpacing: "0.32em",
-            textTransform: "uppercase",
-            color: DIM,
-            fontWeight: 700,
-          }}
-        >
-          <span>
-            <span style={{ color: INK }}>News</span>
-            <span style={{ color: LINE }}> · </span>
-            <span style={{ color: INK }}>Maritime</span>
-            <span style={{ color: LINE }}> · </span>
-            <span style={{ color: INK }}>Weather</span>
-            <span style={{ color: LINE }}> · </span>
-            <span style={{ color: INK }}>Transit</span>
-            <span style={{ color: LINE }}> · </span>
-            <span style={{ color: INK }}>Tourism</span>
-          </span>
-          <span style={{ color: COOL }}>phuket-dashboard.nonarkara.org</span>
-        </div>
+        <svg width="246" height="558" viewBox="0 0 246 558">
+          <path d={ISLAND} fill="none" stroke="#f59e0b" strokeWidth="2" />
+        </svg>
       </div>
     ),
     size,

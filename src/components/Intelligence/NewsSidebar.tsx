@@ -24,28 +24,28 @@ function severityBorder(sev: NewsSeverity) {
   return "border-l-[var(--line)]";
 }
 
+const CATEGORIES: [RegExp, string, boolean?][] = [
+  [/accident|crash|kill|dead|death|injur|อุบัติเหตุ|เสียชีวิต/, "Accident", true],
+  [/arrest|drug|crime|police|bust|raid|fraud|scam|จับกุม|ตำรวจ|ยาเสพติด/, "Crime", true],
+  [/storm|flood|earthquake|tsunami|warning|fire|เตือน|พายุ|น้ำท่วม|ไฟไหม้/, "Disaster", true],
+  [/airport|flight|airline|สนามบิน|เที่ยวบิน/, "Airport"],
+  [/tourism|tourist|visitor|hotel|resort|ท่องเที่ยว|โรงแรม/, "Tourism"],
+  [/governor|government|admin|budget|ผู้ว่า|รัฐบาล|งบประมาณ/, "Government"],
+  [/traffic|road|transport|tuk.?tuk|จราจร|คมนาคม/, "Traffic"],
+  [/weather|rain|monsoon|อากาศ|ฝน/, "Weather"],
+  [/property|real.?estate|อสังหา/, "Property"],
+];
+
+/** Colour marks harm only. Everything else is a quiet word. */
 function categorize(title: string): { label: string; color: string } {
   const t = title.toLowerCase();
-  if (/accident|crash|kill|dead|death|injur|อุบัติเหตุ|เสียชีวิต/.test(t))
-    return { label: "ACCIDENT", color: "#ef4444" };
-  if (/arrest|drug|crime|police|bust|raid|fraud|scam|จับกุม|ตำรวจ|ยาเสพติด/.test(t))
-    return { label: "CRIME", color: "#f97316" };
-  if (/storm|flood|earthquake|tsunami|warning|fire|เตือน|พายุ|น้ำท่วม|ไฟไหม้/.test(t))
-    return { label: "DISASTER", color: "#ef4444" };
-  if (/airport|flight|airline|สนามบิน|เที่ยวบิน/.test(t))
-    return { label: "AIRPORT", color: "#6366f1" };
-  if (/tourism|tourist|visitor|hotel|resort|ท่องเที่ยว|โรงแรม/.test(t))
-    return { label: "TOURISM", color: "#0ea5e9" };
-  if (/governor|government|admin|budget|ผู้ว่า|รัฐบาล|งบประมาณ/.test(t))
-    return { label: "GOV", color: "#22c55e" };
-  if (/traffic|road|transport|tuk.?tuk|จราจร|คมนาคม/.test(t))
-    return { label: "TRAFFIC", color: "#f59e0b" };
-  if (/weather|rain|monsoon|อากาศ|ฝน/.test(t))
-    return { label: "WEATHER", color: "#6366f1" };
-  if (/property|real.?estate|อสังหา/.test(t))
-    return { label: "PROPERTY", color: "#8b5cf6" };
-  return { label: "NEWS", color: "var(--dim)" };
+  const hit = CATEGORIES.find(([re]) => re.test(t));
+  return { label: hit?.[1] ?? "News", color: hit?.[2] ? "var(--danger)" : "var(--dim)" };
 }
+
+const FRESH_ALERT_MS = 3 * 24 * 60 * 60 * 1000;
+const isFreshAlert = (i: NewsItem) =>
+  i.severity === "alert" && !!i.publishedAt && Date.now() - Date.parse(i.publishedAt) < FRESH_ALERT_MS;
 
 function formatNewsTime(iso: string): string {
   try {
@@ -92,22 +92,24 @@ function NewsItemCard({ item, is4K, rank }: { item: NewsItem; is4K: boolean; ran
       <div className="flex items-start justify-between gap-1.5">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className={`shrink-0 ${is4K ? "text-[13px]" : "text-[10px]"}`} title={meta?.name}>
+            <span className={`shrink-0 ${is4K ? "text-[13px]" : "text-[11px]"}`} title={meta?.name}>
               {meta?.flag}
             </span>
             <span className={`shrink-0 rounded-full ${severityDot(item.severity)} ${is4K ? "h-2.5 w-2.5" : "h-1.5 w-1.5"}`} />
-            <span
-              className={`${is4K ? "text-[9px] px-1.5 py-0.5" : "text-[7px] px-1 py-px"} font-bold uppercase tracking-[0.1em] border`}
-              style={{ color: cat.color, borderColor: cat.color, opacity: 0.85 }}
-            >
-              {cat.label}
-            </span>
-            <span className={`${is4K ? "text-[11px]" : "text-[8px]"} font-bold uppercase tracking-[0.14em] text-[var(--dim)]`}>
+            {cat.label !== "News" && cat.label !== item.zone && (
+              <span
+                className={`${is4K ? "text-[11px] px-1.5 py-0.5" : "text-[11px] px-1 py-px"} font-bold first-letter:uppercase border`}
+                style={{ color: cat.color, borderColor: cat.color }}
+              >
+                {cat.label}
+              </span>
+            )}
+            <span className={`text-[11px] font-bold first-letter:uppercase text-[var(--dim)]`}>
               {item.zone}
             </span>
           </div>
           <div className="mt-1">
-            <div className={`${is4K ? "text-[14px]" : "text-[10px]"} font-semibold leading-4 text-[var(--ink)]`}>
+            <div lang={item.lang === "th" ? "th" : showOriginal ? "en" : item.lang} className={`${is4K ? "text-[16px] leading-5" : "text-[13px] leading-[18px]"} font-semibold text-[var(--ink)]`}>
               {item.url ? (
                 <a href={item.url} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cool)] hover:underline underline-offset-2">
                   {lead}
@@ -118,7 +120,7 @@ function NewsItemCard({ item, is4K, rank }: { item: NewsItem; is4K: boolean; ran
                 what was actually written, not only what a model made of it. */}
             {showOriginal && (
               <div
-                className={`mt-0.5 ${is4K ? "text-[12px] leading-4" : "text-[9px] leading-[14px]"} text-[var(--muted)]`}
+                className={`mt-0.5 ${is4K ? "text-[13px] leading-4" : "text-[11px] leading-[16px]"} text-[var(--muted)]`}
                 lang={item.lang}
                 dir={item.lang === "he" ? "rtl" : undefined}
               >
@@ -127,12 +129,12 @@ function NewsItemCard({ item, is4K, rank }: { item: NewsItem; is4K: boolean; ran
             )}
             {/* Thai is produced only for items an official has to act on. */}
             {item.titleTh && item.lang !== "th" && (
-              <div className={`mt-0.5 ${is4K ? "text-[12px] leading-4" : "text-[9px] leading-[14px]"} text-[var(--muted)]`} lang="th">
+              <div className={`mt-0.5 ${is4K ? "text-[13px] leading-4" : "text-[11px] leading-[16px]"} text-[var(--muted)]`} lang="th">
                 {item.titleTh}
               </div>
             )}
           </div>
-          <div className={`mt-1 flex flex-wrap items-center gap-2 ${is4K ? "text-[10px]" : "text-[7px]"} uppercase tracking-[0.16em] text-[var(--dim)]`}>
+          <div className={`mt-1 flex flex-wrap items-center gap-2 text-[11px] first-letter:uppercase text-[var(--dim)]`}>
             <span>{item.source}</span>
             {item.publishedAt && (
               <span className="font-mono">{formatNewsTime(item.publishedAt)}</span>
@@ -143,7 +145,7 @@ function NewsItemCard({ item, is4K, rank }: { item: NewsItem; is4K: boolean; ran
                 className="font-mono"
                 title={item.translation ? `Translated by ${item.translation.provider}` : "Not yet translated"}
               >
-                {item.translation && item.translation.provider !== "source" ? "MT" : "RAW"}
+                {item.translation && item.translation.provider !== "source" ? "machine translation" : "untranslated"}
               </span>
             )}
           </div>
@@ -153,6 +155,7 @@ function NewsItemCard({ item, is4K, rank }: { item: NewsItem; is4K: boolean; ran
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label={`Open: ${lead}`}
             className="shrink-0 text-[var(--dim)] hover:text-[var(--ink)]"
           >
             <ExternalLink size={is4K ? 14 : 9} />
@@ -197,7 +200,7 @@ export default function NewsSidebar() {
   const freshnessLabel = data?.generatedAt ? formatNewsTime(data.generatedAt) : "";
   const items = data?.items ?? [];
 
-  const alertCount = items.filter((i) => i.severity === "alert").length;
+  const alertCount = items.filter(isFreshAlert).length;
   const watchCount = items.filter((i) => i.severity === "watch").length;
   // Languages actually present in this payload, in canonical order. Chips for feeds
   // that returned nothing would just be dead buttons.
@@ -206,9 +209,9 @@ export default function NewsSidebar() {
   // Sort by recency first (newest on top), alerts bumped to very top
   const sortItems = (list: NewsItem[]) =>
     [...list].sort((a, b) => {
-      // Alerts always float to top
-      if (a.severity === "alert" && b.severity !== "alert") return -1;
-      if (b.severity === "alert" && a.severity !== "alert") return 1;
+      // Alerts from the last three days float to the top. Older ones are history.
+      const alertOrder = Number(isFreshAlert(b)) - Number(isFreshAlert(a));
+      if (alertOrder) return alertOrder;
       // Then by publication date (newest first). Undated items sort last rather
       // than to 1970 — Date.parse(null) is NaN and NaN comparisons poison a sort.
       const ta = a.publishedAt ? Date.parse(a.publishedAt) : 0;
@@ -230,32 +233,32 @@ export default function NewsSidebar() {
             <div className="flex items-center gap-2">
               <Newspaper size={18} className="text-[var(--cool)]" />
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
-                  Governor intelligence
+                <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
+                  Eleven languages
                 </div>
-                <div className="text-[18px] font-bold tracking-[-0.02em] text-[var(--ink)]">
+                <div className="text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
                   News feed
                 </div>
               </div>
             </div>
             <div className="flex flex-col items-end gap-0.5">
-              <span className="live-badge text-[10px]">LIVE</span>
+              
               {freshnessLabel && (
-                <span className="text-[9px] font-mono uppercase tracking-[0.16em] text-[var(--dim)]">
+                <span className="text-[11px] font-mono first-letter:uppercase text-[var(--dim)]">
                   updated {freshnessLabel}
                 </span>
               )}
             </div>
           </div>
           {(alertCount > 0 || watchCount > 0) && (
-            <div className="mt-2 flex items-center gap-3 text-[10px] font-mono uppercase tracking-wider">
+            <div className="mt-2 flex items-center gap-3 text-[11px] font-mono first-letter:uppercase">
               {alertCount > 0 && (
-                <span className="flex items-center gap-1 text-[#ef4444]">
+                <span className="flex items-center gap-1 text-[var(--danger)]">
                   <AlertTriangle size={12} /> {alertCount} alert
                 </span>
               )}
               {watchCount > 0 && (
-                <span className="flex items-center gap-1 text-[#f59e0b]">
+                <span className="flex items-center gap-1 text-[var(--warn)]">
                   <Globe size={12} /> {watchCount} watch
                 </span>
               )}
@@ -268,7 +271,7 @@ export default function NewsSidebar() {
           {/* Thai column */}
           <div className="flex-1 border-r border-[var(--line)]">
             <div className="px-3 py-2 border-b border-[var(--line)] bg-[rgba(15,111,136,0.03)]">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--dim)]">🇹🇭 Thai news</span>
+              <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">Thai news</span>
             </div>
             <div className="divide-y divide-[var(--line)]">
               {thItems.map((item, idx) => (
@@ -279,8 +282,8 @@ export default function NewsSidebar() {
           {/* International column */}
           <div className="flex-1">
             <div className="px-3 py-2 border-b border-[var(--line)] bg-[rgba(15,111,136,0.03)]">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--dim)]">
-                🌐 International — {presentLangs.filter((l) => l !== "th").length} languages
+              <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
+                International, {presentLangs.filter((l) => l !== "th").length} languages
               </span>
             </div>
             <div className="divide-y divide-[var(--line)]">
@@ -293,8 +296,8 @@ export default function NewsSidebar() {
 
         {/* Footer */}
         <div className="shrink-0 border-t border-[var(--line)] px-4 py-2">
-          <div className="text-[10px] uppercase tracking-[0.16em] text-[var(--dim)]">
-            {items.length} signals / {presentLangs.length} languages
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
+            {items.length} stories / {presentLangs.length} languages
             {data.awaitingTranslation > 0 && ` / ${data.awaitingTranslation} awaiting translation`}
           </div>
         </div>
@@ -315,8 +318,8 @@ export default function NewsSidebar() {
           <div className="flex items-center gap-2">
             <Newspaper size={13} className="text-[var(--cool)]" />
             <div>
-              <div className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
-                Multilingual signal
+              <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
+                Eleven languages
               </div>
               <div className="text-[13px] font-bold tracking-[-0.02em] text-[var(--ink)]">
                 News feed
@@ -324,9 +327,9 @@ export default function NewsSidebar() {
             </div>
           </div>
           <div className="flex flex-col items-end gap-0.5">
-            <span className="live-badge">LIVE</span>
+            
             {freshnessLabel && (
-              <span className="text-[7px] font-mono uppercase tracking-[0.16em] text-[var(--dim)]">
+              <span className="text-[11px] font-mono first-letter:uppercase text-[var(--dim)]">
                 updated {freshnessLabel}
               </span>
             )}
@@ -334,14 +337,14 @@ export default function NewsSidebar() {
         </div>
 
         {(alertCount > 0 || watchCount > 0) && (
-          <div className="mt-1.5 flex items-center gap-2 text-[8px] font-mono uppercase tracking-wider">
+          <div className="mt-1.5 flex items-center gap-2 text-[11px] font-mono first-letter:uppercase">
             {alertCount > 0 && (
-              <span className="flex items-center gap-1 text-[#ef4444]">
+              <span className="flex items-center gap-1 text-[var(--danger)]">
                 <AlertTriangle size={8} /> {alertCount} alert
               </span>
             )}
             {watchCount > 0 && (
-              <span className="flex items-center gap-1 text-[#f59e0b]">
+              <span className="flex items-center gap-1 text-[var(--warn)]">
                 <Globe size={8} /> {watchCount} watch
               </span>
             )}
@@ -360,13 +363,13 @@ export default function NewsSidebar() {
                 onClick={() => setLangFilter(lang)}
                 aria-pressed={active}
                 title={lang === "all" ? "All languages" : LANG_META[lang].name}
-                className={`flex min-h-[28px] items-center gap-1 border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider transition-colors duration-150 ease-out ${
+                className={`flex min-h-[28px] items-center gap-1 border px-2 py-0.5 text-[11px] font-bold first-letter:uppercase transition-colors duration-150 ease-out ${
                   active
                     ? "border-[var(--ink)] bg-[rgba(17,17,17,0.05)] text-[var(--ink)]"
                     : "border-[var(--line)] text-[var(--dim)] hover:text-[var(--ink)]"
                 }`}
               >
-                {lang === "all" ? "ALL" : `${LANG_META[lang].flag} ${LANG_META[lang].label}`}
+                {lang === "all" ? "All" : `${LANG_META[lang].flag} ${LANG_META[lang].label}`}
                 <span className="font-mono opacity-60">{n}</span>
               </button>
             );
@@ -384,8 +387,8 @@ export default function NewsSidebar() {
 
         {data && sorted.length === 0 && (
           <div className="flex h-full items-center justify-center px-3">
-            <span className="text-[10px] text-[var(--muted)]">
-              No signals for selected language
+            <span className="text-[11px] text-[var(--muted)]">
+              No recent stories in this language
             </span>
           </div>
         )}
@@ -400,8 +403,8 @@ export default function NewsSidebar() {
       {/* Footer */}
       {data && (
         <div className="shrink-0 border-t border-[var(--line)] px-3 py-1.5">
-          <div className="text-[7px] uppercase tracking-[0.16em] text-[var(--dim)]">
-            {items.length} signals / {presentLangs.length} languages
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
+            {items.length} stories / {presentLangs.length} languages
             {data.awaitingTranslation > 0 && ` / ${data.awaitingTranslation} awaiting translation`}
           </div>
         </div>

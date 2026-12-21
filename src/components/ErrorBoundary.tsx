@@ -36,8 +36,8 @@ export default class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="flex h-full w-full min-h-[120px] flex-col items-center justify-center border border-[var(--line)] bg-[var(--bg-surface)] p-4 text-center">
-          <AlertCircle size={20} className="mb-2 text-[#ef4444]" />
-          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#ef4444]">
+          <AlertCircle size={20} className="mb-2 text-[var(--danger)]" />
+          <div className="text-[11px] font-bold first-letter:uppercase text-[var(--danger)]">
             Module Unavailable
           </div>
           <div className="mt-1 text-[11px] text-[var(--dim)] max-w-[200px] truncate">
@@ -45,7 +45,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           </div>
           <button
             onClick={this.handleRetry}
-            className="mt-3 flex items-center gap-1.5 border border-[var(--line-bright)] bg-[var(--bg)] px-3 py-1.5 text-[10px] font-semibold text-[var(--ink)] hover:text-[var(--cool)] transition-colors"
+            className="mt-3 flex items-center gap-1.5 border border-[var(--line-bright)] bg-[var(--bg)] px-3 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:text-[var(--cool)] transition-colors"
           >
             <RefreshCw size={10} />
             RETRY

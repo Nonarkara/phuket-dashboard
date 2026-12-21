@@ -1,4 +1,5 @@
 "use client";
+import type { OperatorGlance } from "../../lib/phone-glance";
 import Link from "next/link";
 import { apiUrl } from "../../lib/asset-path";
 import MapLegend from "./MapLegend";
@@ -152,6 +153,11 @@ function countArrivalsNextMinutes(
   }, 0);
 }
 
+/** A feed that is down has no count, not a count of zero. */
+function isAnswering(mode: string | null | undefined) {
+  return !!mode && mode !== "degraded" && mode !== "unavailable";
+}
+
 function modeDotClass(mode: FeedMode | "unavailable"): string {
   if (mode === "live") return "bg-[#22c55e]";
   if (mode === "modeled" || mode === "hybrid") return "bg-[#f59e0b]";
@@ -257,11 +263,11 @@ const EMPTY_TRAFFIC_RESPONSE: TrafficResponse = {
 const EMPTY_PKSB_BUS_RESPONSE: PksbBusPositionResponse = {
   generatedAt: new Date(0).toISOString(),
   buses: [],
-  mode: "modeled",
+  mode: "degraded",
   sourceSummary: {
-    label: "PKSB fallback",
-    mode: "modeled",
-    sources: ["PKSB fallback"],
+    label: "Waiting for PKSB",
+    mode: "degraded",
+    sources: [],
   },
   freshness: {
     observedAt: null,
@@ -269,8 +275,8 @@ const EMPTY_PKSB_BUS_RESPONSE: PksbBusPositionResponse = {
     ageMinutes: null,
     maxAgeMinutes: 15,
     isFresh: false,
-    fallbackTier: "scenario",
-    sourceIds: ["PKSB fallback"],
+    fallbackTier: "unavailable",
+    sourceIds: [],
   },
 };
 
@@ -278,15 +284,15 @@ const EMPTY_MARITIME_SECURITY_RESPONSE: MaritimeSecurityResponse = {
   generatedAt: new Date(0).toISOString(),
   posture: "stable",
   summary: "",
-  provider: "Modeled ferry operations",
+  provider: "AIS",
   vessels: [],
   chokepoints: [],
-  sources: ["Modeled ferry operations"],
-  mode: "modeled",
+  sources: [],
+  mode: "degraded",
   sourceSummary: {
-    label: "Modeled ferry operations",
-    mode: "modeled",
-    sources: ["Modeled ferry operations"],
+    label: "Waiting for AIS",
+    mode: "degraded",
+    sources: [],
   },
   freshness: {
     observedAt: null,
@@ -294,8 +300,8 @@ const EMPTY_MARITIME_SECURITY_RESPONSE: MaritimeSecurityResponse = {
     ageMinutes: null,
     maxAgeMinutes: 60,
     isFresh: false,
-    fallbackTier: "scenario",
-    sourceIds: ["Modeled ferry operations"],
+    fallbackTier: "unavailable",
+    sourceIds: [],
   },
 };
 
@@ -512,7 +518,7 @@ function isCanalFeature(o: unknown): o is CanalFeature {
     && typeof (o as { properties?: { waterway?: unknown } }).properties?.waterway === "string";
 }
 function isFloodStation(o: unknown): o is FloodStationPoint {
-  return !!o && typeof o === "object" && "warningLevel" in o && "waterLevel" in o;
+  return !!o && typeof o === "object" && "bankLevel" in o && "waterLevel" in o;
 }
 function isMarinePoint(o: unknown): o is MarinePoint {
   return !!o && typeof o === "object" && "waveHeight" in o && "sst" in o && "fishingAdvice" in o;
@@ -537,6 +543,12 @@ const NAV_STATUS: Record<number, string> = {
   15: "not defined",
 };
 
+function formatBangkokTime(iso: string) {
+  return new Date(iso).toLocaleString("en-GB", {
+    timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+  });
+}
+
 function getTooltipText(object: unknown): string | null {
   if (isPoiFeature(object)) {
     const a = object.properties.amenity;
@@ -544,7 +556,7 @@ function getTooltipText(object: unknown): string | null {
     const name  = object.properties.name || label;
     const parts = [`${label}: ${name}`];
     if (object.properties.name_th) parts.push(`(${object.properties.name_th})`);
-    if (object.properties.phone)   parts.push(`☎ ${object.properties.phone}`);
+    if (object.properties.phone)   parts.push(`Tel ${object.properties.phone}`);
     if (object.properties.address) parts.push(object.properties.address);
     return parts.join(" • ");
   }
@@ -562,16 +574,20 @@ function getTooltipText(object: unknown): string | null {
   }
 
   if (isFloodStation(object)) {
-    const wlText = object.waterLevel > 0 ? `WL MSL ${object.waterLevel}m` : `24h Rain ${object.rainfall24h}mm`;
-    const dis = (object as unknown as { discharge?: number }).discharge;
-    const disText = dis ? ` • Discharge ${dis} m³/s` : "";
-    const diff = (object as unknown as { diffWlBank?: number }).diffWlBank;
-    const diffText = diff ? ` • Bank clearance ${diff}m` : "";
-    return `🌊 ThaiWater Telemetry: ${object.name} (${object.district}) • ${wlText}${disText}${diffText} • Capacity ${object.capacity}% • ${object.status.toUpperCase()} • ${object.advice}`;
+    const facts =
+      object.waterLevel !== null
+        ? [
+            `level ${object.waterLevel.toFixed(2)} m MSL${object.trend ? `, ${object.trend}` : ""}`,
+            object.diffWlBank !== null && `${object.diffWlBank.toFixed(2)} m below the bank`,
+            object.capacity !== null && `channel ${Math.round(object.capacity)}% full`,
+          ]
+        : [`rain ${object.rainfall24h} mm in 24 h`];
+    const at = object.timestamp && `ThaiWater ${formatBangkokTime(object.timestamp)}`;
+    return [`${object.name} (${object.district})`, ...facts, object.advice, at].filter(Boolean).join(" • ");
   }
 
   if (isMarinePoint(object)) {
-    return `${object.station} • Wave ${object.waveHeight.toFixed(1)}m (${object.riskLevel.replace("_", " ")}) • SST ${object.sst.toFixed(1)}°C • Current ${object.currentVelocity.toFixed(2)} m/s • 🎣 ${object.fishingAdvice} • 🌊 ${object.floodRisk}`;
+    return `${object.station} • Wave ${object.waveHeight.toFixed(1)}m (${object.riskLevel.replace("_", " ")}) • SST ${object.sst.toFixed(1)}°C • Current ${object.currentVelocity.toFixed(2)} m/s • ${object.fishingAdvice} ${object.floodRisk}`;
   }
 
   if (isIncidentFeature(object)) {
@@ -605,7 +621,7 @@ function getTooltipText(object: unknown): string | null {
   if (isMaritimeVessel(object)) {
     const dest = object.destination ? ` → ${object.destination}` : "";
     const flag = object.flag ? ` [Flag: ${object.flag}]` : "";
-    return `🚢 Maritime Contact: ${object.name}${flag} (${object.type.toUpperCase()})${dest} • Speed: ${object.speedKnots} kn • ${object.strategicNote}`;
+    return `${object.name}${flag} (${object.type})${dest} • Speed: ${object.speedKnots} kn • ${object.strategicNote}`;
   }
 
   if (isTourismHotspot(object)) {
@@ -622,9 +638,9 @@ function getTooltipText(object: unknown): string | null {
   }
 
   if (isFlightData(object)) {
-    const route = object.dep_iata && object.arr_iata ? `${object.dep_iata} ✈ ${object.arr_iata}` : "In Flight";
+    const route = object.dep_iata && object.arr_iata ? `${object.dep_iata} → ${object.arr_iata}` : "in flight";
     const ac = object.aircraft_icao ? ` (${object.aircraft_icao})` : "";
-    return `✈ Flight Watch: ${object.callsign || object.icao24}${ac} • Route: ${route} • Alt: ${Math.round(object.altitude)}m • Speed: ${Math.round(object.velocity)}km/h • Heading: ${object.heading}°`;
+    return `${object.callsign || object.icao24}${ac} • ${route} • Alt: ${Math.round(object.altitude)}m • Speed: ${Math.round(object.velocity)}km/h • Heading: ${object.heading}°`;
   }
 
   if (hasLabel(object)) {
@@ -652,13 +668,7 @@ export default function BorderMap({
   onProvinceSelect?: (province: ProvinceSelection) => void;
   selectedCorridorId?: string;
   onCorridorSelect?: (corridorId: string) => void;
-  onOperatorGlance?: (glance: {
-    corridor: string;
-    arrivals: number;
-    buses: number;
-    roads: number;
-    boats: number;
-  }) => void;
+  onOperatorGlance?: (glance: OperatorGlance) => void;
   disasterFeed?: DisasterFeedResponse | null;
   maritimeSecurityFeed?: MaritimeSecurityResponse | null;
   cameraFeed?: PublicCameraResponse | null;
@@ -1262,25 +1272,31 @@ export default function BorderMap({
     ? findCorridorById(selectedCorridorId)
     : GOVERNOR_CORRIDORS[0];
 
+  const trafficAnswering = trafficStatus === "ok" || trafficEvents.length > 0;
+
   useEffect(() => {
     onOperatorGlance?.({
       corridor: activeCorridor?.label ?? "Phuket",
-      arrivals: arrivalsNext60Count,
-      buses: movingBusCount,
-      roads: trafficEvents.length,
-      boats: maritimeVesselCount,
+      arrivals: isAnswering(arrivalsResp?.mode) ? arrivalsNext60Count : null,
+      buses: isAnswering(pksbBusesMode) ? movingBusCount : null,
+      roads: trafficAnswering ? trafficEvents.length : null,
+      boats: isAnswering(maritimeMode) ? maritimeVesselCount : null,
     });
   }, [
     activeCorridor?.label,
     arrivalsNext60Count,
+    arrivalsResp?.mode,
+    maritimeMode,
     maritimeVesselCount,
     movingBusCount,
     onOperatorGlance,
+    pksbBusesMode,
+    trafficAnswering,
     trafficEvents.length,
   ]);
   const mapStyle = basemapStyle(activeBasemap);
   const fallbackBackgroundClass =
-    "bg-[radial-gradient(circle_at_top,_rgba(34,197,94,0.08),_rgba(8,20,34,0.95)_62%)]";
+    "bg-[#081422]";
   const slowMapControllerRef = useRef<AbortController | null>(null);
   const slowMapRequestIdRef = useRef(0);
   const flightControllerRef = useRef<AbortController | null>(null);
@@ -1826,7 +1842,7 @@ export default function BorderMap({
                 />
                 {/* Wireframe label */}
                 <div className="absolute left-3 top-3 z-50 border border-[var(--line)] bg-[rgba(248,246,240,0.9)] px-2 py-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--dim)]">
+                  <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                     Street watch
                   </span>
                 </div>
@@ -1839,10 +1855,10 @@ export default function BorderMap({
           <div className="flex h-full items-center justify-center border border-[var(--line)] bg-[rgba(248,246,240,0.72)] backdrop-blur-sm">
             <div className="w-[min(680px,100%)] border border-[var(--line)] bg-[var(--bg)] p-5">
               <div className="eyebrow">Operational map fallback</div>
-              <h3 className="pt-1 text-[20px] font-bold tracking-[-0.04em] text-[var(--ink)]">
+              <h3 className="pt-1 text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
                 {activeCorridor?.label ?? "Island corridor"} still stays in focus
               </h3>
-              <p className="pt-2 text-[12px] leading-5 text-[var(--muted)]">
+              <p className="pt-2 text-[13px] leading-5 text-[var(--muted)]">
                 This client does not expose WebGL, so the deck.gl map cannot render here.
                 The operator workflow is still live through corridor focus, bus and ferry counts,
                 road friction, and the airport-to-pier handoff story.
@@ -1856,10 +1872,10 @@ export default function BorderMap({
                   { label: "Boat contacts", value: maritimeVesselCount },
                 ].map((item) => (
                   <div key={item.label} className="border border-[var(--line)] px-3 py-2">
-                    <div className="text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+                    <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
                       {item.label}
                     </div>
-                    <div className="pt-1 text-[18px] font-mono font-bold text-[var(--ink)]">
+                    <div className="pt-1 text-[20px] font-mono font-bold text-[var(--ink)]">
                       {item.value}
                     </div>
                   </div>
@@ -1868,26 +1884,26 @@ export default function BorderMap({
 
               <div className="mt-4 grid gap-2 md:grid-cols-2">
                 <div className="border border-[var(--line)] px-3 py-3">
-                  <div className="text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+                  <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
                     Focus corridor
                   </div>
-                  <div className="pt-1 text-[12px] font-semibold text-[var(--ink)]">
+                  <div className="pt-1 text-[13px] font-semibold text-[var(--ink)]">
                     {activeCorridor?.label ?? "Phuket island"}
                   </div>
-                  <div className="pt-1 text-[10px] leading-4 text-[var(--muted)]">
+                  <div className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
                     {activeCorridor
                       ? `${activeCorridor.focusAreas.join(", ")} remain available through the governor corridor cards.`
                       : "Island chokepoints remain available through the governor corridor cards."}
                   </div>
                 </div>
                 <div className="border border-[var(--line)] px-3 py-3">
-                  <div className="text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+                  <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
                     Operator focus
                   </div>
-                  <div className="pt-1 text-[12px] font-semibold text-[var(--ink)]">
+                  <div className="pt-1 text-[13px] font-semibold text-[var(--ink)]">
                     {BASEMAP_OPTIONS.find((b) => b.id === activeBasemap)?.label ?? "Street"} basemap
                   </div>
-                  <div className="pt-1 text-[10px] leading-4 text-[var(--muted)]">
+                  <div className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
                     The main controls stay limited to corridor focus, basemap choice, and three overlay toggles.
                   </div>
                 </div>
@@ -1913,10 +1929,10 @@ export default function BorderMap({
         >
           {/* Header — always visible. Collapses the whole card to this row. */}
           <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1 truncate text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]">
+            <div className="min-w-0 flex-1 truncate text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Phuket operator map
             </div>
-            <div className="shrink-0 border border-[rgba(15,111,136,0.24)] bg-[rgba(15,111,136,0.08)] px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--cool)]">
+            <div className="shrink-0 border border-[rgba(15,111,136,0.24)] bg-[rgba(15,111,136,0.08)] px-1.5 py-0.5 text-[11px] font-bold first-letter:uppercase text-[var(--cool)]">
               {BASEMAP_OPTIONS.find((b) => b.id === activeBasemap)?.label ?? "Street"}
             </div>
             <button
@@ -1924,7 +1940,7 @@ export default function BorderMap({
               onClick={() => setMapPanelOpen((v) => !v)}
               aria-expanded={mapPanelOpen}
               aria-label={mapPanelOpen ? "Collapse operator panel" : "Expand operator panel"}
-              className="shrink-0 border border-[var(--line)] px-1.5 py-0.5 font-mono text-[9px] font-bold leading-none text-[var(--dim)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--ink)]"
+              className="shrink-0 border border-[var(--line)] px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none text-[var(--dim)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--ink)]"
             >
               {mapPanelOpen ? "–" : "+"}
             </button>
@@ -1933,10 +1949,10 @@ export default function BorderMap({
           {mapPanelOpen && (
           <>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <h3 className="text-[13px] font-bold tracking-normal text-[var(--ink)] sm:text-[14px]">
+            <h3 className="text-[13px] font-bold tracking-normal text-[var(--ink)]">
               {activeCorridor?.label ?? "Airport to pier corridor"}
             </h3>
-            <div className="truncate text-[8px] uppercase tracking-[0.14em] text-[var(--dim)]">
+            <div className="truncate text-[11px] first-letter:uppercase text-[var(--dim)]">
               {activeCorridor?.focusAreas.join(" / ") ?? "Phuket transfer watch"}
             </div>
           </div>
@@ -1962,8 +1978,8 @@ export default function BorderMap({
                 label: "Road events",
                 short: "Roads",
                 value: trafficEvents.length,
-                mode: trafficStatus === "ok" || trafficEvents.length > 0 ? "live" : "unavailable",
-                title: `Traffic feed · ${trafficStatus || "no signal"}`,
+                mode: trafficAnswering ? "live" : "unavailable",
+                title: `Traffic feed: ${trafficStatus || "no signal"}`,
               },
               {
                 label: "Boat contacts",
@@ -1979,7 +1995,7 @@ export default function BorderMap({
                 className="min-w-0 border border-[rgba(15,111,136,0.18)] bg-[rgba(255,255,255,0.62)] px-1.5 py-1"
               >
                 <div className="flex items-center justify-between gap-1">
-                  <div className="truncate text-[6px] uppercase tracking-[0.1em] text-[var(--dim)]">
+                  <div className="truncate text-[11px] first-letter:uppercase text-[var(--dim)]">
                     {item.short}
                   </div>
                   <span
@@ -1988,7 +2004,11 @@ export default function BorderMap({
                   />
                 </div>
                 <div className="font-mono text-[13px] font-bold leading-tight text-[var(--ink)]">
-                  {item.value}
+                  {!isAnswering(item.mode) ? (
+                    <span className="text-[var(--dim)]">n/a</span>
+                  ) : (
+                    item.value
+                  )}
                 </div>
               </div>
             ))}
@@ -2008,7 +2028,7 @@ export default function BorderMap({
                     ...preset.view,
                   }));
                 }}
-                className={`whitespace-nowrap border px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-[0.1em] transition-colors ${
+                className={`whitespace-nowrap border px-1.5 py-0.5 text-[11px] font-bold first-letter:uppercase transition-colors ${
                   selectedCorridorId === preset.id
                     ? "border-[var(--ink)] bg-[rgba(17,17,17,0.08)] text-[var(--ink)]"
                     : "border-[var(--line)] text-[var(--dim)] hover:border-[var(--line-bright)] hover:text-[var(--ink)]"
@@ -2025,7 +2045,7 @@ export default function BorderMap({
             type="button"
             onClick={() => setMapControlsOpen((v) => !v)}
             aria-expanded={mapControlsOpen}
-            className="mt-1.5 flex w-full items-center justify-between border-t border-[rgba(15,111,136,0.18)] pt-1.5 text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)] transition-colors hover:text-[var(--ink)]"
+            className="mt-1.5 flex w-full items-center justify-between border-t border-[rgba(15,111,136,0.18)] pt-1.5 text-[11px] font-bold first-letter:uppercase text-[var(--dim)] transition-colors hover:text-[var(--ink)]"
           >
             <span>Layers &amp; view</span>
             <span className="flex items-center gap-1.5">
@@ -2039,7 +2059,7 @@ export default function BorderMap({
           {mapControlsOpen && (
           <div className="max-h-[42vh] overflow-y-auto">
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="shrink-0 text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <span className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Basemap
             </span>
             {BASEMAP_OPTIONS.map((option) => (
@@ -2049,7 +2069,7 @@ export default function BorderMap({
                 aria-pressed={activeBasemap === option.id}
                 data-control-classification="changes view"
                 onClick={() => setActiveBasemap(option.id)}
-                className={`border px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors ${
+                className={`border px-2 py-0.5 text-[11px] font-bold first-letter:uppercase transition-colors ${
                   activeBasemap === option.id
                     ? "border-[var(--ink)] bg-[var(--ink)] text-white"
                     : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--line-bright)]"
@@ -2061,7 +2081,7 @@ export default function BorderMap({
 
             {/* ── View mode — sits inline with basemap row ── */}
             <div className="ml-auto flex items-center gap-1.5">
-              <span className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">View</span>
+              <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">View</span>
               {([
                 { id: "flat" as const, label: "2D", title: "Flat 2D chart, top-down view — pitch 0°" },
                 { id: "nautical" as const, label: "NM", title: "Nautical view, perspectival — distances in nautical miles" },
@@ -2082,9 +2102,9 @@ export default function BorderMap({
                     }));
                   }}
                   title={m.title}
-                  className={`border px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] transition-all duration-300 ${
+                  className={`border px-2 py-0.5 font-mono text-[11px] font-bold first-letter:uppercase transition-all duration-300 ${
                     viewMode === m.id
-                      ? "border-[var(--cool)] bg-[var(--cool)] text-white shadow-[0_0_8px_rgba(15,111,136,0.5)]"
+                      ? "border-[var(--cool)] bg-[var(--cool)] text-white"
                       : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--cool)] hover:text-[var(--cool)]"
                   }`}
                 >
@@ -2094,7 +2114,7 @@ export default function BorderMap({
               <Link
                 href="/walkthrough"
                 title="Location Scout 3D — Manga & Comic Walkthrough of Phuket Old Town & Patong"
-                className="flex items-center gap-1 border border-[var(--line)] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--cool)] transition-all duration-300 hover:border-[var(--cool)] hover:bg-[rgba(15,111,136,0.1)]"
+                className="flex items-center gap-1 border border-[var(--line)] px-2 py-0.5 font-mono text-[11px] font-bold first-letter:uppercase text-[var(--cool)] transition-all duration-300 hover:border-[var(--cool)] hover:bg-[rgba(15,111,136,0.1)]"
               >
                 <span>探</span>
                 <span>Scout</span>
@@ -2106,7 +2126,7 @@ export default function BorderMap({
           {is3D && (
             <>
               <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[rgba(15,23,42,0.18)] pt-2">
-                <span className="shrink-0 text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+                <span className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                   Fly to
                 </span>
                 {([
@@ -2127,7 +2147,7 @@ export default function BorderMap({
                         essential: true,
                       });
                     }}
-                    className="border border-[var(--cool)] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--cool)] transition-colors hover:bg-[var(--cool)] hover:text-white"
+                    className="border border-[var(--cool)] px-2 py-0.5 text-[11px] font-bold first-letter:uppercase text-[var(--cool)] transition-colors hover:bg-[var(--cool)] hover:text-white"
                   >
                     {tour.label}
                   </button>
@@ -2136,7 +2156,7 @@ export default function BorderMap({
 
               <div className="mt-2 border-t border-[rgba(15,23,42,0.18)] pt-2">
                 <div className="flex items-center gap-2">
-                  <span className="shrink-0 text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+                  <span className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                     Flood
                   </span>
                   <input
@@ -2149,11 +2169,11 @@ export default function BorderMap({
                     className="h-1 w-28 cursor-pointer accent-[#0ea5e9]"
                     title="Flood water level (metres above sea level)"
                   />
-                  <span className="font-mono text-[9px] font-bold tabular-nums text-[var(--ink)]">
+                  <span className="font-mono text-[11px] font-bold tabular-nums text-[var(--ink)]">
                     {floodLevelM === 0 ? "Off" : `${floodLevelM.toFixed(1)}m`}
                   </span>
                   {floodLevelM > 0 && (
-                    <span className="text-[8px] text-[#0ea5e9]">
+                    <span className="text-[11px] text-[var(--cool)]">
                       {floodLevelM <= 1.5 ? "Flash flood" : floodLevelM <= 3.5 ? "Major flood" : "Extreme event"}
                     </span>
                   )}
@@ -2163,7 +2183,7 @@ export default function BorderMap({
           )}
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[rgba(15,111,136,0.18)] pt-2">
-            <span className="shrink-0 text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <span className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Overlays
             </span>
             {[
@@ -2196,7 +2216,7 @@ export default function BorderMap({
                     [toggle.id]: !prev[toggle.id],
                   }))
                 }
-                className={`border px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors ${
+                className={`border px-2 py-0.5 text-[11px] font-bold first-letter:uppercase transition-colors ${
                   enabledOverlays[toggle.id]
                     ? "border-[var(--cool)] bg-[var(--cool)] text-white"
                     : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--line-bright)]"
@@ -2208,7 +2228,7 @@ export default function BorderMap({
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[rgba(15,23,42,0.18)] pt-2">
-            <span className="shrink-0 text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <span className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Grid
             </span>
             {(["off", "1km", "5km", "10km"] as const).map((scale) => (
@@ -2219,7 +2239,7 @@ export default function BorderMap({
                 onClick={() =>
                   setEnabledOverlays((prev) => ({ ...prev, gridScale: scale }))
                 }
-                className={`border px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors ${
+                className={`border px-2 py-0.5 text-[11px] font-bold first-letter:uppercase transition-colors ${
                   enabledOverlays.gridScale === scale
                     ? "border-[var(--ink)] bg-[var(--ink)] text-white"
                     : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--line-bright)]"
@@ -2232,16 +2252,16 @@ export default function BorderMap({
 
           {enabledOverlays.traffic && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[rgba(15,111,136,0.18)] pt-2">
-              <span className="shrink-0 text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">Traffic</span>
+              <span className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">Traffic</span>
               {/* Colour buckets only — the tiles carry no speeds. Never label these km/h. */}
-              <span className="h-1.5 w-1.5 rounded-full bg-[#2ea043]" /><span className="text-[8px] text-[var(--dim)]">flow</span>
-              <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" /><span className="text-[8px] text-[var(--dim)]">slow</span>
-              <span className="h-1.5 w-1.5 rounded-full bg-[#ef4444]" /><span className="text-[8px] text-[var(--dim)]">jam</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#2ea043]" /><span className="text-[11px] text-[var(--dim)]">flow</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" /><span className="text-[11px] text-[var(--dim)]">slow</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#ef4444]" /><span className="text-[11px] text-[var(--dim)]">jam</span>
               <a
                 href="https://traffic.longdo.com/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ml-1 font-mono text-[8px] uppercase tracking-[0.14em] text-[var(--dim)] underline-offset-2 hover:text-[var(--ink)] hover:underline"
+                className="ml-1 font-mono text-[11px] first-letter:uppercase text-[var(--dim)] underline-offset-2 hover:text-[var(--ink)] hover:underline"
               >
                 Longdo Traffic · ~3 min
               </a>
@@ -2258,11 +2278,11 @@ export default function BorderMap({
                       key={s.id}
                       className="flex flex-wrap items-center gap-1.5"
                     >
-                      <span className="shrink-0 text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+                      <span className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                         {s.cadence === "minute" ? "Radar" : "Satellite"}
                       </span>
                       <span
-                        className="shrink-0 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--ink)]"
+                        className="shrink-0 font-mono text-[11px] font-bold first-letter:uppercase text-[var(--ink)]"
                         title={s.attribution}
                       >
                         {s.shortLabel}
@@ -2277,7 +2297,7 @@ export default function BorderMap({
                         }`}
                         aria-label={`${s.shortLabel} freshness: ${tier}`}
                       />
-                      <span className="shrink-0 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+                      <span className="shrink-0 text-[11px] first-letter:uppercase text-[var(--dim)]">
                         {satelliteFreshnessLabel(s.capturedAt)}
                       </span>
                     </div>

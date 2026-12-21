@@ -66,7 +66,7 @@ export default function SatelliteStatusPanel() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <Satellite size={10} className="text-[var(--cool)]" />
-          <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--dim)]">
+          <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
             Satellite feeds
           </span>
         </div>
@@ -81,21 +81,21 @@ export default function SatelliteStatusPanel() {
       </div>
 
       {!payload ? (
-        <div className="text-[9px] text-[var(--muted)]">Loading satellite status...</div>
+        <div className="text-[11px] text-[var(--muted)]">Loading satellite status...</div>
       ) : (
         <>
           <div className="grid grid-cols-3 gap-1">
             <div className="border border-[var(--line)] px-1.5 py-1 text-center">
-              <div className="text-[7px] font-bold uppercase tracking-[0.12em] text-[var(--dim)]">Providers</div>
-              <div className="text-[12px] font-mono font-bold text-[var(--ink)]">{payload.summary.totalProviders}</div>
+              <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">Providers</div>
+              <div className="text-[13px] font-mono font-bold text-[var(--ink)]">{payload.summary.totalProviders}</div>
             </div>
             <div className="border border-[var(--line)] px-1.5 py-1 text-center">
-              <div className="text-[7px] font-bold uppercase tracking-[0.12em] text-[var(--dim)]">Reachable</div>
-              <div className="text-[12px] font-mono font-bold text-[#22c55e]">{payload.summary.liveProviders}</div>
+              <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">Reachable</div>
+              <div className="text-[13px] font-mono font-bold text-[var(--success)]">{payload.summary.liveProviders}</div>
             </div>
             <div className="border border-[var(--line)] px-1.5 py-1 text-center">
-              <div className="text-[7px] font-bold uppercase tracking-[0.12em] text-[var(--dim)]">Catalog</div>
-              <div className="text-[12px] font-mono font-bold text-[var(--ink)]">{payload.summary.totalCapabilities}</div>
+              <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">Catalog</div>
+              <div className="text-[13px] font-mono font-bold text-[var(--ink)]">{payload.summary.totalCapabilities}</div>
             </div>
           </div>
 
@@ -109,16 +109,16 @@ export default function SatelliteStatusPanel() {
                         provider.health === "live" ? "bg-[#22c55e] animate-pulse" : "bg-[var(--dim)]"
                       }`}
                     />
-                    <span className="text-[9px] font-bold text-[var(--ink)]">{provider.name}</span>
-                    <span className="text-[7px] font-mono text-[var(--dim)]">{provider.country}</span>
+                    <span className="text-[11px] font-bold text-[var(--ink)]">{provider.name}</span>
+                    <span className="text-[11px] font-mono text-[var(--dim)]">{provider.country}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <span className={`text-[8px] font-mono font-bold ${provider.health === "live" ? "text-[#22c55e]" : "text-[var(--dim)]"}`}>
+                  <span className={`text-[11px] font-mono font-bold ${provider.health === "live" ? "text-[var(--success)]" : "text-[var(--dim)]"}`}>
                     {provider.health}
                   </span>
-                  <span className="text-[7px] text-[var(--dim)]">/</span>
-                  <span className="text-[8px] font-mono text-[var(--dim)]">{provider.capabilityCount}</span>
+                  <span className="text-[11px] text-[var(--dim)]">/</span>
+                  <span className="text-[11px] font-mono text-[var(--dim)]">{provider.capabilityCount}</span>
                 </div>
               </div>
             ))}

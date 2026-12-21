@@ -127,11 +127,11 @@ export default function CityFacts() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <Landmark size={is4K ? 14 : 11} className="text-[var(--cool)]" />
-          <span className={`${is4K ? "text-[11px]" : "text-[9px]"} font-bold uppercase tracking-[0.16em] text-[var(--dim)]`}>
+          <span className={`${is4K ? "text-[11px]" : "text-[11px]"} font-bold first-letter:uppercase text-[var(--dim)]`}>
             City facts · data.go.th
           </span>
         </div>
-        <span className={`${is4K ? "text-[9px]" : "text-[7px]"} font-mono uppercase tracking-[0.14em] text-[var(--dim)]`}>
+        <span className={`${is4K ? "text-[11px]" : "text-[11px]"} font-mono first-letter:uppercase text-[var(--dim)]`}>
           Annual · official
         </span>
       </div>
@@ -150,7 +150,7 @@ export default function CityFacts() {
         if (!facts.length) return null;
         return (
           <div key={dom.id} className="mt-2.5">
-            <div className={`${is4K ? "text-[9px]" : "text-[7px]"} font-bold uppercase tracking-[0.18em] text-[var(--dim)]`}>
+            <div className={`${is4K ? "text-[11px]" : "text-[11px]"} font-bold first-letter:uppercase text-[var(--dim)]`}>
               {dom.label}
             </div>
             <div className="mt-1 space-y-px">
@@ -163,18 +163,18 @@ export default function CityFacts() {
                   title={`${f.titleTh} — ${f.org}`}
                   className="group flex items-baseline justify-between gap-2 py-0.5 hover:bg-[rgba(15,111,136,0.05)]"
                 >
-                  <span className={`${is4K ? "text-[11px]" : "text-[9px]"} min-w-0 truncate text-[var(--muted)] group-hover:text-[var(--ink)]`}>
+                  <span className={`${is4K ? "text-[11px]" : "text-[11px]"} min-w-0 truncate text-[var(--muted)] group-hover:text-[var(--ink)]`}>
                     {f.label}
                   </span>
                   <span className="flex shrink-0 items-baseline gap-1">
-                    <span className={`${is4K ? "text-[12px]" : "text-[10px]"} font-mono font-bold text-[var(--ink)]`}>
+                    <span className={`${is4K ? "text-[13px]" : "text-[11px]"} font-mono font-bold text-[var(--ink)]`}>
                       {f.value}
                     </span>
-                    <span className={`${is4K ? "text-[9px]" : "text-[7px]"} text-[var(--dim)]`}>
+                    <span className={`${is4K ? "text-[11px]" : "text-[11px]"} text-[var(--dim)]`}>
                       {f.unit}
                     </span>
                     {f.yearBE && (
-                      <span className={`${is4K ? "text-[9px]" : "text-[7px]"} font-mono text-[var(--dim)]`}>
+                      <span className={`${is4K ? "text-[11px]" : "text-[11px]"} font-mono text-[var(--dim)]`}>
                         พ.ศ.{f.yearBE}
                       </span>
                     )}
@@ -187,7 +187,7 @@ export default function CityFacts() {
       })}
 
       {/* What this panel cannot say — stated, not implied. */}
-      <p className={`mt-2 ${is4K ? "text-[9px] leading-4" : "text-[7px] leading-[11px]"} text-[var(--dim)]`}>
+      <p className={`mt-2 ${is4K ? "text-[11px] leading-4" : "text-[11px] leading-[15px]"} text-[var(--dim)]`}>
         Annual administrative statistics, latest published year per series. Not
         live telemetry — says nothing about today.
       </p>

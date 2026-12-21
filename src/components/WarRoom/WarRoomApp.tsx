@@ -257,13 +257,7 @@ function WarRoomShell({
   };
 
   const onOperatorGlance = useCallback(
-    (glance: {
-      corridor: string;
-      arrivals: number;
-      buses: number;
-      roads: number;
-      boats: number;
-    }) => {
+    (glance: OperatorGlance) => {
       setOperatorGlance((current) => {
         if (
           current &&
@@ -432,7 +426,7 @@ function WarRoomShell({
               aria-expanded={mobileSheet === "brief"}
               aria-controls="phone-intel-sheet"
               onClick={() => toggleMobileSheet("brief")}
-              className={`flex h-full w-[4.5rem] items-center justify-center border-r border-[var(--line)] px-2 text-[10px] font-bold uppercase tracking-[0.14em] ${
+              className={`flex h-full w-[4.5rem] items-center justify-center border-r border-[var(--line)] px-2 text-[11px] font-bold first-letter:uppercase ${
                 mobileSheet === "brief"
                   ? "bg-[var(--ink)] text-[var(--bg)]"
                   : "text-[var(--ink)]"
@@ -445,7 +439,7 @@ function WarRoomShell({
               aria-expanded={mobileSheet === "news"}
               aria-controls="phone-intel-sheet"
               onClick={() => toggleMobileSheet("news")}
-              className={`flex h-full w-[4.5rem] items-center justify-center px-2 text-[10px] font-bold uppercase tracking-[0.14em] ${
+              className={`flex h-full w-[4.5rem] items-center justify-center px-2 text-[11px] font-bold first-letter:uppercase ${
                 mobileSheet === "news"
                   ? "bg-[var(--ink)] text-[var(--bg)]"
                   : "text-[var(--ink)]"

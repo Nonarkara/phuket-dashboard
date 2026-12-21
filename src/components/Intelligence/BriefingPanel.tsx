@@ -14,11 +14,11 @@ interface BriefingPanelProps {
 
 function statusClasses(status: ExecutiveStatus) {
   if (status === "intervene") {
-    return "border-[#ef4444] bg-[rgba(239,68,68,0.08)] text-[#ef4444]";
+    return "border-[#ef4444] bg-[rgba(239,68,68,0.08)] text-[var(--danger)]";
   }
 
   if (status === "watch") {
-    return "border-[#f59e0b] bg-[rgba(245,158,11,0.08)] text-[#f59e0b]";
+    return "border-[#f59e0b] bg-[rgba(245,158,11,0.08)] text-[var(--warn)]";
   }
 
   return "border-[var(--line)] bg-[rgba(15,111,136,0.05)] text-[var(--cool)]";
@@ -45,15 +45,15 @@ function CorridorCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-[12px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
+          <div className="text-[13px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
             {corridor.label}
           </div>
-          <p className="pt-1 text-[10px] leading-4 text-[var(--muted)]">
+          <p className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
             {corridor.summary}
           </p>
         </div>
         <span
-          className={`border px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.16em] ${statusClasses(
+          className={`border px-2 py-0.5 text-[11px] font-bold first-letter:uppercase ${statusClasses(
             corridor.status,
           )}`}
         >
@@ -61,13 +61,13 @@ function CorridorCard({
         </span>
       </div>
 
-      <p className="pt-2 text-[10px] leading-4 text-[var(--ink)]">{corridor.whyNow}</p>
+      <p className="pt-2 text-[11px] leading-4 text-[var(--ink)]">{corridor.whyNow}</p>
 
       <div className="pt-2 flex flex-wrap gap-1">
         {corridor.reasonTags.map((tag) => (
           <span
             key={tag}
-            className="border border-[var(--line)] px-1.5 py-0.5 text-[8px] uppercase tracking-[0.14em] text-[var(--dim)]"
+            className="border border-[var(--line)] px-1.5 py-0.5 text-[11px] first-letter:uppercase text-[var(--dim)]"
           >
             {tag}
           </span>
@@ -94,10 +94,10 @@ export default function BriefingPanel({
     <section className="flex h-full flex-col bg-[var(--bg-surface)] p-3 overflow-y-auto">
       <div className="border-b border-[var(--line)] pb-3">
         <div className="eyebrow">2-minute view</div>
-        <h2 className="pt-1 text-[18px] font-bold tracking-[-0.03em] text-[var(--ink)]">
+        <h2 className="pt-1 text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
           Corridor cards
         </h2>
-        <p className="pt-1 text-[10px] leading-4 text-[var(--muted)]">
+        <p className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
           Click a corridor to drive the bottom dossier and map focus.
         </p>
       </div>

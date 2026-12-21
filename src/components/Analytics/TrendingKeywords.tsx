@@ -14,8 +14,8 @@ interface TrendingKeywordsProps {
 }
 
 function statusTone(status: ExecutiveStatus) {
-  if (status === "intervene") return "text-[#ef4444]";
-  if (status === "watch") return "text-[#f59e0b]";
+  if (status === "intervene") return "text-[var(--danger)]";
+  if (status === "watch") return "text-[var(--warn)]";
   return "text-[var(--cool)]";
 }
 
@@ -67,29 +67,29 @@ export default function TrendingKeywords({
           {featuredVibes.map((zone) => (
             <article key={zone.id} className="border border-[var(--line)] px-3 py-2">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ink)]">
+                <div className="text-[11px] font-semibold first-letter:uppercase text-[var(--ink)]">
                   {zone.label}
                 </div>
-                <span className={`text-[9px] font-mono font-bold ${statusTone(zone.status)}`}>
+                <span className={`text-[11px] font-mono font-bold ${statusTone(zone.status)}`}>
                   {zone.pulseIndex ?? "n/a"}
                 </span>
               </div>
-              <p className="pt-1 text-[10px] leading-4 text-[var(--muted)]">
+              <p className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
                 {zone.summary}
               </p>
-              <div className="pt-2 grid grid-cols-2 gap-1 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+              <div className="pt-2 grid grid-cols-2 gap-1 text-[11px] first-letter:uppercase text-[var(--dim)]">
                 <span>Camera {zone.cameraCoveragePct ?? "--"}%</span>
                 <span>{zone.narrativeSignals24h} narrative / 24h</span>
                 <span>{zone.weatherExposure}</span>
                 <span>{zone.mobilityLoad}</span>
               </div>
-              <div className="pt-1 text-[8px] leading-4 text-[var(--dim)]">
+              <div className="pt-1 text-[11px] leading-4 text-[var(--dim)]">
                 {zone.pulseIndex !== null && zone.pulseIndex !== undefined
                   ? zone.pulseFormula ??
                     "Pulse index = weighted mean of fresh camera, narrative, mobility, weather, and incident inputs."
                   : "Data unavailable. Index withheld until fresh source-backed inputs are available."}
               </div>
-              <div className="pt-1 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+              <div className="pt-1 text-[11px] first-letter:uppercase text-[var(--dim)]">
                 {zone.freshness.isFresh
                   ? `Observed ${zone.freshness.observedAt?.slice(11, 16) ?? "recently"}`
                   : "Freshness over 24h or source unavailable"}
@@ -100,7 +100,7 @@ export default function TrendingKeywords({
 
         <div className="overflow-y-auto border border-[var(--line)] bg-[var(--bg)]">
           <div className="border-b border-[var(--line)] px-3 py-2">
-            <div className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               What people talk about
             </div>
           </div>
@@ -109,15 +109,15 @@ export default function TrendingKeywords({
             {narrativeItems.map((item) => (
               <div key={item.id} className="px-3 py-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-[10px] font-semibold text-[var(--ink)]">{item.title}</div>
-                  <span className={`text-[8px] uppercase tracking-[0.16em] ${statusTone(item.status)}`}>
+                  <div className="text-[11px] font-semibold text-[var(--ink)]">{item.title}</div>
+                  <span className={`text-[11px] first-letter:uppercase ${statusTone(item.status)}`}>
                     {item.kind}
                   </span>
                 </div>
-                <div className="pt-1 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+                <div className="pt-1 text-[11px] first-letter:uppercase text-[var(--dim)]">
                   {item.zone} / {item.volumeLabel}
                 </div>
-                <p className="pt-1 text-[9px] leading-4 text-[var(--muted)]">
+                <p className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
                   {item.summary}
                 </p>
               </div>

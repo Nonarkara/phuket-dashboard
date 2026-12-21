@@ -51,7 +51,7 @@ export default function SignalTicker({
     {
       id: "posture",
       label: "Posture",
-      value: brief?.posture.label ?? "Loading",
+      value: brief?.posture.label ?? "Waiting",
       delta: brief?.posture.level ?? "watch",
       tone: toneFromStatus(brief?.posture.level ?? "watch"),
     },
@@ -138,7 +138,7 @@ export default function SignalTicker({
       {items.map((item) => {
         const toneClass =
           item.tone === "up"
-            ? "text-[#f59e0b]"
+            ? "text-[var(--warn)]"
             : item.tone === "down"
               ? "text-[var(--cool)]"
               : "text-[var(--dim)]";
@@ -155,15 +155,15 @@ export default function SignalTicker({
             className="flex w-[190px] shrink-0 items-center justify-between gap-2 border-r border-[var(--line)] px-3 last:border-r-0 sm:w-auto sm:min-w-0 sm:px-4"
           >
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              <span className="text-[7px] font-bold uppercase tracking-[0.14em] text-[var(--dim)] min-[3000px]:text-[11px] sm:text-[8px] sm:tracking-[0.18em]">
+              <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)] min-[3000px]:text-[11px]">
                 {item.label}
               </span>
-              <span className="truncate font-mono text-[11px] font-bold tabular-nums text-[var(--ink)] min-[3000px]:text-[16px] sm:text-[12px]">
+              <span className="truncate font-mono text-[11px] font-bold tabular-nums text-[var(--ink)] min-[3000px]:text-[16px] sm:text-[13px]">
                 {item.value}
               </span>
             </div>
             <div
-              className={`flex shrink-0 items-center gap-1 font-mono text-[8px] tabular-nums min-[3000px]:text-[12px] sm:text-[9px] ${toneClass}`}
+              className={`flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums min-[3000px]:text-[13px] ${toneClass}`}
             >
               <Icon size={is4K ? 14 : 10} />
               <span className="truncate">{item.delta}</span>

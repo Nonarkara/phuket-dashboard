@@ -140,10 +140,10 @@ export default function SourceStack({
     <section className="flex h-full flex-col bg-[var(--bg-surface)] overflow-y-auto">
       <div className="p-4 border-b border-[var(--line)]">
         <div className="eyebrow">Selected corridor</div>
-        <div className="pt-1 text-[16px] font-bold tracking-[-0.03em] text-[var(--ink)]">
+        <div className="pt-1 text-[16px] font-bold tracking-[-0.02em] text-[var(--ink)]">
           {corridorBrief.label}
         </div>
-        <p className="pt-1 text-[10px] leading-4 text-[var(--muted)]">
+        <p className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
           {corridorBrief.whyNow}
         </p>
       </div>
@@ -151,7 +151,7 @@ export default function SourceStack({
       <div className="grid gap-3 p-4">
         <div className="grid gap-2 md:grid-cols-2">
           <div className="border border-[var(--line)] px-3 py-3">
-            <div className="flex items-center gap-2 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="flex items-center gap-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
               <Radar size={11} />
               Recommended action
             </div>
@@ -161,7 +161,7 @@ export default function SourceStack({
           </div>
 
           <div className="border border-[var(--line)] px-3 py-3">
-            <div className="flex items-center gap-2 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="flex items-center gap-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
               <Anchor size={11} />
               Visual coverage
             </div>
@@ -173,12 +173,12 @@ export default function SourceStack({
 
         <div className="grid gap-2 md:grid-cols-2">
           <div className="border border-[var(--line)] px-3 py-3">
-            <div className="flex items-center gap-2 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="flex items-center gap-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
               <Waves size={11} />
               Marine / weather
             </div>
             {leadMarine ? (
-              <div className="pt-2 space-y-1 text-[10px] leading-4 text-[var(--muted)]">
+              <div className="pt-2 space-y-1 text-[11px] leading-4 text-[var(--muted)]">
                 <div>
                   {leadMarine.label}: {leadMarine.alertPosture}
                 </div>
@@ -189,28 +189,28 @@ export default function SourceStack({
                 </div>
               </div>
             ) : (
-              <p className="pt-2 text-[10px] leading-4 text-[var(--muted)]">
+              <p className="pt-2 text-[11px] leading-4 text-[var(--muted)]">
                 No corridor-specific marine metric available yet.
               </p>
             )}
           </div>
 
           <div className="border border-[var(--line)] px-3 py-3">
-            <div className="flex items-center gap-2 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="flex items-center gap-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
               <CloudRain size={11} />
               Disaster / alerts
             </div>
             {leadDisaster ? (
               <div className="pt-2">
-                <div className="text-[10px] font-semibold text-[var(--ink)]">
+                <div className="text-[11px] font-semibold text-[var(--ink)]">
                   {leadDisaster.title}
                 </div>
-                <p className="pt-1 text-[10px] leading-4 text-[var(--muted)]">
+                <p className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
                   {leadDisaster.summary}
                 </p>
               </div>
             ) : (
-              <p className="pt-2 text-[10px] leading-4 text-[var(--muted)]">
+              <p className="pt-2 text-[11px] leading-4 text-[var(--muted)]">
                 No corridor-specific disaster warning is active right now.
               </p>
             )}
@@ -219,13 +219,13 @@ export default function SourceStack({
 
         <div className="grid gap-2 md:grid-cols-2">
           <div className="border border-[var(--line)] px-3 py-3">
-            <div className="flex items-center gap-2 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="flex items-center gap-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
               <Anchor size={11} />
               Maritime security
             </div>
             {leadVessel ? (
-              <div className="pt-2 space-y-1 text-[10px] leading-4 text-[var(--muted)]">
-                <div className="text-[10px] font-semibold text-[var(--ink)]">
+              <div className="pt-2 space-y-1 text-[11px] leading-4 text-[var(--muted)]">
+                <div className="text-[11px] font-semibold text-[var(--ink)]">
                   {leadVessel.name}
                 </div>
                 <div>
@@ -235,28 +235,28 @@ export default function SourceStack({
                 <div>{leadVessel.strategicNote}</div>
               </div>
             ) : (
-              <p className="pt-2 text-[10px] leading-4 text-[var(--muted)]">
+              <p className="pt-2 text-[11px] leading-4 text-[var(--muted)]">
                 No corridor-specific AIS pattern is active beyond baseline watch.
               </p>
             )}
           </div>
 
           <div className="border border-[var(--line)] px-3 py-3">
-            <div className="flex items-center gap-2 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="flex items-center gap-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
               <MapPinned size={11} />
               Tourism hotspot
             </div>
             {leadTourism ? (
               <div className="pt-2">
-                <div className="text-[10px] font-semibold text-[var(--ink)]">
+                <div className="text-[11px] font-semibold text-[var(--ink)]">
                   {leadTourism.label}
                 </div>
-                <p className="pt-1 text-[10px] leading-4 text-[var(--muted)]">
+                <p className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
                   {leadTourism.summary}
                 </p>
               </div>
             ) : (
-              <p className="pt-2 text-[10px] leading-4 text-[var(--muted)]">
+              <p className="pt-2 text-[11px] leading-4 text-[var(--muted)]">
                 No corridor-specific tourism hotspot is outrunning the baseline.
               </p>
             )}
@@ -265,21 +265,21 @@ export default function SourceStack({
 
         <div className="grid gap-2 md:grid-cols-2">
           <div className="border border-[var(--line)] px-3 py-3">
-            <div className="flex items-center gap-2 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="flex items-center gap-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
               <MessageSquare size={11} />
               Key headline
             </div>
             {leadSignal ? (
               <div className="pt-2">
-                <div className="text-[10px] font-semibold text-[var(--ink)]">
+                <div className="text-[11px] font-semibold text-[var(--ink)]">
                   {leadSignal.title}
                 </div>
-                <p className="pt-1 text-[10px] leading-4 text-[var(--muted)]">
+                <p className="pt-1 text-[11px] leading-4 text-[var(--muted)]">
                   {leadSignal.summary}
                 </p>
               </div>
             ) : (
-              <p className="pt-2 text-[10px] leading-4 text-[var(--muted)]">
+              <p className="pt-2 text-[11px] leading-4 text-[var(--muted)]">
                 Narrative watch is quiet for this corridor.
               </p>
             )}
@@ -287,7 +287,7 @@ export default function SourceStack({
         </div>
 
         <div className="border border-[var(--line)] px-3 py-3">
-          <div className="text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
             Why this corridor matters now
           </div>
           <p className="pt-2 text-[11px] leading-5 text-[var(--ink)]">

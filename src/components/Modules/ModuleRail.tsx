@@ -65,7 +65,7 @@ export default function ModuleRail() {
             <button
               key={id}
               onClick={() => setActiveTab(id)}
-              className="px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider whitespace-nowrap transition-colors shrink-0"
+              className="px-3 py-1.5 text-[11px] font-medium first-letter:uppercase whitespace-nowrap transition-colors shrink-0"
               style={{
                 color: isActive ? "var(--cool)" : "var(--dim)",
                 borderBottom: isActive ? "2px solid var(--cool)" : "2px solid transparent",

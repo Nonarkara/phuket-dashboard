@@ -51,7 +51,7 @@ export default function ReachabilityClient() {
   const originMarker = useRef<Marker | null>(null);
   const destMarker   = useRef<Marker | null>(null);
   const [origin, setOrigin]   = useState<{ lat: number; lng: number } | null>(null);
-  const [_dest, setDest]      = useState<{ lat: number; lng: number } | null>(null);
+  const [, setDest]           = useState<{ lat: number; lng: number } | null>(null);
   const [bands, setBands]     = useState<IsoBand[]>([]);
   const [route, setRoute]     = useState<RouteResponse | null>(null);
   const [mode, setMode]       = useState<"car" | "pedestrian">("car");
@@ -271,21 +271,20 @@ export default function ReachabilityClient() {
           position: "absolute",
           top: 16,
           left: 16,
-          width: 300,
+          width: "min(300px, calc(100vw - 32px))",
           background: "rgba(13,17,23,0.86)",
           backdropFilter: "blur(8px)",
           border: "1px solid rgba(230,237,243,0.18)",
           padding: 14,
-          fontSize: 12,
-          letterSpacing: "0.04em",
+          fontSize: 13,
           zIndex: 10,
         }}
       >
-        <div style={{ fontSize: 11, letterSpacing: "0.28em", textTransform: "uppercase", color: "rgba(230,237,243,0.55)", marginBottom: 10 }}>
-          REACHABILITY · PHUKET
+        <div style={{ fontSize: 11, color: "#a5aeb8", marginBottom: 10 }}>
+          Reachability, Phuket
         </div>
         <div style={{ fontSize: 13, marginBottom: 10, lineHeight: 1.4 }}>
-          Click anywhere on Phuket to see what&apos;s reachable in <span style={{ color: "#f59e0b" }}>15 / 30 / 60 min</span> by real road network.
+          See how far you can get in <span style={{ color: "#f59e0b" }}>15 / 30 / 60 min</span> by road.
         </div>
         <div style={{ display: "flex", gap: 1, background: "rgba(230,237,243,0.18)", marginBottom: 10 }}>
           {(["iso", "route"] as const).map((t) => (
@@ -297,12 +296,11 @@ export default function ReachabilityClient() {
                 background: tool === t ? "#f59e0b" : "#0d1117",
                 color: tool === t ? "#0d1117" : "#e6edf3",
                 border: 0, padding: "8px 10px",
-                fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase",
-                cursor: "pointer", fontFamily: "inherit",
-                minHeight: 44,
+                fontSize: 11, cursor: "pointer", fontFamily: "inherit",
+                minHeight: 36,
               }}
             >
-              {t === "iso" ? "Isochrone" : "Route"}
+              {t === "iso" ? "Area" : "Route"}
             </button>
           ))}
         </div>
@@ -314,12 +312,11 @@ export default function ReachabilityClient() {
               style={{
                 flex: 1,
                 background: mode === m ? "rgba(245,158,11,0.15)" : "#0d1117",
-                color: mode === m ? "#f59e0b" : "rgba(230,237,243,0.55)",
+                color: mode === m ? "#f59e0b" : "#a5aeb8",
                 border: mode === m ? "1px solid #f59e0b" : "1px solid transparent",
                 padding: "6px 10px",
-                fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase",
-                cursor: "pointer", fontFamily: "inherit",
-                minHeight: 44,
+                fontSize: 11, cursor: "pointer", fontFamily: "inherit",
+                minHeight: 36,
               }}
             >
               {m === "car" ? "Drive" : "Walk"}
@@ -334,48 +331,48 @@ export default function ReachabilityClient() {
           position: "absolute",
           bottom: 16,
           left: 16,
-          width: 300,
+          width: "min(300px, calc(100vw - 32px))",
           background: "rgba(13,17,23,0.86)",
           backdropFilter: "blur(8px)",
           border: "1px solid rgba(230,237,243,0.18)",
           padding: 14,
           fontSize: 11,
-          fontFamily: "ui-monospace, 'JetBrains Mono', monospace",
+          fontFamily: "var(--font-mono)",
           zIndex: 10,
         }}
       >
-        <div style={{ fontSize: 10, letterSpacing: "0.28em", textTransform: "uppercase", color: "rgba(230,237,243,0.55)", marginBottom: 8 }}>
-          {loading === "iso"   ? "COMPUTING ISOCHRONE…" :
-           loading === "route" ? "COMPUTING ROUTE…" :
-           route               ? "ROUTE READY" :
-           bands.length        ? "REACHABILITY" :
-           "WAITING FOR CLICK"}
+        <div style={{ fontSize: 11, color: "#a5aeb8", marginBottom: 8 }}>
+          {loading === "iso"   ? "Working out the area" :
+           loading === "route" ? "Working out the route" :
+           route               ? "Route" :
+           bands.length        ? "Reachable area" :
+           "Click the map to start"}
         </div>
         {bands.length > 0 && !route && (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {bands.map((b, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div key={b.minutes} style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ width: 16, height: 8, background: BAND_COLORS[i], opacity: 0.8 }} />
                 <span>{b.minutes} min {mode === "car" ? "drive" : "walk"}</span>
-                {b.error && <span style={{ color: "#c44", marginLeft: "auto", fontSize: 9 }}>fail</span>}
+                {b.error && <span style={{ color: "#ff7b72", marginLeft: "auto", fontSize: 11 }}>no answer</span>}
               </div>
             ))}
           </div>
         )}
         {route && (
           <div style={{ lineHeight: 1.6 }}>
-            <div style={{ fontSize: 22, color: "#f59e0b" }}>
-              {route.totals.distanceKm} <span style={{ fontSize: 11, color: "rgba(230,237,243,0.55)" }}>km</span>
-              {" · "}
-              {route.totals.durationMin} <span style={{ fontSize: 11, color: "rgba(230,237,243,0.55)" }}>min</span>
+            <div style={{ fontSize: 20, color: "#f59e0b" }}>
+              {route.totals.distanceKm} <span style={{ fontSize: 11, color: "#a5aeb8" }}>km</span>
+              {", "}
+              {route.totals.durationMin} <span style={{ fontSize: 11, color: "#a5aeb8" }}>min</span>
             </div>
-            <div style={{ fontSize: 9, letterSpacing: "0.2em", textTransform: "uppercase", color: "rgba(230,237,243,0.45)", marginTop: 6 }}>
-              {route.segments.length} segments · GrabMaps
+            <div style={{ fontSize: 11, color: "#a5aeb8", marginTop: 6 }}>
+              {route.segments.length} segments, GrabMaps
             </div>
           </div>
         )}
-        <div style={{ marginTop: 10, fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase", color: "rgba(230,237,243,0.35)" }}>
-          UNL Global · GrabMaps SE Asia
+        <div style={{ marginTop: 10, fontSize: 11, color: "#a5aeb8" }}>
+          UNL Global, GrabMaps
         </div>
       </div>
     </>

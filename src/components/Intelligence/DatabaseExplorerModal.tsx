@@ -128,14 +128,14 @@ function StatCard({
   helper: string;
 }) {
   return (
-    <article className="rounded-2xl border border-[var(--line)] bg-[rgba(10,15,26,0.72)] p-4">
-      <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--muted)]">
+    <article className=" border border-[var(--line)] bg-[rgba(10,15,26,0.72)] p-4">
+      <div className="text-[11px] font-bold first-letter:uppercase text-[var(--muted)]">
         {label}
       </div>
-      <div className="mt-2 text-[24px] font-bold tracking-[-0.03em] text-[var(--ink)]">
+      <div className="mt-2 text-[28px] font-bold tracking-[-0.02em] text-[var(--ink)]">
         {value}
       </div>
-      <p className="mt-2 text-[12px] leading-5 text-[var(--muted)]">{helper}</p>
+      <p className="mt-2 text-[13px] leading-5 text-[var(--muted)]">{helper}</p>
     </article>
   );
 }
@@ -345,23 +345,23 @@ export default function DatabaseExplorerModal({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className="dashboard-panel-strong flex h-[100dvh] w-full flex-col rounded-none border-[var(--line-bright)] sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[min(1380px,100%)] sm:rounded-[28px]"
+        className="dashboard-panel-strong flex h-[100dvh] w-full flex-col border-[var(--line-bright)] sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[min(1380px,100%)] sm:"
       >
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--line)] px-4 py-4 sm:px-6">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--cool)]">
+            <div className="flex items-center gap-2 text-[11px] font-bold first-letter:uppercase text-[var(--cool)]">
               <Database size={14} />
               Data Explorer
             </div>
             <h2
               id={titleId}
-              className="mt-2 text-[22px] font-bold tracking-[-0.03em] text-[var(--ink)] sm:text-[28px]"
+              className="mt-2 text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)] sm:text-[28px]"
             >
               Visualize and export the database
             </h2>
             <p
               id={descriptionId}
-              className="mt-1 max-w-3xl text-[12px] leading-5 text-[var(--muted)] sm:text-[13px]"
+              className="mt-1 max-w-3xl text-[13px] leading-5 text-[var(--muted)]"
             >
               Preview stored tables, inspect freshness and row volume, and export
               any surfaced table as CSV or JSON without writing SQL.
@@ -369,7 +369,7 @@ export default function DatabaseExplorerModal({
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="rounded-full border border-[var(--line-bright)] bg-[var(--bg-surface)] px-3 py-1.5 text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--muted)]">
+            <div className="rounded-full border border-[var(--line-bright)] bg-[var(--bg-surface)] px-3 py-1.5 text-[11px] font-mono first-letter:uppercase text-[var(--muted)]">
               {databaseConfigured === null
                 ? "Checking database"
                 : databaseConfigured
@@ -384,7 +384,7 @@ export default function DatabaseExplorerModal({
                   void loadPreview(selectedTableId, previewLimit);
                 }
               }}
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--line-bright)] bg-[var(--bg-surface)] px-4 py-2 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--cool)]"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--line-bright)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--cool)]"
             >
               <RefreshCw
                 size={14}
@@ -436,16 +436,16 @@ export default function DatabaseExplorerModal({
               />
             </div>
 
-            <div className="mt-4 rounded-2xl border border-[var(--line)] bg-[rgba(10,15,26,0.72)] p-4">
+            <div className="mt-4 border border-[var(--line)] bg-[rgba(10,15,26,0.72)] p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <div className="eyebrow">Tables</div>
-                  <div className="mt-1 text-[14px] font-semibold text-[var(--ink)]">
+                  <div className="mt-1 text-[13px] font-semibold text-[var(--ink)]">
                     Choose a dataset
                   </div>
                 </div>
                 {loadingCatalog && (
-                  <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--dim)]">
+                  <span className="text-[11px] font-mono first-letter:uppercase text-[var(--dim)]">
                     Loading
                   </span>
                 )}
@@ -459,7 +459,7 @@ export default function DatabaseExplorerModal({
                       key={table.id}
                       type="button"
                       onClick={() => setSelectedTableId(table.id)}
-                      className={`w-full rounded-2xl border px-4 py-3 text-left transition-colors ${
+                      className={`w-full border px-4 py-3 text-left transition-colors ${
                         isActive
                           ? "border-[var(--cool)] bg-[var(--line-bright)]"
                           : "border-[var(--line)] bg-[var(--bg-surface)] hover:border-[var(--line-bright)]"
@@ -469,17 +469,17 @@ export default function DatabaseExplorerModal({
                         <span className="text-[13px] font-semibold text-[var(--ink)]">
                           {table.label}
                         </span>
-                        <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--muted)]">
+                        <span className="text-[11px] font-mono first-letter:uppercase text-[var(--muted)]">
                           {formatCount(table.rowCount)}
                         </span>
                       </div>
-                      <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--cool)]">
+                      <div className="mt-1 text-[11px] font-bold first-letter:uppercase text-[var(--cool)]">
                         {table.category}
                       </div>
                       <div className="mt-2 line-clamp-2 text-[11px] leading-4 text-[var(--muted)]">
                         {table.description}
                       </div>
-                      <div className="mt-2 text-[10px] text-[var(--dim)]">
+                      <div className="mt-2 text-[11px] text-[var(--dim)]">
                         Latest: {formatLatest(table.latestValue)}
                       </div>
                     </button>
@@ -491,15 +491,15 @@ export default function DatabaseExplorerModal({
 
           <main className="min-h-0 overflow-y-auto">
             {error && (
-              <div className="mb-4 rounded-2xl border border-[#ef4444] bg-[rgba(127,29,29,0.22)] px-4 py-3 text-[12px] text-[#fecaca]">
+              <div className="mb-4 border border-[#ef4444] bg-[rgba(127,29,29,0.22)] px-4 py-3 text-[13px] text-[#fecaca]">
                 {error}
               </div>
             )}
 
             {databaseConfigured === false && (
-              <section className="dashboard-panel rounded-2xl p-5">
+              <section className="dashboard-panel p-5">
                 <div className="eyebrow">Database Required</div>
-                <h3 className="mt-2 text-[20px] font-bold tracking-[-0.03em] text-[var(--ink)]">
+                <h3 className="mt-2 text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
                   Connect Postgres to unlock previews and exports
                 </h3>
                 <p className="mt-3 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
@@ -512,16 +512,16 @@ export default function DatabaseExplorerModal({
             )}
 
             {selectedTable && (
-              <section className="dashboard-panel rounded-2xl p-4 sm:p-5">
+              <section className="dashboard-panel p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <Table2 size={16} className="text-[var(--cool)]" />
-                      <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--cool)]">
+                      <span className="text-[11px] font-bold first-letter:uppercase text-[var(--cool)]">
                         {selectedTable.category}
                       </span>
                     </div>
-                    <h3 className="mt-2 text-[22px] font-bold tracking-[-0.03em] text-[var(--ink)]">
+                    <h3 className="mt-2 text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
                       {selectedTable.label}
                     </h3>
                     <p className="mt-2 max-w-3xl text-[13px] leading-6 text-[var(--muted)]">
@@ -535,7 +535,7 @@ export default function DatabaseExplorerModal({
                         key={option}
                         type="button"
                         onClick={() => setPreviewLimit(option)}
-                        className={`rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] transition-colors ${
+                        className={`rounded-full border px-3 py-1.5 text-[11px] font-bold first-letter:uppercase transition-colors ${
                           previewLimit === option
                             ? "border-[var(--cool)] bg-[var(--line-bright)] text-[var(--ink)]"
                             : "border-[var(--line-bright)] bg-[var(--bg-surface)] text-[var(--muted)] hover:text-[var(--ink)]"
@@ -546,7 +546,7 @@ export default function DatabaseExplorerModal({
                     ))}
                     <a
                       href={exportBase ? `${exportBase}&format=csv` : "#"}
-                      className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[12px] font-semibold transition-colors ${
+                      className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-semibold transition-colors ${
                         exportBase && databaseConfigured === true
                           ? "border-[var(--line-bright)] bg-[var(--bg-surface)] text-[var(--ink)] hover:text-[var(--cool)]"
                           : "pointer-events-none border-[var(--line)] bg-[var(--bg-surface)] text-[var(--dim)] opacity-50"
@@ -557,7 +557,7 @@ export default function DatabaseExplorerModal({
                     </a>
                     <a
                       href={exportBase ? `${exportBase}&format=json` : "#"}
-                      className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[12px] font-semibold transition-colors ${
+                      className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-semibold transition-colors ${
                         exportBase && databaseConfigured === true
                           ? "border-[var(--line-bright)] bg-[var(--bg-surface)] text-[var(--ink)] hover:text-[var(--cool)]"
                           : "pointer-events-none border-[var(--line)] bg-[var(--bg-surface)] text-[var(--dim)] opacity-50"
@@ -587,15 +587,15 @@ export default function DatabaseExplorerModal({
                   />
                 </div>
 
-                <div className="mt-4 rounded-2xl border border-[var(--line)] bg-[rgba(10,15,26,0.72)] p-4">
+                <div className="mt-4 border border-[var(--line)] bg-[rgba(10,15,26,0.72)] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="eyebrow">Preview</div>
-                      <div className="mt-1 text-[14px] font-semibold text-[var(--ink)]">
+                      <div className="mt-1 text-[13px] font-semibold text-[var(--ink)]">
                         Latest {previewLimit} rows
                       </div>
                     </div>
-                    <div className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--dim)]">
+                    <div className="inline-flex items-center gap-2 text-[11px] font-mono first-letter:uppercase text-[var(--dim)]">
                       <Download size={12} />
                       Export uses the same curated columns
                     </div>
@@ -605,22 +605,22 @@ export default function DatabaseExplorerModal({
                     {selectedTable.columns.map((column) => (
                       <span
                         key={`${selectedTable.id}-${column}`}
-                        className="rounded-full border border-[var(--line-bright)] bg-[var(--bg-surface)] px-2.5 py-1 text-[10px] font-medium text-[var(--ink)]"
+                        className="rounded-full border border-[var(--line-bright)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)]"
                       >
                         {column}
                       </span>
                     ))}
                   </div>
 
-                  <div className="mt-4 overflow-hidden rounded-2xl border border-[var(--line)]">
+                  <div className="mt-4 overflow-hidden border border-[var(--line)]">
                     <div className="max-h-[520px] overflow-auto">
-                      <table className="min-w-full border-collapse text-left text-[12px]">
+                      <table className="min-w-full border-collapse text-left text-[13px]">
                         <thead className="sticky top-0 bg-[rgba(10,15,26,0.94)]">
                           <tr>
                             {selectedTable.columns.map((column) => (
                               <th
                                 key={`${selectedTable.id}-head-${column}`}
-                                className="border-b border-[var(--line)] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]"
+                                className="border-b border-[var(--line)] px-3 py-2 text-[11px] font-bold first-letter:uppercase text-[var(--muted)]"
                               >
                                 {column}
                               </th>
@@ -632,7 +632,7 @@ export default function DatabaseExplorerModal({
                             <tr>
                               <td
                                 colSpan={selectedTable.columns.length}
-                                className="px-3 py-10 text-center text-[12px] text-[var(--muted)]"
+                                className="px-3 py-10 text-center text-[13px] text-[var(--muted)]"
                               >
                                 Loading preview…
                               </td>
@@ -641,7 +641,7 @@ export default function DatabaseExplorerModal({
                             <tr>
                               <td
                                 colSpan={selectedTable.columns.length}
-                                className="px-3 py-10 text-center text-[12px] text-[var(--muted)]"
+                                className="px-3 py-10 text-center text-[13px] text-[var(--muted)]"
                               >
                                 No rows are available for this preview yet.
                               </td>

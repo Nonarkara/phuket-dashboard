@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { AlertCircle, CloudLightning, Scale, Sparkles } from "lucide-react";
+import { AlertCircle, CloudLightning, Scale, Check } from "lucide-react";
 import { apiUrl } from "../../lib/asset-path";
 import { phuketSlugLine } from "../../data/phuket-sciti-metrics";
 import { Skeleton } from "../Skeleton";
@@ -33,7 +33,6 @@ type ActionType =
   | "brief_press"
   | "intervene"
   | "frame_media"
-  | "confirm_delivery"
   | "pre_position"
   | "hold_posture";
 
@@ -92,13 +91,6 @@ ${head}
 The province is delivering on its commitment. ${ctx}${src}
 
 — Office of the Governor of Phuket`;
-    case "confirm_delivery":
-      return `[Status check — scheduled delivery]
-
-Item: ${head}
-Note: ${ctx}
-
-Please confirm completion status by end of day.`;
     case "pre_position":
       return `[Operations advisory — pre-positioning · ${sciti}]
 
@@ -177,11 +169,11 @@ export default function GovernorDailyBrief({ brief, operations }: Props) {
   const postureLevel = brief?.posture?.level ?? null;
   const postureColor =
     postureLevel === "intervene"
-      ? "#ef4444"
+      ? "var(--danger)"
       : postureLevel === "watch"
-        ? "#f59e0b"
+        ? "var(--warn)"
         : postureLevel === "stable"
-          ? "#22c55e"
+          ? "var(--success)"
           : "var(--line)";
   const postureWord =
     postureLevel === "intervene"
@@ -190,7 +182,7 @@ export default function GovernorDailyBrief({ brief, operations }: Props) {
         ? "Watch"
         : postureLevel === "stable"
           ? "Calm"
-          : "Loading";
+          : "Waiting";
 
   return (
     <section className="border-b border-[var(--line)] bg-[var(--bg)] px-4 py-3">
@@ -202,25 +194,25 @@ export default function GovernorDailyBrief({ brief, operations }: Props) {
             aria-label={`Posture: ${postureWord}`}
           />
           <div className="min-w-0">
-            <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]">
+            <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Today&apos;s brief
             </div>
-            <div className="text-[14px] font-bold tracking-tight" style={{ color: postureColor }}>
+            <div className="text-[13px] font-bold tracking-tight" style={{ color: postureColor }}>
               {postureWord}
             </div>
           </div>
         </div>
-        <div className="shrink-0 text-[8px] font-bold uppercase tracking-[0.14em] text-[var(--dim)] text-right max-w-[160px] leading-3">
+        <div className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)] text-right max-w-[160px] leading-[15px]">
           {brief?.posture?.label ?? ""}
         </div>
       </div>
 
       {hottestZone && (
         <div className="mt-2 flex items-center justify-between gap-2 border border-[var(--line)] bg-[var(--bg-raised)] px-2.5 py-1.5">
-          <span className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+          <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
             Hottest zone today
           </span>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--ink)]">
+          <span className="font-mono text-[11px] font-bold first-letter:uppercase text-[var(--ink)]">
             {hottestZone.zone}{" "}
             <span className="text-[var(--dim)]">
               · {hottestZone.count} {hottestZone.count === 1 ? "story" : "stories"}
@@ -233,8 +225,8 @@ export default function GovernorDailyBrief({ brief, operations }: Props) {
         <div className="mt-3">
           <div className="flex items-center gap-1.5">
             <Scale size={11} className="text-[var(--cool)]" />
-            <span className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--cool)]">
-              Reality check · narrative vs measurement
+            <span className="text-[11px] font-bold first-letter:uppercase text-[var(--cool)]">
+              Reality check: press against sensors
             </span>
           </div>
           <div className="mt-1.5 space-y-1.5">
@@ -246,27 +238,27 @@ export default function GovernorDailyBrief({ brief, operations }: Props) {
       )}
 
       <BriefBlock
-        title="Today's fires"
-        accent="#ef4444"
-        icon={<AlertCircle size={11} className="text-[#ef4444]" />}
+        title="Act today"
+        accent="var(--danger)"
+        icon={<AlertCircle size={11} className="text-[var(--danger)]" />}
         items={fires}
-        emptyText="Quiet morning — ship a win while it lasts."
+        emptyText="Nothing in the feeds needs you now."
       />
 
       <BriefBlock
-        title="Wins ready to announce"
-        accent="#22c55e"
-        icon={<Sparkles size={11} className="text-[#22c55e]" />}
+        title="Good news to confirm"
+        accent="var(--success)"
+        icon={<Check size={11} className="text-[var(--success)]" />}
         items={wins}
-        emptyText="No deliverables booked today — set posture by 09:00."
+        emptyText="Nothing confirmed yet."
       />
 
       <BriefBlock
         title="Tomorrow's risk"
-        accent="#f59e0b"
-        icon={<CloudLightning size={11} className="text-[#f59e0b]" />}
+        accent="var(--warn)"
+        icon={<CloudLightning size={11} className="text-[var(--warn)]" />}
         items={risk ? [risk] : []}
-        emptyText="24h forecast clean. Hold posture."
+        emptyText={operations ? "No weather or sea warning in the 24 h forecast." : "Waiting for the forecast."}
       />
 
       <RoadSafetyBenchmark />
@@ -274,13 +266,13 @@ export default function GovernorDailyBrief({ brief, operations }: Props) {
       <AccidentRiskForecast />
 
       <div className="mt-3 border-t border-[var(--line)] pt-2">
-        <div className="text-[8px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]">
+        <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
           Province baseline
         </div>
-        <div className="mt-0.5 font-mono text-[9px] leading-4 text-[var(--muted)]">
+        <div className="mt-0.5 font-mono text-[11px] leading-4 text-[var(--muted)]">
           {phuketSlugLine()}
         </div>
-        <div className="mt-0.5 text-[8px] uppercase tracking-[0.16em] text-[var(--dim)]">
+        <div className="mt-0.5 text-[11px] first-letter:uppercase text-[var(--dim)]">
           Source: SLIC Smart City Thailand Index
         </div>
       </div>
@@ -289,7 +281,7 @@ export default function GovernorDailyBrief({ brief, operations }: Props) {
 }
 
 function RoadSafetyBenchmark() {
-  const accent = PHUKET_DEATH_RATE_MULTIPLE >= 3 ? "#ef4444" : "#f59e0b";
+  const accent = PHUKET_DEATH_RATE_MULTIPLE >= 3 ? "var(--danger)" : "var(--warn)";
   const maxDistrict = PHUKET_DISTRICTS.reduce((m, d) => (d.deaths > m.deaths ? d : m));
 
   return (
@@ -297,11 +289,11 @@ function RoadSafetyBenchmark() {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full" style={{ backgroundColor: accent }} />
-          <span className="text-[8px] font-bold uppercase tracking-[0.16em]" style={{ color: accent }}>
+          <span className="text-[11px] font-bold first-letter:uppercase" style={{ color: accent }}>
             Road safety · THAIRSC
           </span>
         </div>
-        <span className="text-[7px] uppercase tracking-[0.14em] text-[var(--dim)]">
+        <span className="text-[11px] first-letter:uppercase text-[var(--dim)]">
           {THAIRSC_PERIOD}
         </span>
       </div>
@@ -313,33 +305,33 @@ function RoadSafetyBenchmark() {
           { label: "Bangkok", data: BANGKOK_TOTALS, highlight: false },
         ].map(({ label, data, highlight }) => (
           <div key={label} className="border border-[var(--line)] bg-[var(--bg-raised)] px-2 py-1.5">
-            <div className="text-[7px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+            <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               {label} · pop {data.populationThousands}k
             </div>
             <div className="flex items-baseline gap-1.5">
               <span
-                className="font-mono text-[22px] font-bold tabular-nums"
+                className="font-mono text-[20px] font-bold tabular-nums"
                 style={{ color: highlight ? accent : "var(--ink)" }}
               >
                 {data.deathsPer100k}
               </span>
-              <span className="text-[7px] text-[var(--dim)] uppercase tracking-[0.12em]">
+              <span className="text-[11px] text-[var(--dim)] first-letter:uppercase">
                 deaths/100k
               </span>
             </div>
-            <div className="font-mono text-[8px] text-[var(--muted)]">
+            <div className="font-mono text-[11px] text-[var(--muted)]">
               {data.deaths.toLocaleString()} dead · {data.injuries.toLocaleString()} hurt
             </div>
           </div>
         ))}
       </div>
-      <p className="mt-1 text-[9px] font-bold" style={{ color: accent }}>
+      <p className="mt-1 text-[11px] font-bold" style={{ color: accent }}>
         Phuket is <span className="font-mono">{PHUKET_DEATH_RATE_MULTIPLE.toFixed(1)}×</span> Bangkok&apos;s per-capita death rate.
       </p>
 
       {/* District breakdown */}
       <div className="mt-2">
-        <div className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+        <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
           District breakdown
         </div>
         <div className="mt-1 space-y-1">
@@ -349,8 +341,8 @@ function RoadSafetyBenchmark() {
             return (
               <div key={d.district} className="flex items-center gap-2">
                 <div className="w-[78px] shrink-0">
-                  <div className="text-[8px] font-semibold text-[var(--ink)] truncate">{d.district}</div>
-                  <div className="text-[7px] text-[var(--dim)] truncate">{d.corridor}</div>
+                  <div className="text-[11px] font-semibold text-[var(--ink)] truncate">{d.district}</div>
+                  <div className="text-[11px] text-[var(--dim)] truncate">{d.corridor}</div>
                 </div>
                 <div className="flex-1 flex items-center gap-1.5">
                   <div className="h-3 flex-1 overflow-hidden bg-[var(--bg-raised)] border border-[var(--line)]">
@@ -363,7 +355,7 @@ function RoadSafetyBenchmark() {
                       }}
                     />
                   </div>
-                  <span className="shrink-0 font-mono text-[9px] font-bold text-[var(--ink)] w-8 text-right">
+                  <span className="shrink-0 font-mono text-[11px] font-bold text-[var(--ink)] w-8 text-right">
                     {d.deaths}
                   </span>
                 </div>
@@ -376,28 +368,28 @@ function RoadSafetyBenchmark() {
       {/* Key stats row */}
       <div className="mt-2 flex flex-wrap gap-1.5">
         <div className="border border-[rgba(239,68,68,0.3)] bg-[rgba(239,68,68,0.06)] px-2 py-1">
-          <div className="font-mono text-[11px] font-bold text-[#ef4444]">{PHUKET_BY_VEHICLE.motorcycle}%</div>
-          <div className="text-[7px] uppercase tracking-[0.14em] text-[var(--dim)]">Motorcycle</div>
+          <div className="font-mono text-[11px] font-bold text-[var(--danger)]">{PHUKET_BY_VEHICLE.motorcycle}%</div>
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Motorcycle</div>
         </div>
         <div className="border border-[rgba(245,158,11,0.3)] bg-[rgba(245,158,11,0.06)] px-2 py-1">
-          <div className="font-mono text-[11px] font-bold text-[#f59e0b]">{PHUKET_PEAK_HOURS}</div>
-          <div className="text-[7px] uppercase tracking-[0.14em] text-[var(--dim)]">Peak window</div>
+          <div className="font-mono text-[11px] font-bold text-[var(--warn)]">{PHUKET_PEAK_HOURS}</div>
+          <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Peak window</div>
         </div>
       </div>
 
       {/* Evidence-based actions */}
       <div className="mt-2 space-y-1.5">
-        {ROAD_SAFETY_ACTIONS.map((a, i) => (
-          <div key={i} className="border-l-2 pl-2" style={{ borderLeftColor: accent }}>
-            <div className="font-mono text-[8px] font-bold uppercase tracking-[0.12em]" style={{ color: accent }}>
+        {ROAD_SAFETY_ACTIONS.map((a) => (
+          <div key={a.stat} className="border-l-2 pl-2" style={{ borderLeftColor: accent }}>
+            <div className="font-mono text-[11px] font-bold first-letter:uppercase" style={{ color: accent }}>
               {a.stat}
             </div>
-            <div className="text-[9px] leading-4 text-[var(--muted)]">{a.action}</div>
+            <div className="text-[11px] leading-4 text-[var(--muted)]">{a.action}</div>
           </div>
         ))}
       </div>
 
-      <div className="mt-2 text-[7px] uppercase tracking-[0.14em] text-[var(--dim)]">
+      <div className="mt-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
         Source:{" "}
         <a href={THAIRSC_SOURCE_URL} target="_blank" rel="noopener noreferrer"
           className="underline underline-offset-2 hover:text-[var(--ink)]">
@@ -409,9 +401,9 @@ function RoadSafetyBenchmark() {
 }
 
 const RISK_BAND_COLOR: Record<string, string> = {
-  high: "#ef4444",
-  elevated: "#f59e0b",
-  low: "#22c55e",
+  high: "var(--danger)",
+  elevated: "var(--warn)",
+  low: "var(--success)",
 };
 
 /**
@@ -450,11 +442,11 @@ function AccidentRiskForecast() {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <CloudLightning size={11} className="text-[var(--cool)]" />
-          <span className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--cool)]">
+          <span className="text-[11px] font-bold first-letter:uppercase text-[var(--cool)]">
             Crash-risk forecast · 48h
           </span>
         </div>
-        <span className="text-[7px] font-bold uppercase tracking-[0.14em] text-[var(--dim)] [font-family:var(--font-mono)]">
+        <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)] [font-family:var(--font-mono)]">
           {modelShort}
         </span>
       </div>
@@ -467,7 +459,7 @@ function AccidentRiskForecast() {
         <>
           <div className="mt-2 flex h-9 items-end gap-[2px]" aria-hidden="true">
             {next24.map((p) => {
-              const color = RISK_BAND_COLOR[p.band] ?? "#22c55e";
+              const color = RISK_BAND_COLOR[p.band] ?? "var(--success)";
               const hasBand = p.riskLow != null && p.riskHigh != null;
               return (
                 <div
@@ -498,21 +490,21 @@ function AccidentRiskForecast() {
               );
             })}
           </div>
-          <div className="mt-1 flex items-center justify-between text-[7px] uppercase tracking-[0.14em] text-[var(--dim)]">
+          <div className="mt-1 flex items-center justify-between text-[11px] first-letter:uppercase text-[var(--dim)]">
             <span>next 24h</span>
             <span>band = p10–p90 · rain solid</span>
           </div>
           {peak && (
-            <p className="mt-1.5 text-[10px] leading-4 text-[var(--muted)]">
+            <p className="mt-1.5 text-[11px] leading-4 text-[var(--muted)]">
               Peak risk{" "}
-              <span className="font-mono font-bold text-[#ef4444]">
+              <span className="font-mono font-bold text-[var(--danger)]">
                 {String(peak.hour).padStart(2, "0")}:00
               </span>{" "}
               ({peak.risk}/100{peak.rainMm > 0.2 ? `, ${peak.rainMm}mm rain` : ""}). Pre-position
               patrols on the Patong Hill descent.
             </p>
           )}
-          <div className="mt-0.5 text-[7px] uppercase tracking-[0.14em] text-[var(--dim)]">
+          <div className="mt-0.5 text-[11px] first-letter:uppercase text-[var(--dim)]">
             {forecast.source}
           </div>
         </>
@@ -539,14 +531,14 @@ function BriefBlock({
       <div className="flex items-center gap-1.5">
         {icon}
         <span
-          className="text-[8px] font-bold uppercase tracking-[0.16em]"
+          className="text-[11px] font-bold first-letter:uppercase"
           style={{ color: accent }}
         >
           {title}
         </span>
       </div>
       {items.length === 0 ? (
-        <p className="mt-1 text-[10px] leading-4 text-[var(--muted)]">
+        <p className="mt-1 text-[11px] leading-4 text-[var(--muted)]">
           {emptyText}
         </p>
       ) : (
@@ -574,10 +566,10 @@ function BriefBlock({
                   item.headline
                 )}
               </div>
-              <div className="mt-0.5 text-[10px] leading-4 text-[var(--muted)]">
+              <div className="mt-0.5 text-[11px] leading-4 text-[var(--muted)]">
                 {item.why}
               </div>
-              <div className="mt-1 flex items-center justify-between gap-2 text-[8px] uppercase tracking-[0.14em] text-[var(--dim)]">
+              <div className="mt-1 flex items-center justify-between gap-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
                 <span className="min-w-0 truncate">
                   {item.source}
                   {formatRelativeAge(item.publishedAt) && (
@@ -608,7 +600,7 @@ function computeFires(
   if (coralWatch?.isGovernorEvent) {
     items.push({
       id: "coral-bleaching",
-      headline: `Reef Bleaching ${coralWatch.baaLabel} — DHW ${coralWatch.dhw}°C-weeks`,
+      headline: `Reef bleaching ${coralWatch.baaLabel}, ${coralWatch.dhw} °C-weeks of heat stress`,
       why: coralWatch.governorMessage + ` Sea temp ${coralWatch.sstMax.toFixed(1)}°C.`,
       source: "NOAA Coral Reef Watch · Andaman Sea",
       action: "Marine emergency plan",
@@ -620,10 +612,10 @@ function computeFires(
   if (marine?.beachFlag === "red") {
     items.push({
       id: "beach-red-flag",
-      headline: `Red Flag: ${marine.beachFlagReason}`,
-      why: `Swell ${marine.swellHeightM}m, period ${marine.wavePeriodSec}s. Drowning risk elevated.`,
+      headline: `High sea off Patong: ${marine.beachFlagReason}`,
+      why: `Swell ${marine.swellHeightM}m, period ${marine.wavePeriodSec}s. This is a wave model. Lifeguards set the beach flag.`,
       source: "Open-Meteo Marine · Patong",
-      action: "Close beaches",
+      action: "Call the lifeguards",
       actionType: "intervene",
     });
   }
@@ -643,7 +635,9 @@ function computeFires(
 
   if (news) {
     const allNews = news.items;
-    const alerts = allNews.filter((n) => n.severity === "alert");
+    const alerts = allNews.filter(
+      (n) => n.severity === "alert" && n.publishedAt && Date.now() - Date.parse(n.publishedAt) < 48 * 3600_000,
+    );
     const seen = new Set(items.map((i) => i.headline.toLowerCase()));
     for (const alert of alerts) {
       if (items.length >= 6) break;
@@ -656,7 +650,7 @@ function computeFires(
       items.push({
         id: `news-${alert.id}`,
         headline,
-        why: `${alert.zone}. Story breaking now in media.`,
+        why: `${alert.zone}. In the press, not yet confirmed by an agency.`,
         source: alert.source,
         href: alert.url,
         action: "Brief press",
@@ -688,27 +682,13 @@ function computeWins(brief: GovernorBrief | null): BriefItem[] {
   )) {
     items.push({
       id: `win-${concern.id}`,
-      headline: truncate(`${concern.label}: ${concern.metricValue}`, 78),
-      why: concern.summary || "On target. Press-release-ready.",
+      headline: `${concern.label}: stable`,
+      why: concern.summary || "Reported stable by its source.",
       source: concern.sources?.[0] ?? "Governor brief",
       action: "Frame for media",
       actionType: "frame_media",
     });
     if (items.length >= 3) break;
-  }
-
-  if (items.length < 3 && brief?.nextActions) {
-    for (const action of brief.nextActions) {
-      if (items.length >= 3) break;
-      items.push({
-        id: `next-${items.length}-${action.slice(0, 12)}`,
-        headline: truncate(action, 78),
-        why: "Scheduled delivery. Visible win if executed today.",
-        source: "Governor calendar",
-        action: "Confirm delivery",
-        actionType: "confirm_delivery",
-      });
-    }
   }
 
   return items.slice(0, 3);
@@ -730,10 +710,10 @@ function ActionButton({ accent, item }: { accent: string; item: BriefItem }) {
       type="button"
       onClick={handleClick}
       title="Click to copy a draft to clipboard"
-      className="shrink-0 cursor-pointer font-bold uppercase tracking-[0.16em] transition-opacity hover:opacity-70 focus-visible:outline focus-visible:outline-1"
+      className="shrink-0 cursor-pointer font-bold first-letter:uppercase transition-opacity hover:opacity-70 focus-visible:outline focus-visible:outline-1"
       style={{ color: accent }}
     >
-      {copied ? "✓ Copied" : `${item.action} ↗`}
+      {copied ? "Copied" : item.action}
     </button>
   );
 }
@@ -756,19 +736,19 @@ interface RealityCheck {
 }
 
 function verdictAccent(v: Verdict): string {
-  if (v === "CONFIRMED") return "#ef4444";
-  if (v === "UNDERSTATED") return "#a855f7";
-  if (v === "OVERSTATED") return "#f59e0b";
-  if (v === "CALM") return "#22c55e";
+  if (v === "CONFIRMED") return "var(--danger)";
+  if (v === "UNDERSTATED") return "var(--cool)";
+  if (v === "OVERSTATED") return "var(--warn)";
+  if (v === "CALM") return "var(--success)";
   return "var(--dim)";
 }
 
 function verdictBlurb(v: Verdict): string {
-  if (v === "CONFIRMED") return "Public sees what we see — get ahead of it.";
-  if (v === "UNDERSTATED") return "Sensors louder than the press — set the narrative.";
-  if (v === "OVERSTATED") return "Press louder than sensors — calmly correct the record.";
-  if (v === "CALM") return "Quiet on both sides — no action needed.";
-  return "Insufficient signal — keep watching.";
+  if (v === "CONFIRMED") return "Press and sensors agree. Speak first.";
+  if (v === "UNDERSTATED") return "Sensors show more than the press reports.";
+  if (v === "OVERSTATED") return "The press reports more than sensors show.";
+  if (v === "CALM") return "Quiet on both sides.";
+  return "Not enough to compare.";
 }
 
 function RealityCheckRow({ check }: { check: RealityCheck }) {
@@ -776,33 +756,33 @@ function RealityCheckRow({ check }: { check: RealityCheck }) {
   return (
     <div className="border-l-2 pl-2" style={{ borderLeftColor: accent }}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--ink)]">
+        <span className="text-[11px] font-bold first-letter:uppercase text-[var(--ink)]">
           {check.topic}
         </span>
         <span
-          className="font-mono text-[8px] font-bold uppercase tracking-[0.18em]"
+          className="font-mono text-[11px] font-bold first-letter:uppercase"
           style={{ color: accent }}
         >
-          {check.verdict}
+          {check.verdict.toLowerCase()}
         </span>
       </div>
-      <div className="mt-1 grid grid-cols-[64px_1fr] gap-x-2 text-[9px] leading-4">
-        <span className="font-bold uppercase tracking-[0.14em] text-[var(--dim)]">
+      <div className="mt-1 grid grid-cols-[64px_1fr] gap-x-2 text-[11px] leading-4">
+        <span className="font-bold first-letter:uppercase text-[var(--dim)]">
           Narrative
         </span>
         <span className="truncate text-[var(--muted)]">
           {check.narrativeCount} {check.narrativeCount === 1 ? "story" : "stories"}
           {check.topHeadline ? ` · "${truncate(check.topHeadline, 48)}"` : ""}
         </span>
-        <span className="font-bold uppercase tracking-[0.14em] text-[var(--dim)]">
+        <span className="font-bold first-letter:uppercase text-[var(--dim)]">
           Measured
         </span>
         <span className="truncate text-[var(--muted)]">
-          {check.measuredLabel} · {check.measuredStatus.toUpperCase()}
+          {check.measuredLabel} · {check.measuredStatus}
         </span>
       </div>
       <p
-        className="mt-1 text-[9px] italic leading-4"
+        className="mt-1 text-[11px] leading-4"
         style={{ color: accent }}
       >
         {check.blurb}
@@ -820,12 +800,16 @@ interface TopicSpec {
   } | null;
 }
 
+/** A dead feed measures nothing, so it can neither confirm nor contradict the press. */
+const isMeasured = (c: { sourceSummary?: { mode?: string } } | null | undefined) =>
+  !!c && c.sourceSummary?.mode !== "degraded";
+
 const REALITY_TOPICS: TopicSpec[] = [
   {
     name: "Marine safety",
     pattern: /(marine|ferry|boat|drown|wave|jellyfish|sea\b|ทะเล|เรือ|จม)/i,
     measured: (ops) =>
-      ops.marineConstraint
+      isMeasured(ops.marineConstraint)
         ? {
             label: ops.marineConstraint.label,
             status: ops.marineConstraint.status,
@@ -836,7 +820,7 @@ const REALITY_TOPICS: TopicSpec[] = [
     name: "Weather posture",
     pattern: /(storm|rain|flood|thunder|monsoon|พายุ|ฝน|น้ำท่วม)/i,
     measured: (ops) =>
-      ops.weatherConstraint
+      isMeasured(ops.weatherConstraint)
         ? {
             label: ops.weatherConstraint.condition || "Weather",
             status: ops.weatherConstraint.status,
@@ -848,7 +832,7 @@ const REALITY_TOPICS: TopicSpec[] = [
     pattern:
       /(tourist|hotel|overstay|scam|visitor|airport|นักท่องเที่ยว|โรงแรม|หลอก)/i,
     measured: (ops) =>
-      ops.airportDemand
+      isMeasured(ops.airportDemand)
         ? {
             label: "Airport demand",
             status: ops.airportDemand.status,
@@ -934,7 +918,7 @@ function computeRisk(
     if (peakWave > 1.5) {
       return {
         id: "risk-marine-swell",
-        headline: `Swell building — peak ${peakWave.toFixed(1)}m in next 24h`,
+        headline: `Sea up to ${peakWave.toFixed(1)} m in the next 24 h`,
         why: `Current ${marine.waveHeightM}m waves, ${marine.wavePeriodSec}s period. Pre-position lifeguard teams.`,
         source: "Open-Meteo Marine · Andaman forecast",
         action: "Pre-position teams",

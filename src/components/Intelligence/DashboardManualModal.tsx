@@ -33,13 +33,13 @@ function renderPageNumber(index: number) {
 function ManualTextPanel({ page }: { page: ManualPage }) {
   return (
     <div className="flex min-h-0 flex-col gap-4">
-      <section className="dashboard-panel rounded-2xl p-4 sm:p-5">
+      <section className="dashboard-panel p-4 sm:p-5">
         <div className="eyebrow">How To Read This Page</div>
-        <ul className="mt-3 space-y-3 text-[12px] leading-5 text-[var(--ink)] sm:text-[13px]">
+        <ul className="mt-3 space-y-3 text-[13px] leading-5 text-[var(--ink)]">
           {page.bullets.map((bullet) => (
             <li
               key={bullet}
-              className="rounded-xl border border-[var(--line)] bg-[var(--bg-surface)] px-3 py-2.5"
+              className=" border border-[var(--line)] bg-[var(--bg-surface)] px-3 py-2.5"
             >
               {bullet}
             </li>
@@ -47,23 +47,23 @@ function ManualTextPanel({ page }: { page: ManualPage }) {
         </ul>
       </section>
 
-      <section className="dashboard-panel rounded-2xl p-4 sm:p-5">
+      <section className="dashboard-panel p-4 sm:p-5">
         <div className="eyebrow">Callouts</div>
         <div className="mt-3 space-y-3">
           {page.callouts.map((callout, index) => (
             <article
               key={`${page.id}-${callout.label}`}
-              className="rounded-xl border border-[var(--line)] bg-[var(--bg-surface)] px-3 py-3"
+              className=" border border-[var(--line)] bg-[var(--bg-surface)] px-3 py-3"
             >
               <div className="flex items-center gap-2">
                 <span className="inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border border-[var(--line-bright)] bg-[var(--line-bright)] text-[11px] font-bold text-[var(--cool)]">
                   {index + 1}
                 </span>
-                <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--ink)]">
+                <h3 className="text-[13px] font-semibold first-letter:uppercase text-[var(--ink)]">
                   {callout.label}
                 </h3>
               </div>
-              <p className="mt-2 text-[12px] leading-5 text-[var(--muted)] sm:text-[13px]">
+              <p className="mt-2 text-[13px] leading-5 text-[var(--muted)]">
                 {callout.description}
               </p>
             </article>
@@ -197,30 +197,30 @@ export default function DashboardManualModal({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className="dashboard-panel-strong flex h-[100dvh] w-full flex-col rounded-none border-[var(--line-bright)] sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[min(1220px,100%)] sm:rounded-[28px]"
+        className="dashboard-panel-strong flex h-[100dvh] w-full flex-col border-[var(--line-bright)] sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[min(1220px,100%)] sm:"
       >
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--line)] px-4 py-4 sm:px-6">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--cool)]">
+            <div className="flex items-center gap-2 text-[11px] font-bold first-letter:uppercase text-[var(--cool)]">
               <BookOpen size={14} />
               Operator Manual
             </div>
             <h2
               id={titleId}
-              className="mt-2 text-[22px] font-bold tracking-[-0.03em] text-[var(--ink)] sm:text-[28px]"
+              className="mt-2 text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)] sm:text-[28px]"
             >
               {page.title}
             </h2>
             <p
               id={descriptionId}
-              className="mt-1 max-w-3xl text-[12px] leading-5 text-[var(--muted)] sm:text-[13px]"
+              className="mt-1 max-w-3xl text-[13px] leading-5 text-[var(--muted)]"
             >
               {page.subtitle}
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="rounded-full border border-[var(--line-bright)] bg-[var(--bg-surface)] px-3 py-1.5 text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--muted)]">
+            <div className="rounded-full border border-[var(--line-bright)] bg-[var(--bg-surface)] px-3 py-1.5 text-[11px] font-mono first-letter:uppercase text-[var(--muted)]">
               Page {renderPageNumber(activePage)} / {renderPageNumber(lastIndex)}
             </div>
             <button
@@ -249,13 +249,13 @@ export default function DashboardManualModal({
                   type="button"
                   onClick={() => setActivePage(index)}
                   aria-current={isActive ? "page" : undefined}
-                  className={`min-w-[220px] rounded-2xl border px-4 py-3 text-left transition-colors lg:min-w-0 ${
+                  className={`min-w-[220px] border px-4 py-3 text-left transition-colors lg:min-w-0 ${
                     isActive
                       ? "border-[var(--cool)] bg-[var(--line-bright)]"
                       : "border-[var(--line)] bg-[var(--bg-surface)] hover:border-[var(--line-bright)]"
                   }`}
                 >
-                  <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--muted)]">
+                  <div className="font-mono text-[11px] first-letter:uppercase text-[var(--muted)]">
                     {renderPageNumber(index)}
                   </div>
                   <div className="mt-1 text-[13px] font-semibold text-[var(--ink)]">
@@ -270,17 +270,17 @@ export default function DashboardManualModal({
           </nav>
 
           <figure className="order-1 flex min-h-0 flex-col lg:order-2">
-            <div className="dashboard-panel flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-[24px] border-[var(--line-bright)] p-3 sm:p-4">
+            <div className="dashboard-panel flex min-h-0 flex-1 items-center justify-center overflow-hidden border-[var(--line-bright)] p-3 sm:p-4">
               <Image
                 src={assetPath(page.imageSrc)}
                 alt={page.imageAlt}
                 width={1600}
                 height={1200}
                 sizes="(max-width: 1024px) 100vw, 60vw"
-                className="max-h-full w-full rounded-[20px] border border-[var(--line)] object-contain shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
+                className="max-h-full w-full border border-[var(--line)] object-contain"
               />
             </div>
-            <figcaption className="mt-3 text-[11px] leading-5 text-[var(--muted)] sm:text-[12px]">
+            <figcaption className="mt-3 text-[11px] leading-5 text-[var(--muted)] sm:text-[13px]">
               Annotated live dashboard capture. Refresh these images whenever the
               layout or panel roles materially change.
             </figcaption>
@@ -296,17 +296,17 @@ export default function DashboardManualModal({
             type="button"
             onClick={() => setActivePage((current) => Math.max(current - 1, 0))}
             disabled={activePage === 0}
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--line-bright)] bg-[var(--bg-surface)] px-4 py-2 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--cool)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--line-bright)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--cool)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronLeft size={14} />
             Previous
           </button>
 
           <div className="text-center">
-            <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--cool)]">
+            <div className="text-[11px] font-bold first-letter:uppercase text-[var(--cool)]">
               Manual Navigation
             </div>
-            <div className="mt-1 text-[12px] text-[var(--muted)]">
+            <div className="mt-1 text-[13px] text-[var(--muted)]">
               Use the page list, arrow keys, or the buttons below.
             </div>
           </div>
@@ -315,7 +315,7 @@ export default function DashboardManualModal({
             type="button"
             onClick={() => setActivePage((current) => Math.min(current + 1, lastIndex))}
             disabled={activePage === lastIndex}
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--line-bright)] bg-[var(--bg-surface)] px-4 py-2 text-[12px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--cool)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--line-bright)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--cool)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Next
             <ChevronRight size={14} />

@@ -83,7 +83,7 @@ export default function FlightArrivals() {
 
   if (loading) {
     return (
-      <div className="flex h-40 items-center justify-center text-[10px] text-[var(--dim)]">
+      <div className="flex h-40 items-center justify-center text-[11px] text-[var(--dim)]">
         <RefreshCw size={12} className="animate-spin mr-2" /> Loading flights...
       </div>
     );
@@ -118,22 +118,22 @@ export default function FlightArrivals() {
       {/* Header */}
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--line)] bg-[var(--bg-raised)] px-3 py-2">
         <div>
-          <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]">
+          <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
             <Plane size={10} className="inline mr-1" />
             HKT Arrivals
           </div>
-          <div className="text-[8px] text-[var(--dim)] mt-0.5 flex items-center gap-2">
+          <div className="text-[11px] text-[var(--dim)] mt-0.5 flex items-center gap-2">
             <span className="font-mono font-bold text-[var(--ink)]">{data.totalFlights}</span> flights today
             {data.source === "simulation" && (
-              <span className="text-[7px] px-1 py-0.5 bg-[rgba(15,111,136,0.08)] text-[var(--cool)]">SIM</span>
+              <span className="text-[11px] px-1 py-0.5 bg-[rgba(15,111,136,0.08)] text-[var(--cool)]">SIM</span>
             )}
           </div>
         </div>
         <div className="text-right">
-          <div className="text-[10px] font-mono font-bold text-[var(--ink)]">
+          <div className="text-[11px] font-mono font-bold text-[var(--ink)]">
             ~{totalPax.toLocaleString()}
           </div>
-          <div className="text-[7px] text-[var(--dim)] uppercase">est. pax</div>
+          <div className="text-[11px] text-[var(--dim)] first-letter:uppercase">est. pax</div>
         </div>
       </div>
 
@@ -155,8 +155,8 @@ export default function FlightArrivals() {
           { label: "Landed", count: landed.length, color: "var(--dim)" },
         ].map((s) => (
           <div key={s.label} className="flex-1 text-center py-1.5 border-r border-[var(--line)] last:border-r-0">
-            <div className="text-[12px] font-mono font-bold" style={{ color: s.color }}>{s.count}</div>
-            <div className="text-[7px] uppercase tracking-wider text-[var(--dim)]">{s.label}</div>
+            <div className="text-[13px] font-mono font-bold" style={{ color: s.color }}>{s.count}</div>
+            <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">{s.label}</div>
           </div>
         ))}
       </div>
@@ -164,10 +164,10 @@ export default function FlightArrivals() {
       {/* Hourly arrivals/departures chart */}
       <div className="border-b border-[var(--line)] px-3 py-2">
         <div className="flex items-center justify-between mb-1">
-          <span className="text-[8px] font-bold uppercase tracking-[0.16em] text-[var(--dim)]">
+          <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
             Hourly traffic
           </span>
-          <div className="flex items-center gap-2 text-[7px]">
+          <div className="flex items-center gap-2 text-[11px]">
             <span className="flex items-center gap-1"><span className="inline-block w-2 h-2" style={{ background: "var(--cool)" }} /> Arr</span>
             <span className="flex items-center gap-1"><span className="inline-block w-2 h-2" style={{ background: "#f59e0b" }} /> Dep</span>
           </div>
@@ -216,13 +216,13 @@ export default function FlightArrivals() {
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono font-bold text-[var(--ink)]">
+                <span className="text-[11px] font-mono font-bold text-[var(--ink)]">
                   {flight.flightNumber}
                 </span>
-                <span className="text-[8px] text-[var(--dim)]">{flight.airline}</span>
+                <span className="text-[11px] text-[var(--dim)]">{flight.airline}</span>
               </div>
               <span
-                className="text-[7px] font-bold uppercase tracking-wider px-1.5 py-0.5"
+                className="text-[11px] font-bold first-letter:uppercase px-1.5 py-0.5"
                 style={{
                   color: STATUS_COLORS[flight.status],
                   background: flight.status === "delayed" ? "rgba(245,158,11,0.1)"
@@ -233,15 +233,15 @@ export default function FlightArrivals() {
               </span>
             </div>
             <div className="flex items-center justify-between mt-0.5">
-              <div className="text-[9px] text-[var(--dim)]">
+              <div className="text-[11px] text-[var(--dim)]">
                 {flight.originCode} → HKT
-                <span className="ml-1 text-[8px]">{flight.origin}</span>
+                <span className="ml-1 text-[11px]">{flight.origin}</span>
               </div>
-              <div className="text-[10px] font-mono text-[var(--ink)]">
+              <div className="text-[11px] font-mono text-[var(--ink)]">
                 {flight.estimatedTime !== flight.scheduledTime ? (
                   <>
-                    <span className="line-through text-[var(--dim)] text-[8px] mr-1">{flight.scheduledTime}</span>
-                    <span className="text-[#f59e0b]">{flight.estimatedTime}</span>
+                    <span className="line-through text-[var(--dim)] text-[11px] mr-1">{flight.scheduledTime}</span>
+                    <span className="text-[var(--warn)]">{flight.estimatedTime}</span>
                   </>
                 ) : (
                   flight.scheduledTime
@@ -249,7 +249,7 @@ export default function FlightArrivals() {
               </div>
             </div>
             {selectedFlight === flight.flightNumber && (
-              <div className="mt-1 flex gap-3 text-[8px] text-[var(--dim)]">
+              <div className="mt-1 flex gap-3 text-[11px] text-[var(--dim)]">
                 <span>Gate {flight.gate}</span>
                 <span>{flight.aircraft}</span>
                 <span>~{flight.paxEstimate} pax</span>
@@ -262,12 +262,12 @@ export default function FlightArrivals() {
         {/* Landed flights (collapsed) */}
         {landed.length > 0 && (
           <div className="px-3 py-2 bg-[var(--bg-surface)]">
-            <div className="text-[8px] font-bold uppercase tracking-wider text-[var(--dim)] mb-1">
+            <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)] mb-1">
               Landed ({landed.length})
             </div>
             <div className="flex flex-wrap gap-1">
               {landed.slice(0, 8).map((f) => (
-                <span key={f.flightNumber} className="text-[8px] font-mono text-[var(--dim)] border border-[var(--line)] px-1.5 py-0.5">
+                <span key={f.flightNumber} className="text-[11px] font-mono text-[var(--dim)] border border-[var(--line)] px-1.5 py-0.5">
                   {f.flightNumber} {f.scheduledTime}
                 </span>
               ))}

@@ -144,7 +144,7 @@ export default function SituationPanel({
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center text-[10px] text-[var(--dim)]">
+      <div className="flex h-full items-center justify-center text-[11px] text-[var(--dim)]">
         <RefreshCw size={12} className="animate-spin mr-2" /> Loading situation...
       </div>
     );
@@ -155,10 +155,10 @@ export default function SituationPanel({
       {/* Header */}
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--line)] bg-[var(--bg-raised)] px-3 py-2">
         <div>
-          <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--dim)]">
+          <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
             Situation overview
           </div>
-          <div className="text-[8px] text-[var(--dim)] mt-0.5 flex items-center gap-1">
+          <div className="text-[11px] text-[var(--dim)] mt-0.5 flex items-center gap-1">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#22c55e] animate-pulse" />
             Updated {timeAgo(lastUpdate)}
           </div>
@@ -207,7 +207,7 @@ export default function SituationPanel({
           {data.alerts?.items && data.alerts.items.length > 0 && (
             <div className="mt-1.5 space-y-1">
               {data.alerts.items.map((item, idx) => (
-                <div key={idx} className={`text-[9px] px-2 py-1 border-l-2 ${
+                <div key={idx} className={`text-[11px] px-2 py-1 border-l-2 ${
                   item.severity === "alert" || item.severity === "critical"
                     ? "border-[#ef4444] bg-[rgba(239,68,68,0.05)]"
                     : "border-[#f59e0b] bg-[rgba(245,158,11,0.03)]"
@@ -285,13 +285,13 @@ function KpiCard({
     <div className={`border-b px-3 py-2.5 ${statusColor}`}>
       <div className="flex items-center gap-2 mb-1.5">
         <Icon size={12} className="text-[var(--dim)] shrink-0" />
-        <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--dim)] flex-1">{title}</span>
+        <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)] flex-1">{title}</span>
         <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: dotColor }} />
       </div>
       <div className="grid grid-cols-2 gap-x-3 gap-y-1">
         {metrics.map((m) => (
           <div key={m.label} className="flex items-baseline justify-between">
-            <span className="text-[8px] uppercase tracking-wider text-[var(--dim)]">{m.label}</span>
+            <span className="text-[11px] first-letter:uppercase text-[var(--dim)]">{m.label}</span>
             <span className="text-[11px] font-mono font-semibold text-[var(--ink)]">{m.value}</span>
           </div>
         ))}

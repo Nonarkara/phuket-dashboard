@@ -1,12 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, IBM_Plex_Mono } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans_Thai, Source_Sans_3 } from "next/font/google";
 import { getSiteUrl } from "../lib/site";
 import "./globals.css";
 
-const inter = Inter({
+const sourceSans = Source_Sans_3({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-inter",
+  weight: ["400", "600", "700"],
+  variable: "--font-source-sans",
+  display: "swap",
+});
+
+const plexThai = IBM_Plex_Sans_Thai({
+  subsets: ["thai"],
+  weight: ["400", "600", "700"],
+  variable: "--font-plex-thai",
   display: "swap",
 });
 
@@ -26,7 +33,7 @@ export const metadata: Metadata = {
     template: "%s | Phuket Dashboard",
   },
   description:
-    "Live operations + Governor's Daily Brief for Phuket. Today's fires, wins ready to announce, tomorrow's risk, and reality checks comparing public narrative to measured ground truth across corridors, marine, weather, and transit.",
+    "Live map of Phuket for the people who run it: roads, buses, sea, weather, floods and news in eleven languages. A feed that is down says so.",
   applicationName: "Phuket Dashboard",
   authors: [{ name: "Phuket Dashboard" }],
   creator: "Phuket Dashboard",
@@ -87,7 +94,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${ibmPlexMono.variable}`}>
+    <html lang="en" className={`${sourceSans.variable} ${plexThai.variable} ${ibmPlexMono.variable}`}>
       <head>
         {/* Cloudflare Web Analytics — cookie-free, GDPR clean */}
         <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "0da324da0e204440a172088c0fafc92c"}' />

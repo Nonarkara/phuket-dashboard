@@ -38,7 +38,7 @@ export function SkeletonCard() {
 
 export function SkeletonOpsPanel() {
   return (
-    <div className="px-4 py-3 text-[12px] text-[var(--muted)]" role="status" aria-live="polite">
+    <div className="px-4 py-3 text-[13px] text-[var(--muted)]" role="status" aria-live="polite">
       Loading operations brief…
     </div>
   );
