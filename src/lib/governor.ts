@@ -206,6 +206,9 @@ function inferMarineStatus({
   return "stable";
 }
 
+/** Waves without wind, or wind without waves, cannot be called calm. */
+const isUnread = (corridor: MarineCorridorStatus) => corridor.alertPosture.startsWith("No ");
+
 function buildEvidence(
   input: Omit<MetricEvidence, "freshness"> & { freshness?: DataFreshness },
 ): MetricEvidence {
@@ -224,7 +227,7 @@ function buildEvidence(
 
 function determineStatusFromNormalizedIndex(index: number | null): ExecutiveStatus {
   if (index === null) {
-    return "stable";
+    return "watch";
   }
 
   return statusFromScore(index);
@@ -564,12 +567,21 @@ async function fetchLiveMarineCorridors() {
         };
       }
 
-      const status = inferMarineStatus({
+      const measured = inferMarineStatus({
         waveHeightMeters,
         windSpeedKph,
         gustSpeedKph,
         alerts,
       });
+      const missing =
+        measured !== "stable"
+          ? null
+          : waveHeightMeters === null
+            ? "wave"
+            : windSpeedKph === null
+              ? "wind"
+              : null;
+      const status = missing ? "watch" : measured;
 
       return {
         id: point.id,
@@ -578,14 +590,16 @@ async function fetchLiveMarineCorridors() {
         focusArea: point.focusArea,
         center: point.center,
         status,
-        summary:
-          status === "intervene"
+        summary: missing
+          ? `No ${missing} reading for ${point.label} right now.`
+          : status === "intervene"
             ? `${point.label} is pushing rough-sea or warning-driven pressure into Phuket's operating day.`
             : status === "watch"
               ? `${point.label} needs active watch for sea-state, swell, or launch-window discipline.`
               : `${point.label} is broadly manageable with light watchstanding only.`,
-        alertPosture:
-          status === "intervene"
+        alertPosture: missing
+          ? `No ${missing} reading`
+          : status === "intervene"
             ? "High caution"
             : status === "watch"
               ? "Heightened watch"
@@ -1456,8 +1470,9 @@ export async function loadCityVibes(
     const componentEvidence = componentCandidates.map((component) => component.evidence);
     const derivedStatusInputs: ExecutiveStatus[] = [];
 
+    const seaUnread = Boolean(leadMarine && isUnread(leadMarine));
     if (leadMarine?.freshness?.isFresh) {
-      derivedStatusInputs.push(leadMarine.status);
+      derivedStatusInputs.push(seaUnread ? "stable" : leadMarine.status);
     }
     if (leadSignal?.freshness?.isFresh) {
       derivedStatusInputs.push(leadSignal.status);
@@ -1493,7 +1508,9 @@ export async function loadCityVibes(
           ? `${zone.label} is running hot enough to affect the governor story today.`
           : status === "watch"
             ? `${zone.label} is active and worth a closer read before the next field round.`
-            : zoneFreshness.isFresh
+            : seaUnread
+              ? `Nothing raised in ${zone.label}, but part of the sea reading is missing.`
+              : zoneFreshness.isFresh
               ? `${zone.label} feels broadly manageable with low narrative friction.`
               : `${zone.label} has incomplete fresh inputs; use raw feeds before calling it stable.`,
       whyNow:
@@ -1674,13 +1691,15 @@ function buildCorridorPriorities({
     const fieldReadings = [
       ...disasterAlerts.map((item) => ({ status: item.severity, weight: 16 })),
       ...maritimeContacts.map((item) => ({ status: item.status, weight: 12 })),
-      ...marineCorridors.map((item) => ({ status: item.status, weight: 18 })),
+      ...marineCorridors
+        .filter((item) => !isUnread(item))
+        .map((item) => ({ status: item.status, weight: 18 })),
       ...tourismNodes.map((item) => ({ status: item.status, weight: 10 })),
       ...vibeCards.map((item) => ({ status: item.status, weight: 14 })),
     ];
     const noReadings =
       fieldReadings.length + signals.length + corridorIncidents.length === 0;
-    const status = noReadings
+    const measured = noReadings
       ? "watch"
       : corridorPosture(
           fieldReadings,
@@ -1690,6 +1709,8 @@ function buildCorridorPriorities({
             0,
           ),
         );
+    const partBlind = !noReadings && measured === "stable" && marineCorridors.some(isUnread);
+    const status = partBlind ? "watch" : measured;
     const corridorAction =
       actionFromDisasterAlert(disasterAlerts[0]) ??
       actionFromMaritimeContact(maritimeContacts[0]) ??
@@ -1704,6 +1725,8 @@ function buildCorridorPriorities({
       status,
       summary: noReadings
         ? `No fresh readings for ${corridor.label} right now.`
+        : partBlind
+        ? `Nothing raised in ${corridor.label}, but part of the sea reading is missing.`
         : status === "intervene"
           ? `${corridor.label} needs executive attention today.`
           : status === "watch"
@@ -1916,6 +1939,10 @@ export async function buildGovernorBrief(
       ? topDisaster.severity
       : topMarine.status;
 
+  const raisedPorts = portCorridors.filter((item) => item.status !== "stable");
+  const marineRouteUnread =
+    maritimeSecurity.posture === "stable" && raisedPorts.length > 0 && raisedPorts.every(isUnread);
+
   const concernSpecs: Array<{
     id: string;
     label: string;
@@ -1923,6 +1950,8 @@ export async function buildGovernorBrief(
     summary: string;
     whyNow: string;
     metric: { label: string; value: string };
+    /** Only a missing reading keeps this off "stable". */
+    unread?: boolean;
     action: string;
     sources: string[];
     freshness?: DataFreshness;
@@ -1932,6 +1961,7 @@ export async function buildGovernorBrief(
       id: "monsoon-risk",
       label: "Monsoon risk",
       status: monsoonStatus,
+      unread: monsoonStatus === "watch" && isUnread(topMarine) && topDisaster?.severity !== "watch",
       summary:
         monsoonStatus === topDisaster?.severity
           ? disaster.summary
@@ -1942,7 +1972,7 @@ export async function buildGovernorBrief(
       metric: concernMetric(
         "Wave / alerts",
         topMarine.freshness?.isFresh
-          ? `${formatMetric(topMarine.waveHeightMeters, "m")} / ${disaster.alerts.filter((alert) => alert.severity !== "stable").length}`
+          ? `${formatMetric(topMarine.waveHeightMeters, "m")} / ${disaster.freshness.isFresh || disaster.alerts.length > 0 ? disaster.alerts.filter((alert) => alert.severity !== "stable").length : "n/a"}`
           : "Data unavailable",
       ),
       action: actionFromDisasterAlert(topDisaster) ?? topMarine.recommendedAction,
@@ -1953,6 +1983,7 @@ export async function buildGovernorBrief(
     {
       id: "marine-route-status",
       label: "Marine route status",
+      unread: marineRouteUnread,
       status:
         maritimeSecurity.posture === "intervene" ||
         portCorridors.some((item) => item.status === "intervene")
@@ -1964,6 +1995,8 @@ export async function buildGovernorBrief(
       summary:
         maritimeSecurity.posture === "intervene"
           ? maritimeSecurity.summary
+          : marineRouteUnread
+          ? `${portCorridors.filter(isUnread).length} of ${portCorridors.length} marine corridors are missing a wind or wave reading.`
           : `${portCorridors.filter((item) => item.status !== "stable").length} Phuket-linked marine corridors are above baseline watch.`,
       whyNow:
         topMaritimeContact?.strategicNote ??
@@ -1973,7 +2006,7 @@ export async function buildGovernorBrief(
         "Corridors / vessels",
         !maritimeSecurity.freshness.isFresh && !marine.freshness.isFresh
           ? "Data unavailable"
-          : `${portCorridors.filter((item) => item.status !== "stable").length}/${portCorridors.length} • ${maritimeSecurity.vessels.length}`,
+          : `${portCorridors.filter((item) => item.status !== "stable").length}/${portCorridors.length} • ${maritimeSecurity.freshness.isFresh ? maritimeSecurity.vessels.length : "n/a"}`,
       ),
       action:
         actionFromMaritimeContact(topMaritimeContact) ??
@@ -2097,17 +2130,17 @@ export async function buildGovernorBrief(
 
   // A concern whose feeds are all silent is unknown, not calm.
   const isBlind = (concern: (typeof concernSpecs)[number]) =>
-    concern.status !== "intervene" && concern.freshness?.isFresh === false;
+    concern.unread || (concern.status !== "intervene" && concern.freshness?.isFresh === false);
   const measuredConcerns = concernSpecs.filter((concern) => !isBlind(concern));
   const topConcerns = concernSpecs.map(
     (concern): GovernorConcern => ({
       id: concern.id,
       label: concern.label,
       status: isBlind(concern) ? "watch" : concern.status,
-      summary: isBlind(concern)
+      summary: isBlind(concern) && !concern.unread
         ? `No record for ${concern.label.toLowerCase()} right now.`
         : concern.summary,
-      whyNow: isBlind(concern) ? "Its feeds are not reporting." : concern.whyNow,
+      whyNow: isBlind(concern) && !concern.unread ? "Its feeds are not reporting." : concern.whyNow,
       metricLabel: concern.metric.label,
       metricValue: concern.metric.value,
       action: concern.action,
@@ -2117,7 +2150,7 @@ export async function buildGovernorBrief(
     }),
   );
 
-  const mostlyBlind = measuredConcerns.length * 2 < concernSpecs.length;
+  const mostlyBlind = measuredConcerns.length * 2 <= concernSpecs.length;
   const postureLevel =
     measuredConcerns.some((concern) => concern.status === "intervene")
       ? "intervene"

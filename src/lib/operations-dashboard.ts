@@ -205,6 +205,7 @@ function buildCityTransferSnapshot(input: {
 
 function buildTrafficConstraint(input: {
   reporting: boolean;
+  modeled: boolean;
   eventCount: number;
   transferGap: number | null;
 }): OperationsConstraint {
@@ -223,17 +224,17 @@ function buildTrafficConstraint(input: {
     summary: !input.reporting
       ? "No record from Longdo/ITIC traffic feed right now."
       : input.eventCount >= 3
-        ? "Confirmed Phuket road events are already strong enough to threaten transfer timing."
+        ? "Road events are already strong enough to threaten transfer timing."
         : input.eventCount > 0
           ? "Road friction is visible and should stay in the transfer picture."
           : "No confirmed road incidents in Phuket in this feed.",
     metrics: [
-      { label: "Live events", value: input.reporting ? String(input.eventCount) : "n/a" },
+      { label: "Road events", value: input.reporting ? String(input.eventCount) : "n/a" },
       { label: "Transfer gap", value: input.transferGap === null ? "n/a" : `${gap > 0 ? "+" : ""}${gap} pax/h` },
     ],
     sourceSummary: {
       label: "Longdo traffic feed",
-      mode: input.reporting ? "live" : "degraded",
+      mode: input.modeled ? "modeled" : input.reporting ? "live" : "degraded",
       sources: ["Longdo/ITIC", "Transfer gap model"],
       note: "Traffic friction uses confirmed Phuket events plus transfer demand pressure.",
     },
@@ -424,7 +425,7 @@ function buildActions(input: {
       : input.traffic.status !== "stable"
       ? "Keep Patong Hill and airport access in the active road watch until the transfer gap narrows."
       : "No road incidents in the Longdo feed. Keep the normal watch on Patong Hill and the airport road.",
-    input.weather.mode === "degraded"
+    input.weather.mode === "degraded" && input.weather.status !== "intervene"
       ? "The weather feed is not reporting. Check the sea and wind with the piers before boarding."
       : input.weather.status !== "stable"
       ? "Hold pier messaging tight and keep boarding windows matched to the weather picture."
@@ -587,7 +588,9 @@ function applyTouchpointScenario(
           ? touchpoint.status
           : modeledTouchpointStatus(transferSlackMinutes),
       summary:
-        scenario === "tourism-surge-weekend"
+        touchpoint.nextDepartureAt === null
+          ? touchpoint.summary
+          : scenario === "tourism-surge-weekend"
           ? "Passenger lift is heavy and the bus-to-boat join needs queue discipline before the next departure wave."
           : scenario === "red-monsoon-day"
             ? "Weather drag is collapsing the handoff window. This pier needs active control on buses, boarding, and departures."
@@ -790,6 +793,7 @@ export async function loadOperationsDashboard(options?: {
   }), scenario);
   const effectiveTrafficEvents = scenarioTrafficEventCount(traffic.events.length, scenario);
   const trafficFriction = buildTrafficConstraint({
+    modeled: traffic.status === "scenario",
     reporting: traffic.status === "ok" || traffic.status === "scenario",
     eventCount: effectiveTrafficEvents,
     transferGap: cityTransferSupply.gapRate,

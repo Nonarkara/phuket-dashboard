@@ -129,7 +129,25 @@ try {
   const gauges = await m.loadLopburiFlood(null);
   globalThis.fetch = dead;
   assert.deepEqual(gauges.stations.map((s) => s.status).sort(), ["normal", "normal", "warning"]);
+  assert.equal(m.toStations([], [{ station: at, rain_24h: 17 }])[0].capacity, null);
   assert.deepEqual([gauges.stations[0].capacityPct, gauges.summary.basinPosture], [21, "elevated"]);
+
+  // Half a reading is not calm: waves answer, wind and everything else is silent.
+  const clock = Date.now;
+  Date.now = () => clock() + 120_000; // past the one-minute memory of a failure
+  globalThis.fetch = async (url) => {
+    if (!String(url).includes("marine-api.open-meteo.com")) throw new Error("offline");
+    return Response.json({ current: { wave_height: 0.4, swell_wave_height: 0.3 } });
+  };
+  const half = await m.buildGovernorBrief({ scenario: "live" });
+  globalThis.fetch = dead;
+  Date.now = clock;
+  assert.equal(half.posture.label, "Not enough live data");
+  const sea = half.topConcerns.filter((c) => ["monsoon-risk", "marine-route-status"].includes(c.id));
+  assert.deepEqual(sea.map((c) => [c.status, /n\/a/.test(c.metricValue)]), [["watch", true], ["watch", true]]);
+  assert.match(sea[0].summary, /No wind reading/);
+  assert.ok(half.corridorPriorities.every((c) => !c.summary.includes("elevated")), "a missing reading is not pressure");
+  assert.ok(half.corridorPriorities.every((c) => c.status !== "stable" || !/coast|pier|corridor/i.test(c.whyNow)));
 
   // One request per reading, however many panels ask, and a failure is retried later.
   const offline = globalThis.fetch;

@@ -118,10 +118,14 @@ export default function SignalTicker({
       value: freshMarine.length ? `${freshMarine.length} zones` : "n/a",
       delta: !freshMarine.length
         ? "n/a"
-        : freshMarine.some((c) => c.status === "intervene") ? "alert" : "normal",
+        : freshMarine.some((c) => c.status === "intervene")
+          ? "alert"
+          : freshMarine.some((c) => c.status === "watch") ? "watch" : "normal",
       tone: !freshMarine.length
         ? "neutral" as const
-        : freshMarine.some((c) => c.status === "intervene") ? "up" as const : "down" as const,
+        : freshMarine.some((c) => c.status === "intervene")
+          ? "up" as const
+          : freshMarine.some((c) => c.status === "watch") ? "neutral" as const : "down" as const,
     },
     {
       id: "vibes",

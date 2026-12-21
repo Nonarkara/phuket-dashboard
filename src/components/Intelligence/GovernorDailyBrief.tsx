@@ -669,7 +669,7 @@ function isWinnableMetric(value: string | undefined | null): boolean {
   if (!value) return false;
   const v = value.trim().toLowerCase();
   if (!v) return false;
-  if (v.includes("data unavailable") || v === "--" || v === "—") return false;
+  if (v.includes("data unavailable") || v.includes("n/a") || v === "--" || v === "—") return false;
   if (v === "0" || v === "0/0" || v === "0 / 0") return false;
   return true;
 }
