@@ -38,7 +38,7 @@ export default function LopburiTicker({
               ? "#f59e0b"
               : "var(--ink)",
       });
-      out.push({
+      if (flood.dam) out.push({
         text: `PA SAK JOLASID ${flood.dam.storagePct}% (${flood.dam.storageMcm}/${flood.dam.capacityMcm} MCM) · release ${flood.dam.releaseMcm} MCM/d`,
         color: flood.dam.spillwayOpen ? "#f59e0b" : "var(--ink)",
       });

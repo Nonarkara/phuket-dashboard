@@ -22,7 +22,7 @@ export interface LopburiFloodStation {
   capacityPct: number; // % of bank capacity used
   status: FloodStationStatus;
   trend: "rising" | "falling" | "stable";
-  rainfall24h: number; // mm
+  rainfall24h: number | null; // mm
   discharge: number | null; // m3/s
   agency: string;
   advice: string;
@@ -45,17 +45,17 @@ export interface LopburiDamStatus {
 export interface LopburiFloodSummary {
   stationsReporting: number;
   stationsWarning: number; // warning + critical
-  maxRainfall24h: number;
-  basinPosture: "normal" | "elevated" | "severe";
+  maxRainfall24h: number | null;
+  basinPosture: "normal" | "elevated" | "severe" | "unknown";
   headline: string;
 }
 
 export interface LopburiFloodResponse {
   generatedAt: string;
-  source: "live" | "scenario" | "modeled";
+  source: "live" | "scenario" | "unavailable";
   attribution: string;
   summary: LopburiFloodSummary;
-  dam: LopburiDamStatus;
+  dam: LopburiDamStatus | null; // null: the dam feed did not answer
   stations: LopburiFloodStation[];
 }
 

@@ -431,7 +431,7 @@ export default function LopburiMap({
                 )}
                 <div className="flex justify-between font-mono">
                   <span>RAIN 24H</span>
-                  <span className="text-[var(--ink)]">{selection.station.rainfall24h} mm</span>
+                  <span className="text-[var(--ink)]">{selection.station.rainfall24h === null ? "n/a" : `${selection.station.rainfall24h} mm`}</span>
                 </div>
                 <div className="flex justify-between font-mono">
                   <span>CAPACITY</span>

@@ -3,10 +3,11 @@
 //   - ThaiWater / HII API v3 (province_code=16): telemetric water levels
 //     and 24h rainfall — https://api-v3.thaiwater.net
 //   - ThaiWater dam telemetry for Pa Sak Jolasid reservoir storage
-// Degrades to deterministic scenario data (same scenario ids as the
-// Phuket dashboard) and to modeled reference data when offline.
+// The three named drills use modeled data. Live mode never does: a silent
+// feed comes back empty.
 
 import { cached } from "../cache";
+import { statusFromRain, statusFromSituation } from "../../modules/thailand/thai-flood-stations";
 import type {
   LopburiDamStatus,
   LopburiFloodResponse,
@@ -42,6 +43,7 @@ interface ThaiWaterWL {
   waterlevel_msl?: string | number | null;
   discharge?: string | number | null;
   situation_level?: number;
+  storage_percent?: string | number | null;
   river_name?: string;
   agency?: { agency_shortname?: { th?: string; en?: string } };
   station?: {
@@ -74,19 +76,19 @@ function num(v: unknown): number {
 async function fetchLiveStations(): Promise<LopburiFloodStation[]> {
   const headers = { "User-Agent": "LopburiDashboard/1.0" };
   const [wlRes, rainRes] = await Promise.all([
-    fetch(WL_URL, { headers, signal: AbortSignal.timeout(9000) }),
-    fetch(RAIN_URL, { headers, signal: AbortSignal.timeout(9000) }),
+    fetch(WL_URL, { headers, signal: AbortSignal.timeout(9000) }).catch(() => null),
+    fetch(RAIN_URL, { headers, signal: AbortSignal.timeout(9000) }).catch(() => null),
   ]);
 
-  const wlJson = wlRes.ok ? await wlRes.json() : null;
-  const rainJson = rainRes.ok ? await rainRes.json() : null;
+  const wlJson = wlRes?.ok ? await wlRes.json() : null;
+  const rainJson = rainRes?.ok ? await rainRes.json() : null;
   const wlList: ThaiWaterWL[] = wlJson?.waterlevel_data?.data ?? [];
   const rainList: ThaiWaterRain[] = rainJson?.data ?? [];
 
   const rainByName = new Map<string, number>();
   for (const r of rainList) {
     const name = r.station?.tele_station_name?.th || "";
-    if (name) rainByName.set(name, num(r.rain_24h));
+    if (name && r.rain_24h != null && r.rain_24h !== "") rainByName.set(name, num(r.rain_24h));
   }
 
   const stations: LopburiFloodStation[] = [];
@@ -94,19 +96,17 @@ async function fetchLiveStations(): Promise<LopburiFloodStation[]> {
   for (const item of wlList) {
     const st = item.station;
     if (!st?.tele_station_lat || !st?.tele_station_long) continue;
+    if (item.waterlevel_msl == null || item.waterlevel_msl === "") continue; // no reading
 
     const name = st.tele_station_name?.th || st.tele_station_name?.en || `Station ${st.id}`;
     const wl = num(item.waterlevel_msl);
-    const bank = st.min_bank || (st.ground_level ? st.ground_level + 3 : 0);
-    const capacityPct = bank > 0 ? Math.min(100, Math.max(0, Math.round((wl / bank) * 100))) : 0;
-    const sit = item.situation_level ?? 1;
+    const bank = st.min_bank || 0; // never guess a bank height
+    // ThaiWater's own reading of the channel. Both heights are above sea level, so
+    // dividing one by the other says nothing about how full it is.
+    const capacityPct = Math.round(num(item.storage_percent));
+    const status = statusFromSituation(item.situation_level);
 
-    let status: FloodStationStatus = "normal";
-    if (sit >= 4 || (bank > 0 && wl >= bank)) status = "critical";
-    else if (sit === 3 || (bank > 0 && wl >= bank * 0.85)) status = "warning";
-    else if (sit === 2 || (bank > 0 && wl >= bank * 0.7)) status = "watch";
-
-    const rain24h = rainByName.get(st.tele_station_name?.th || "") ?? 0;
+    const rain24h = rainByName.get(st.tele_station_name?.th || "") ?? null;
 
     stations.push({
       id: `tw-wl-${st.id}`,
@@ -119,8 +119,8 @@ async function fetchLiveStations(): Promise<LopburiFloodStation[]> {
       bankLevelMsl: Math.round(bank * 100) / 100,
       capacityPct,
       status,
-      trend: rain24h > 25 ? "rising" : "stable",
-      rainfall24h: Math.round(rain24h * 10) / 10,
+      trend: (rain24h ?? 0) > 25 ? "rising" : "stable",
+      rainfall24h: rain24h === null ? null : Math.round(rain24h * 10) / 10,
       discharge: num(item.discharge) || null,
       agency: item.agency?.agency_shortname?.en || "RID",
       advice: adviceFor(status),
@@ -141,11 +141,9 @@ async function fetchLiveStations(): Promise<LopburiFloodStation[]> {
     ) {
       continue;
     }
+    if (r.rain_24h == null || r.rain_24h === "") continue; // no reading
     const rain24h = num(r.rain_24h);
-    let status: FloodStationStatus = "normal";
-    if (rain24h >= 90) status = "critical";
-    else if (rain24h >= 60) status = "warning";
-    else if (rain24h >= 35) status = "watch";
+    const status = statusFromRain(rain24h);
 
     stations.push({
       id: `tw-rain-${st.id}`,
@@ -196,7 +194,7 @@ async function fetchLiveDam(): Promise<LopburiDamStatus | null> {
     const en = (d.dam?.dam_name?.en ?? "").toLowerCase();
     return th.includes("ป่าสัก") || en.includes("pasak") || en.includes("pa sak");
   });
-  if (!pasak) return null;
+  if (!pasak || pasak.dam_storage == null || pasak.dam_storage === "") return null;
 
   const capacity = pasak.dam?.normal_storage || 960;
   const storage = num(pasak.dam_storage);
@@ -348,23 +346,31 @@ function buildModelDam(tuning: ScenarioTuning): LopburiDamStatus {
 
 function summarize(
   stations: LopburiFloodStation[],
-  dam: LopburiDamStatus,
+  dam: LopburiDamStatus | null,
   headline?: string,
 ): LopburiFloodSummary {
   const warning = stations.filter((s) => s.status === "warning" || s.status === "critical").length;
   const critical = stations.filter((s) => s.status === "critical").length;
-  const maxRain = stations.reduce((m, s) => Math.max(m, s.rainfall24h), 0);
+  const rain = stations.flatMap((s) => (s.rainfall24h === null ? [] : [s.rainfall24h]));
   const posture: LopburiFloodSummary["basinPosture"] =
-    critical > 0 || dam.storagePct >= 90 ? "severe" : warning > 0 || dam.storagePct >= 80 ? "elevated" : "normal";
+    stations.length === 0
+      ? "unknown"
+      : critical > 0 || (dam?.storagePct ?? 0) >= 90
+        ? "severe"
+        : warning > 0 || (dam?.storagePct ?? 0) >= 80
+          ? "elevated"
+          : "normal";
 
   return {
     stationsReporting: stations.length,
     stationsWarning: warning,
-    maxRainfall24h: Math.round(maxRain * 10) / 10,
+    maxRainfall24h: rain.length > 0 ? Math.max(...rain) : null,
     basinPosture: posture,
     headline:
       headline ??
-      (posture === "severe"
+      (posture === "unknown"
+        ? "No record from ThaiWater right now."
+        : posture === "severe"
         ? `${critical} station(s) critical — basin flood posture SEVERE.`
         : posture === "elevated"
           ? `${warning} station(s) at warning — basin posture elevated, monitor 3-hourly.`
@@ -400,31 +406,16 @@ export async function loadLopburiFlood(
         fetchLiveDam().catch(() => null),
       ]);
     } catch {
-      // fall through to modeled
+      // both feeds stay empty
     }
 
-    if (stations.length === 0) {
-      const tuning = SCENARIO_TUNING["tourism-surge-weekend"];
-      const modelStations = buildModelStations(tuning);
-      const modelDam = dam ?? buildModelDam(tuning);
-      return {
-        generatedAt: new Date().toISOString(),
-        source: "modeled" as const,
-        attribution: `${ATTRIBUTION} (reference model — live feed unreachable)`,
-        summary: summarize(modelStations, modelDam),
-        dam: modelDam,
-        stations: modelStations,
-      };
-    }
-
-    const finalDam = dam ?? buildModelDam(SCENARIO_TUNING["tourism-surge-weekend"]);
     stations.sort((a, b) => b.capacityPct - a.capacityPct);
     return {
       generatedAt: new Date().toISOString(),
-      source: "live" as const,
+      source: stations.length > 0 ? ("live" as const) : ("unavailable" as const),
       attribution: ATTRIBUTION,
-      summary: summarize(stations, finalDam),
-      dam: finalDam,
+      summary: summarize(stations, dam),
+      dam,
       stations,
     };
   });

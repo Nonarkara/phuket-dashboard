@@ -103,7 +103,10 @@ export default function FloodOpsPanel({ data }: { data: LopburiFloodResponse | n
       ? "#ef4444"
       : summary.basinPosture === "elevated"
         ? "#f59e0b"
-        : "#22c55e";
+        : summary.basinPosture === "normal"
+          ? "#22c55e"
+          : "var(--dim)";
+  const reporting = stations.length > 0;
 
   const advisories = stations
     .filter((s) => s.status === "warning" || s.status === "critical")
@@ -124,24 +127,24 @@ export default function FloodOpsPanel({ data }: { data: LopburiFloodResponse | n
             </div>
           </div>
           <span className="live-badge">
-            {data.source === "live" ? "LIVE" : data.source === "scenario" ? "SCENARIO" : "MODEL"}
+            {data.source === "live" ? "LIVE" : data.source === "scenario" ? "SCENARIO" : "NO FEED"}
           </span>
         </div>
 
         {/* KPI row */}
         <div className={`mt-2 grid grid-cols-4 divide-x divide-[var(--line)] border border-[var(--line)] text-center font-mono ${is4K ? "text-[12px]" : "text-[9px]"}`}>
           <div className="px-1 py-1.5">
-            <div className="text-[var(--ink)] font-bold">{summary.stationsReporting}</div>
+            <div className="text-[var(--ink)] font-bold">{reporting ? summary.stationsReporting : "n/a"}</div>
             <div className={`uppercase tracking-wider text-[var(--dim)] ${is4K ? "text-[9px]" : "text-[6px]"}`}>stations</div>
           </div>
           <div className="px-1 py-1.5">
             <div className="font-bold" style={{ color: summary.stationsWarning > 0 ? "#ef4444" : "var(--ink)" }}>
-              {summary.stationsWarning}
+              {reporting ? summary.stationsWarning : "n/a"}
             </div>
             <div className={`uppercase tracking-wider text-[var(--dim)] ${is4K ? "text-[9px]" : "text-[6px]"}`}>warn+</div>
           </div>
           <div className="px-1 py-1.5">
-            <div className="text-[var(--ink)] font-bold">{summary.maxRainfall24h}</div>
+            <div className="text-[var(--ink)] font-bold">{summary.maxRainfall24h ?? "n/a"}</div>
             <div className={`uppercase tracking-wider text-[var(--dim)] ${is4K ? "text-[9px]" : "text-[6px]"}`}>max mm/24h</div>
           </div>
           <div className="px-1 py-1.5">
@@ -163,14 +166,16 @@ export default function FloodOpsPanel({ data }: { data: LopburiFloodResponse | n
           <div className="flex items-center justify-between">
             <div className={`flex items-center gap-1.5 font-bold uppercase tracking-[0.14em] text-[var(--dim)] ${is4K ? "text-[11px]" : "text-[8px]"}`}>
               <Droplets size={is4K ? 14 : 10} className="text-[var(--cool)]" />
-              {dam.name}
+              Pa Sak Jolasid Dam
             </div>
-            {dam.spillwayOpen && (
+            {dam?.spillwayOpen && (
               <span className={`border border-[#ef4444] px-1 py-px font-bold uppercase tracking-[0.1em] text-[#ef4444] ${is4K ? "text-[9px]" : "text-[7px]"}`}>
                 elevated release
               </span>
             )}
           </div>
+          {dam ? (
+          <>
           <div className={`mt-2 flex items-baseline gap-2 font-mono ${is4K ? "text-[24px]" : "text-[18px]"}`}>
             <span className="font-bold text-[var(--ink)]">{dam.storagePct}%</span>
             <span className={`text-[var(--dim)] ${is4K ? "text-[12px]" : "text-[9px]"}`}>
@@ -197,6 +202,12 @@ export default function FloodOpsPanel({ data }: { data: LopburiFloodResponse | n
           <p className={`mt-1.5 leading-4 text-[var(--muted)] ${is4K ? "text-[12px] leading-5" : "text-[8px]"}`}>
             {dam.downstreamNote}
           </p>
+          </>
+          ) : (
+            <p className={`mt-1.5 leading-4 text-[var(--muted)] ${is4K ? "text-[12px] leading-5" : "text-[11px]"}`}>
+              No record from the dam feed right now.
+            </p>
+          )}
         </div>
 
         {/* Advisories */}
@@ -221,7 +232,7 @@ export default function FloodOpsPanel({ data }: { data: LopburiFloodResponse | n
         {/* Station list */}
         <div className="px-3 pt-2">
           <div className={`font-bold uppercase tracking-[0.14em] text-[var(--dim)] ${is4K ? "text-[11px]" : "text-[8px]"}`}>
-            Telemetry stations — by bank capacity
+            Telemetry stations, fullest first
           </div>
         </div>
         <div className="divide-y divide-[var(--line)]">

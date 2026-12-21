@@ -73,7 +73,7 @@ export default function LopburiTopBar({
   const is4K = useWarRoomScale();
   const posture = flood?.summary.basinPosture ?? null;
   const postureColor =
-    posture === "severe" ? "#ef4444" : posture === "elevated" ? "#f59e0b" : "#22c55e";
+    posture === "severe" ? "#ef4444" : posture === "elevated" ? "#f59e0b" : posture === "normal" ? "#22c55e" : "var(--dim)";
 
   return (
     <header className="flex items-stretch border-b border-[var(--line)] bg-[var(--bg-surface)]">
@@ -98,11 +98,11 @@ export default function LopburiTopBar({
       />
       <Chip
         label="Stations warn+"
-        value={flood ? `${flood.summary.stationsWarning}/${flood.summary.stationsReporting}` : "—"}
+        value={flood?.stations.length ? `${flood.summary.stationsWarning}/${flood.summary.stationsReporting}` : "—"}
         color={flood && flood.summary.stationsWarning > 0 ? "#ef4444" : undefined}
         is4K={is4K}
       />
-      <Chip label="Pa Sak storage" value={flood ? `${flood.dam.storagePct}%` : "—"} is4K={is4K} />
+      <Chip label="Pa Sak storage" value={flood?.dam ? `${flood.dam.storagePct}%` : "—"} is4K={is4K} />
       <Chip
         label="Mentions"
         value={social ? `${social.counts.total}` : "—"}
