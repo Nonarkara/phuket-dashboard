@@ -28,10 +28,10 @@ build() {
   npm ci --no-audit --no-fund && npm run build
 }
 
+# Safe to run again if it was itself cut short.
 go_back() {
-  rm -rf .next node_modules
-  mv .previous/next .next
-  mv .previous/node_modules node_modules
+  if [ -d .previous/next ]; then rm -rf .next; mv .previous/next .next; fi
+  if [ -d .previous/node_modules ]; then rm -rf node_modules; mv .previous/node_modules node_modules; fi
   rm -rf .previous
 }
 
@@ -100,10 +100,12 @@ EOF
     git pull --ff-only
     # ponytail: rebuilds in place, so pages can stutter for about a minute.
     # Build in a second checkout and swap if that ever matters.
-    rm -rf .previous
-    mkdir .previous
-    cp -cR .next .previous/next
-    cp -cR node_modules .previous/node_modules
+    if [ -d .previous ]; then echo "The last update was cut short. Restoring that build first."; go_back; fi
+    rm -rf .previous.tmp
+    mkdir .previous.tmp
+    cp -cR .next .previous.tmp/next
+    cp -cR node_modules .previous.tmp/node_modules
+    mv .previous.tmp .previous
     if build && launchctl kickstart -k "$JOB" && wait_healthy; then
       rm -rf .previous
     else
