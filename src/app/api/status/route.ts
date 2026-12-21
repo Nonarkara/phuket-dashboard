@@ -12,16 +12,11 @@ export async function GET() {
     version: "7.0.0",
     name: "Phuket Dashboard",
     standalone: true,
-    signal_strength: 0.98,
     services: {
-      database: process.env.DATABASE_URL ? "configured" : "fallback",
+      database: process.env.DATABASE_URL ? "configured" : "not configured",
       supabase: isSupabaseConfigured() ? "active" : "not configured (no trend history)",
       basemap: hasMapboxToken ? "configured" : "missing",
       intelligence_cache: process.env.DATABASE_URL ? "hybrid" : "memory",
-      global_feeds: "active",
-      camera_pipeline: "active",
-      satellite_imagery: "active",
-      satellite_toolkit: "active",
     },
   });
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { openMeteo } from "../../../lib/open-meteo";
 import {
   loadLatestStoredAirQualitySnapshots,
   persistAirQualitySnapshots,
@@ -73,9 +74,9 @@ async function fetchGistdaPhuket(): Promise<AirQualityPoint[]> {
   for (const a of amphoeList) {
     const amphoeName = String((a as Record<string, unknown>).ap_en ?? "");
     const rawPm25 = (a as Record<string, unknown>).pm25;
-    const pm25 = typeof rawPm25 === "number" ? rawPm25 : 0;
     const coords = AMPHOE_COORDS[amphoeName];
-    if (!coords) continue;
+    if (!coords || typeof rawPm25 !== "number") continue; // no reading is not clean air
+    const pm25 = rawPm25;
     const aqi = pm25ToAqi(pm25);
     mapped.push({
       label: coords.label,
@@ -107,28 +108,24 @@ async function fetchRegionalPoint(
   lat: number,
   lng: number,
 ): Promise<AirQualityPoint | null> {
-  try {
-    const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&current=us_aqi,pm2_5`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
-    if (!res.ok) return null;
-    const payload = (await res.json()) as {
-      current?: { time?: string; us_aqi?: number; pm2_5?: number };
-    };
-    const aqi = payload.current?.us_aqi;
-    const pm25 = payload.current?.pm2_5;
-    if (typeof aqi !== "number" || typeof pm25 !== "number") return null;
-    return {
-      label, lat, lng, aqi,
-      pm25: Math.round(pm25 * 10) / 10,
-      category: getCategory(aqi),
-      observedAt: payload.current?.time
-        ? new Date(payload.current.time).toISOString()
-        : new Date().toISOString(),
-      source: "Open-Meteo",
-    };
-  } catch {
-    return null;
-  }
+  const payload = await openMeteo<{
+    current?: { time?: string; us_aqi?: number; pm2_5?: number };
+  }>(
+    `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&current=us_aqi,pm2_5`,
+  );
+  const aqi = payload?.current?.us_aqi;
+  const pm25 = payload?.current?.pm2_5;
+  if (typeof aqi !== "number" || typeof pm25 !== "number") return null;
+  return {
+    label, lat, lng, aqi,
+    pm25: Math.round(pm25 * 10) / 10,
+    category: getCategory(aqi),
+    // Open-Meteo sends GMT without saying so.
+    observedAt: payload?.current?.time
+      ? new Date(`${payload.current.time}Z`).toISOString()
+      : new Date().toISOString(),
+    source: "Open-Meteo",
+  };
 }
 
 export const dynamic = "force-dynamic";

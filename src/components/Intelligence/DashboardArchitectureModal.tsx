@@ -39,7 +39,6 @@ interface DashboardArchitectureModalProps {
 interface StatusPayload {
   status: string;
   version: string;
-  signal_strength: number;
   services: Record<string, string>;
 }
 
@@ -52,7 +51,6 @@ function isStatusPayload(value: unknown): value is StatusPayload {
     isRecord(value) &&
     typeof value.status === "string" &&
     typeof value.version === "string" &&
-    typeof value.signal_strength === "number" &&
     isRecord(value.services) &&
     Object.values(value.services).every((service) => typeof service === "string")
   );
@@ -491,7 +489,7 @@ function RuntimeTab({
                 icon={<Network size={18} />}
                 label="Runtime status"
                 value={statusPayload.status}
-                helper={`Version ${statusPayload.version} with signal strength ${statusPayload.signal_strength.toFixed(2)}.`}
+                helper={`Version ${statusPayload.version}.`}
               />
               <SummaryCard
                 icon={<Database size={18} />}

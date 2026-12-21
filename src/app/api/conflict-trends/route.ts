@@ -9,27 +9,15 @@ interface ProvincialTrendRow {
   previous: number;
 }
 
-interface FatalityTrendRow {
-  label: string;
-  fatalities: number;
-}
-
-const fallbackData: ConflictTrendsResponse = {
-  provincialData: {
-    labels: ["Phuket", "Phang Nga", "Krabi", "Ranong", "Surat Thani", "Trang"],
-    current: [26, 18, 14, 11, 17, 9],
-    yoy: [19, 14, 11, 8, 13, 6],
-  },
-  fatalities: {
-    labels: ["Week 1", "Week 2", "Week 3", "Week 4", "Week 5", "Week 6"],
-    data: [18, 26, 31, 22, 35, 28],
-  },
+const noData: ConflictTrendsResponse = {
+  provincialData: { labels: [], current: [], yoy: [] },
+  // No source counts deaths here. This used to return average rainfall under this name.
+  fatalities: { labels: [], data: [] },
 };
 
 export async function GET() {
   try {
-    const [provincialRes, fatalityRes] = await Promise.all([
-      query<ProvincialTrendRow>(`
+    const provincialRes = await query<ProvincialTrendRow>(`
         WITH location_buckets AS (
           SELECT
             COALESCE(location, 'Unspecified') AS label,
@@ -48,35 +36,10 @@ export async function GET() {
         WHERE current > 0 OR previous > 0
         ORDER BY current DESC, previous DESC, label ASC
         LIMIT 6
-      `),
-      query<FatalityTrendRow>(`
-        WITH weeks AS (
-          SELECT generate_series(
-            date_trunc('week', CURRENT_DATE) - INTERVAL '5 weeks',
-            date_trunc('week', CURRENT_DATE),
-            INTERVAL '1 week'
-          )::date AS week_start
-        ),
-        weekly_rainfall AS (
-          SELECT
-            date_trunc('week', ref_date)::date AS week_start,
-            COALESCE(AVG(value), 0)::int AS fatalities
-          FROM rainfall_data
-          WHERE ref_date >= CURRENT_DATE - INTERVAL '42 days'
-          GROUP BY 1
-        )
-        SELECT
-          to_char(weeks.week_start, 'Mon DD') AS label,
-          COALESCE(weekly_rainfall.fatalities, 0)::int AS fatalities
-        FROM weeks
-        LEFT JOIN weekly_rainfall
-          ON weeks.week_start = weekly_rainfall.week_start
-        ORDER BY weeks.week_start
-      `),
-    ]);
+      `);
 
-    if (provincialRes.rows.length === 0 || fatalityRes.rows.length === 0) {
-      return NextResponse.json(fallbackData);
+    if (provincialRes.rows.length === 0) {
+      return NextResponse.json(noData);
     }
 
     const response: ConflictTrendsResponse = {
@@ -85,15 +48,12 @@ export async function GET() {
         current: provincialRes.rows.map((row) => row.current),
         yoy: provincialRes.rows.map((row) => row.previous),
       },
-      fatalities: {
-        labels: fatalityRes.rows.map((row) => row.label),
-        data: fatalityRes.rows.map((row) => row.fatalities),
-      },
+      fatalities: noData.fatalities,
     };
 
     return NextResponse.json(response);
   } catch (error: unknown) {
     if (isDatabaseConfigured) console.error("Conflict trends query error:", getErrorMessage(error));
-    return NextResponse.json(fallbackData);
+    return NextResponse.json(noData);
   }
 }

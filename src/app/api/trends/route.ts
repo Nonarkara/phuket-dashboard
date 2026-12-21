@@ -102,7 +102,7 @@ async function fetchGoogleTrendsRSS(url: string): Promise<TrendItem[]> {
       items.push({
         keyword: title,
         category: categorizeKeyword(title),
-        traffic: trafficMatch?.[1] ?? "10K+",
+        traffic: trafficMatch?.[1] ?? "n/a",
         trendDirection: "up",
         relatedCountries: ["Thailand"],
         source: "Google Trends",
@@ -115,136 +115,15 @@ async function fetchGoogleTrendsRSS(url: string): Promise<TrendItem[]> {
   }
 }
 
-const CURATED_TOPICS: TrendItem[] = [
-  {
-    keyword: "Phuket weather",
-    category: "weather",
-    traffic: "200K+",
-    trendDirection: "up",
-    relatedCountries: ["Thailand"],
-    source: "Google Trends",
-  },
-  {
-    keyword: "Patong traffic",
-    category: "traffic",
-    traffic: "50K+",
-    trendDirection: "up",
-    relatedCountries: ["Thailand"],
-    source: "Google Trends",
-  },
-  {
-    keyword: "Phuket airport",
-    category: "traffic",
-    traffic: "100K+",
-    trendDirection: "up",
-    relatedCountries: ["Thailand", "Singapore"],
-    source: "Google Trends",
-  },
-  {
-    keyword: "Kata beach waves",
-    category: "marine",
-    traffic: "20K+",
-    trendDirection: "up",
-    relatedCountries: ["Thailand"],
-    source: "Google Trends",
-  },
-  {
-    keyword: "Phuket hotel occupancy",
-    category: "economy",
-    traffic: "10K+",
-    trendDirection: "stable",
-    relatedCountries: ["Thailand"],
-    source: "Google Trends",
-  },
-  {
-    keyword: "Andaman monsoon",
-    category: "weather",
-    traffic: "50K+",
-    trendDirection: "up",
-    relatedCountries: ["Thailand", "Malaysia"],
-    source: "Google Trends",
-  },
-  {
-    keyword: "Krabi ferry",
-    category: "marine",
-    traffic: "20K+",
-    trendDirection: "stable",
-    relatedCountries: ["Thailand"],
-    source: "Google Trends",
-  },
-  {
-    keyword: "Phang Nga rain",
-    category: "weather",
-    traffic: "10K+",
-    trendDirection: "up",
-    relatedCountries: ["Thailand"],
-    source: "Google Trends",
-  },
-  {
-    keyword: "Phuket old town tourism",
-    category: "tourism",
-    traffic: "20K+",
-    trendDirection: "up",
-    relatedCountries: ["Thailand"],
-    source: "Google Trends",
-  },
-  {
-    keyword: "Rawai pier boats",
-    category: "marine",
-    traffic: "10K+",
-    trendDirection: "stable",
-    relatedCountries: ["Thailand"],
-    source: "Google Trends",
-  },
-  {
-    keyword: "Southern Thailand diesel price",
-    category: "economy",
-    traffic: "10K+",
-    trendDirection: "down",
-    relatedCountries: ["Thailand"],
-    source: "Google Trends",
-  },
-  {
-    keyword: "Phuket weekend arrivals",
-    category: "tourism",
-    traffic: "50K+",
-    trendDirection: "up",
-    relatedCountries: ["Thailand", "Singapore", "Malaysia"],
-    source: "Google Trends",
-  },
-];
-
+/** Only searches Google reports today. An empty list means nothing local is trending. */
 export async function GET() {
-  try {
-    const liveTrends = await fetchGoogleTrendsRSS(GOOGLE_TRENDS_RSS_TH);
-    const allTrends = [...liveTrends, ...CURATED_TOPICS];
-    const seen = new Set<string>();
-    const unique = allTrends.filter((item) => {
-      const key = item.keyword.toLowerCase();
-      if (seen.has(key)) {
-        return false;
-      }
-      seen.add(key);
-      return true;
-    });
+  const searches = (item: TrendItem) => parseInt(item.traffic.replace(/[^0-9]/g, ""), 10) || 0;
+  const live = await fetchGoogleTrendsRSS(GOOGLE_TRENDS_RSS_TH);
+  const unique = [...new Map(live.map((item) => [item.keyword.toLowerCase(), item])).values()];
 
-    const sorted = unique.sort((a, b) => {
-      const trafficA = parseInt(a.traffic.replace(/[^0-9]/g, ""), 10) || 0;
-      const trafficB = parseInt(b.traffic.replace(/[^0-9]/g, ""), 10) || 0;
-      return trafficB - trafficA;
-    });
-
-    return NextResponse.json({
-      keywords: sorted.slice(0, 12),
-      lastUpdated: new Date().toISOString(),
-      source: "Google Trends RSS (TH) + curated Phuket/Andaman topics",
-    });
-  } catch (error: unknown) {
-    console.error("Trends error:", error instanceof Error ? error.message : error);
-    return NextResponse.json({
-      keywords: CURATED_TOPICS,
-      lastUpdated: new Date().toISOString(),
-      source: "Curated Phuket/Andaman topic monitoring",
-    });
-  }
+  return NextResponse.json({
+    keywords: unique.sort((a, b) => searches(b) - searches(a)).slice(0, 12),
+    lastUpdated: new Date().toISOString(),
+    source: "Google Trends RSS (TH)",
+  });
 }
