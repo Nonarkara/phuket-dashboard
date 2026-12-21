@@ -50,9 +50,4 @@ export const thailandAdmin: ModuleDefinition<ThaiProvince[]> = {
       area: p.area ?? null,
     }));
   },
-
-  mockData: [
-    { id: 1, nameEn: "Bangkok", nameTh: "กรุงเทพมหานคร", region: "Central", population: 5676648, area: 1568.7 },
-    { id: 83, nameEn: "Phuket", nameTh: "ภูเก็ต", region: "South", population: 416582, area: 543 },
-  ],
 };

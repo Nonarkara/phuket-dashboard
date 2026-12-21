@@ -69,17 +69,4 @@ export const isroBhoonidhi: ModuleDefinition<BhoonidhiResult> = {
       totalAvailable: json.totalCount ?? catalog.length,
     };
   },
-
-  mockData: {
-    selected: {
-      id: "RS2A_MOCK_001",
-      datetime: "2026-03-23T05:15:00Z",
-      cloudCover: 15,
-      sensor: "ResourceSat-2A",
-      area: "South/SE Asia",
-    },
-    catalog: [],
-    freshness: "fresh" as const,
-    totalAvailable: 42,
-  },
 };

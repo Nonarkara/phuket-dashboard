@@ -14,7 +14,7 @@ interface GovernorTrendResponse {
   currentPct: number | null;
   changeFromStart: number | null;
   trend: "rising" | "stable" | "declining";
-  source: "database" | "mock";
+  source: "database" | "unavailable";
 }
 
 const RANGE_DAYS: Record<string, number> = {
@@ -24,27 +24,6 @@ const RANGE_DAYS: Record<string, number> = {
   "1y": 365,
   all: 3650,
 };
-
-function generateMockData(days: number): TrendDataPoint[] {
-  const points: TrendDataPoint[] = [];
-  const now = new Date();
-  let pct = 55 + Math.random() * 15; // start 55-70%
-
-  for (let i = days; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    // random walk with slight upward bias
-    pct += (Math.random() - 0.47) * 4;
-    pct = Math.max(20, Math.min(85, pct));
-    points.push({
-      date: d.toISOString().slice(0, 10),
-      positivePct: Math.round(pct),
-      mentionCount: Math.floor(3 + Math.random() * 15),
-      avgTone: Number(((pct - 50) / 10).toFixed(2)),
-    });
-  }
-  return points;
-}
 
 export async function GET(request: NextRequest) {
   const range = request.nextUrl.searchParams.get("range") ?? "30d";
@@ -106,27 +85,17 @@ export async function GET(request: NextRequest) {
         return NextResponse.json(response);
       }
     } catch {
-      // Fall through to mock
+      // Fall through to the unavailable state
     }
   }
 
-  // Mock data when Supabase is not configured
-  const dataPoints = generateMockData(Math.min(days, 90));
-  const currentPct = dataPoints[dataPoints.length - 1]?.positivePct ?? null;
-  const startPct = dataPoints[0]?.positivePct ?? null;
-  const changeFromStart = currentPct !== null && startPct !== null ? currentPct - startPct : null;
-  let trend: "rising" | "stable" | "declining" = "stable";
-  if (changeFromStart !== null) {
-    if (changeFromStart > 3) trend = "rising";
-    else if (changeFromStart < -3) trend = "declining";
-  }
-
+  // No history means no line. Never draw a trend nobody measured.
   return NextResponse.json({
     range,
-    dataPoints,
-    currentPct,
-    changeFromStart,
-    trend,
-    source: "mock",
+    dataPoints: [],
+    currentPct: null,
+    changeFromStart: null,
+    trend: "stable",
+    source: "unavailable",
   } satisfies GovernorTrendResponse);
 }

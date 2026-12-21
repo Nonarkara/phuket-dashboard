@@ -27,16 +27,4 @@ export const gdeltNews: ModuleDefinition<GdeltNewsItem[]> = {
     const json = (await res.json()) as { articles?: GdeltNewsItem[] };
     return json.articles ?? [];
   },
-
-  mockData: [
-    {
-      url: "#",
-      title: "ASEAN economic outlook improves amid trade shifts",
-      domain: "nikkei.com",
-      language: "English",
-      seendate: "20260325T100000Z",
-      socialimage: "",
-      tone: 2.1,
-    },
-  ],
 };

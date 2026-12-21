@@ -32,21 +32,4 @@ export const nasaFirms: ModuleDefinition<FireEvent[]> = {
     if (!res.ok) throw new Error(`FIRMS proxy: ${res.status}`);
     return (await res.json()) as FireEvent[];
   },
-
-  mockData: [
-    {
-      latitude: 7.88,
-      longitude: 98.39,
-      brightness: 312,
-      confidence: "nominal",
-      acq_date: "2026-03-24",
-    },
-    {
-      latitude: 8.45,
-      longitude: 98.53,
-      brightness: 298,
-      confidence: "low",
-      acq_date: "2026-03-24",
-    },
-  ],
 };

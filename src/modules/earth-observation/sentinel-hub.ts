@@ -73,16 +73,4 @@ export const sentinelHub: ModuleDefinition<SentinelImageResult> = {
         : "none",
     };
   },
-
-  mockData: {
-    selected: {
-      id: "S2A_MOCK_001",
-      datetime: "2026-03-24T03:30:00Z",
-      cloudCover: 12,
-      sensor: "Sentinel-2",
-      area: "Thailand",
-    },
-    catalog: [],
-    freshness: "fresh" as const,
-  },
 };

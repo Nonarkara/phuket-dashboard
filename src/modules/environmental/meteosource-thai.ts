@@ -70,9 +70,4 @@ export const meteosourceThai: ModuleDefinition<MeteosourcePoint[]> = {
     }
     return results;
   },
-
-  mockData: [
-    { location: "Bangkok", temperature: 35, feelsLike: 39, humidity: 62, windSpeed: 2.8, cloudCover: 45, precipitation: 0, summary: "Partly cloudy" },
-    { location: "Phuket", temperature: 31, feelsLike: 35, humidity: 80, windSpeed: 4.2, cloudCover: 70, precipitation: 3.5, summary: "Scattered showers" },
-  ],
 };

@@ -50,16 +50,4 @@ export const reliefweb: ModuleDefinition<ReliefWebReport[]> = {
       status: item.fields.status ?? "",
     }));
   },
-
-  mockData: [
-    {
-      id: 1,
-      title: "Thailand: Flood situation update",
-      date: "2026-03-20",
-      source: "OCHA",
-      country: "Thailand",
-      url: "#",
-      status: "published",
-    },
-  ],
 };

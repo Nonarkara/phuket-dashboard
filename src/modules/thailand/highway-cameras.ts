@@ -53,9 +53,4 @@ export const highwayCameras: ModuleDefinition<HighwayCamera[]> = {
       status: c.status ?? "unknown",
     }));
   },
-
-  mockData: [
-    { id: "cam-001", name: "Motorway 7 km 42", route: "M7", latitude: 13.45, longitude: 100.98, speed: 95, imageUrl: null, status: "online" },
-    { id: "cam-002", name: "Hwy 4 Phuket km 12", route: "H4", latitude: 8.05, longitude: 98.35, speed: 65, imageUrl: null, status: "online" },
-  ],
 };

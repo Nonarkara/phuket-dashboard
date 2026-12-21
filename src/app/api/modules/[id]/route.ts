@@ -32,8 +32,8 @@ export async function GET(
       error instanceof Error ? error.message : error,
     );
     return NextResponse.json({
-      data: mod.mockData,
-      tier: "mock" as const,
+      data: [],
+      tier: "unavailable" as const,
       fetchedAt,
       module: meta,
     });

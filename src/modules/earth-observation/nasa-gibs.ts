@@ -52,15 +52,4 @@ export const nasaGibs: ModuleDefinition<GibsLayer[]> = {
         type: o.family,
       }));
   },
-
-  mockData: [
-    {
-      id: "viirsTrueColor",
-      label: "VIIRS True Color",
-      source: "NASA GIBS / VIIRS",
-      tileUrl: "",
-      date: "2026-03-24",
-      type: "imagery",
-    },
-  ],
 };

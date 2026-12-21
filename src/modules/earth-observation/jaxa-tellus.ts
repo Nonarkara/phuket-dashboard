@@ -76,17 +76,4 @@ export const jaxaTellus: ModuleDefinition<JaxaResult> = {
       himawariLatest,
     };
   },
-
-  mockData: {
-    selected: {
-      id: "GCOM_MOCK_001",
-      datetime: "2026-03-24T02:00:00Z",
-      cloudCover: 18,
-      sensor: "GCOM-C",
-      area: "Western Pacific",
-    },
-    catalog: [],
-    freshness: "fresh" as const,
-    himawariLatest: null,
-  },
 };

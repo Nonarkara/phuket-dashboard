@@ -2,7 +2,7 @@
   "main": [
     { "label": "Street", "classification": "changes view" },
     { "label": "Satellite", "classification": "changes view" },
-    { "label": "Airport -> Patong", "classification": "selects corridor" },
+    { "label": "Airport to Patong", "classification": "selects corridor" },
     { "label": "Old Town", "classification": "selects corridor" },
     { "label": "Chalong / Rassada / Ao Po", "classification": "selects corridor" },
     { "label": "Patong / Karon / Kata", "classification": "selects corridor" },

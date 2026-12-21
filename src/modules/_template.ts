@@ -38,10 +38,6 @@ export const myModule: ModuleDefinition<MyDataItem[]> = {
     return json.items;
   },
 
-  mockData: [
-    { id: "1", label: "Sample", value: 42, timestamp: "2026-01-01T00:00:00Z" },
-  ],
-
   // Uncomment if this module needs API keys:
   // requiredEnvVars: ["MY_API_KEY"],
 

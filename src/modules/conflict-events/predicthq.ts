@@ -58,8 +58,4 @@ export const predicthq: ModuleDefinition<PredictHqEvent[]> = {
       lng: e.location?.[0],
     }));
   },
-
-  mockData: [
-    { id: "1", title: "Songkran Festival", category: "festivals", start: "2026-04-13", end: "2026-04-15", rank: 85, country: "TH", location: "Nationwide" },
-  ],
 };

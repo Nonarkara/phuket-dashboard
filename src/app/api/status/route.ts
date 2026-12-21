@@ -15,7 +15,7 @@ export async function GET() {
     signal_strength: 0.98,
     services: {
       database: process.env.DATABASE_URL ? "configured" : "fallback",
-      supabase: isSupabaseConfigured() ? "active" : "not configured (trend data uses mock)",
+      supabase: isSupabaseConfigured() ? "active" : "not configured (no trend history)",
       basemap: hasMapboxToken ? "configured" : "missing",
       intelligence_cache: process.env.DATABASE_URL ? "hybrid" : "memory",
       global_feeds: "active",

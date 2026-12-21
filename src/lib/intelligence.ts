@@ -1064,15 +1064,9 @@ export async function loadRainfall(): Promise<RainfallPoint[]> {
       LIMIT 40
     `);
 
-    const rows = res.rows.map((row) => {
-      const coords = LOCATION_COORDS[row.location] || { lat: 15, lng: 100 };
-
-      return {
-        lat: coords.lat,
-        lng: coords.lng,
-        value: row.value,
-        label: row.location,
-      };
+    const rows = res.rows.flatMap((row) => {
+      const coords = LOCATION_COORDS[row.location];
+      return coords ? [{ ...coords, value: row.value, label: row.location }] : [];
     });
 
     return rows.length > 0 ? rows : fallbackRainfall;
@@ -1540,146 +1534,7 @@ export async function loadIntelligencePackages(): Promise<IntelligencePackageRes
     return {
       generatedAt: new Date().toISOString(),
       mode: "offline",
-      packages: [
-        {
-          id: "marine-weather",
-          title: "Marine and Monsoon Conditions",
-          headline: "West coast marine conditions remain the lead operating signal.",
-          summary:
-            "Fallback intelligence package focused on sea state, rainfall, and access reliability until live sources recover.",
-          description:
-            "Marine access, rain bursts, pier operations, and west coast weather pressure around Phuket and nearby Andaman provinces.",
-          priorities: [
-            "Keep west coast marine advisories and pier conditions in the active review loop.",
-            "Refresh rainfall, true-color, and thermal overlays in the next cycle.",
-            "Cross-check mobility and road access before escalating a weather-led signal.",
-          ],
-          dominantTags: ["marine", "weather", "mobility"],
-          sourceLabels: ["Fallback intelligence"],
-          updatedAt: fallbackNews.generatedAt,
-          status: "offline",
-          items: [
-            ...buildIncidentSeeds(fallbackIncidents).slice(1, 2),
-            ...buildRainfallSeeds(fallbackRainfall).slice(0, 1),
-            ...buildFireSeeds(fallbackFires).slice(0, 1),
-          ]
-            .map((item, index) => ({
-              ...item,
-              id: `marine-weather-fallback-${index + 1}`,
-              packageId: "marine-weather",
-            })),
-          stats: {
-            total: 3,
-            elevated: 2,
-            dominantTags: ["marine", "weather", "mobility"],
-            incidents: 1,
-            markets: 0,
-            weather: 2,
-          },
-        },
-        {
-          id: "tourism-demand",
-          title: "Tourism Demand and Transfers",
-          headline: "Arrivals and hotel demand remain firm into the current cycle.",
-          summary:
-            "Fallback package focused on arrivals, occupancy, and transfer demand until live feeds resume.",
-          description:
-            "Visitor arrivals, airport transfers, hotel occupancy, and destination pull across Phuket and Krabi.",
-          priorities: [
-            "Track airport arrivals, hotel occupancy, and transfer demand together.",
-            "Use movement traces and flight paths to validate demand spikes.",
-            "Check whether weather pressure is beginning to suppress visitor mobility.",
-          ],
-          dominantTags: ["tourism", "economy", "mobility"],
-          sourceLabels: ["Fallback intelligence"],
-          updatedAt: fallbackNews.generatedAt,
-          status: "offline",
-          items: [
-            ...buildMarketSeeds(fallbackEconomicIndicators).slice(0, 2),
-            ...buildMovementSeeds(fallbackRefugees).slice(0, 1),
-          ].map((item, index) => ({
-            ...item,
-            id: `tourism-demand-fallback-${index + 1}`,
-            packageId: "tourism-demand",
-          })),
-          stats: {
-            total: 3,
-            elevated: 1,
-            dominantTags: ["tourism", "economy", "mobility"],
-            incidents: 0,
-            markets: 2,
-            weather: 1,
-          },
-        },
-        {
-          id: "road-safety",
-          title: "Road Safety and Mobility",
-          headline: "Rain-linked road risk remains concentrated on Phuket access routes.",
-          summary:
-            "Fallback package focused on roadway friction, transfer reliability, and local mobility pressure.",
-          description:
-            "Road safety, airport access, rain-driven disruption, and transport risk on Phuket and nearby provincial routes.",
-          priorities: [
-            "Check Patong Hill, airport access roads, and transfer routes after heavy rain.",
-            "Cross-read incident points with rainfall and movement overlays.",
-            "Escalate only when road risk and weather pressure reinforce each other.",
-          ],
-          dominantTags: ["traffic", "weather", "mobility"],
-          sourceLabels: ["Fallback intelligence"],
-          updatedAt: fallbackNews.generatedAt,
-          status: "offline",
-          items: [
-            ...buildIncidentSeeds(fallbackIncidents).slice(0, 1),
-            ...buildIncidentSeeds(fallbackIncidents).slice(2, 3),
-            ...buildRainfallSeeds(fallbackRainfall).slice(0, 1),
-          ].map((item, index) => ({
-            ...item,
-            id: `road-safety-fallback-${index + 1}`,
-            packageId: "road-safety",
-          })),
-          stats: {
-            total: 3,
-            elevated: 2,
-            dominantTags: ["traffic", "weather", "mobility"],
-            incidents: 2,
-            markets: 0,
-            weather: 1,
-          },
-        },
-        {
-          id: "cost-logistics",
-          title: "Costs and Local Operating Economics",
-          headline: "Diesel and FX remain the main second-order cost signals.",
-          summary:
-            "Fallback package using available cost, demand, and operating indicators.",
-          description:
-            "Diesel, FX, tourism demand, and operating cost signals shaping the local Phuket picture.",
-          priorities: [
-            "Track diesel, FX, and occupancy together rather than reading them in isolation.",
-            "Use the market radar as the lead operating-cost readout.",
-            "Escalate cost pressure only when it starts to affect mobility or demand.",
-          ],
-          dominantTags: ["economy", "tourism"],
-          sourceLabels: ["Fallback economics"],
-          updatedAt: fallbackTicker.generatedAt,
-          status: "offline",
-          items: buildMarketSeeds(fallbackEconomicIndicators)
-            .slice(0, 3)
-            .map((item, index) => ({
-              ...item,
-              id: `cost-logistics-fallback-${index + 1}`,
-              packageId: "cost-logistics",
-            })),
-          stats: {
-            total: 3,
-            elevated: 2,
-            dominantTags: ["economy", "tourism"],
-            incidents: 0,
-            markets: 3,
-            weather: 0,
-          },
-        },
-      ],
+      packages: [],
       sources: [],
     };
   }
@@ -1712,7 +1567,7 @@ export async function buildTickerFromPackages(): Promise<TickerResponse> {
     loadThailandIncidents().catch(() => fallbackIncidents),
   ]);
   const topPackage = payload.packages[0];
-  const leadIndicator = indicators[0] ?? fallbackEconomicIndicators[0];
+  const leadIndicator = indicators[0];
   const dominantTheme = topPackage?.dominantTags[0] ?? "conditions";
 
   const items: TickerItem[] = [
@@ -1730,25 +1585,29 @@ export async function buildTickerFromPackages(): Promise<TickerResponse> {
       delta: topPackage?.title ?? "Thailand",
       tone: incidents.length >= 4 ? "up" : "neutral",
     },
-    {
-      id: "market-lead",
-      label: leadIndicator.label,
-      value:
-        typeof leadIndicator.value === "number"
-          ? leadIndicator.value.toLocaleString(undefined, {
-              maximumFractionDigits: 2,
-            })
-          : leadIndicator.value,
-      delta: formatIndicatorChange(leadIndicator.change),
-      tone:
-        typeof leadIndicator.change === "number"
-          ? leadIndicator.change > 0
-            ? "up"
-            : leadIndicator.change < 0
-              ? "down"
-              : "neutral"
-          : "neutral",
-    },
+    ...(leadIndicator
+      ? [
+          {
+            id: "market-lead",
+            label: leadIndicator.label,
+            value:
+              typeof leadIndicator.value === "number"
+                ? leadIndicator.value.toLocaleString(undefined, {
+                    maximumFractionDigits: 2,
+                  })
+                : leadIndicator.value,
+            delta: formatIndicatorChange(leadIndicator.change),
+            tone:
+              typeof leadIndicator.change === "number"
+                ? leadIndicator.change > 0
+                  ? "up"
+                  : leadIndicator.change < 0
+                    ? "down"
+                    : "neutral"
+                : "neutral",
+          } satisfies TickerItem,
+        ]
+      : []),
     {
       id: "dominant-theme",
       label: "Theme",

@@ -36,15 +36,4 @@ export const pksbTransit: ModuleDefinition<BusPosition[]> = {
     if (Array.isArray(json)) return json as BusPosition[];
     return [];
   },
-
-  mockData: [
-    {
-      id: "bus-01",
-      route: "Airport-Patong",
-      latitude: 7.88,
-      longitude: 98.39,
-      speed: 35,
-      heading: 180,
-    },
-  ],
 };

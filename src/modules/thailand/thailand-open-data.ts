@@ -47,8 +47,4 @@ export const thailandOpenData: ModuleDefinition<GovDataset[]> = {
       url: `https://data.go.th/dataset/${d.id}`,
     }));
   },
-
-  mockData: [
-    { id: "1", title: "Thailand Population Statistics 2025", organization: "NSO", description: "National population data by province", format: "CSV", lastUpdated: "2026-01-15", url: "#" },
-  ],
 };

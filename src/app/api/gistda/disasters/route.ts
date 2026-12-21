@@ -9,7 +9,6 @@
  * Update cadence: flood is near-real-time (1-day window); burnt area is ~1 satellite pass.
  */
 import { NextResponse } from "next/server";
-import { cached } from "../../../../lib/cache";
 
 const KEY = process.env.GISTDA_API_KEY ?? "";
 const GI_BASE = "https://api-gateway.gistda.or.th/api/2.0/resources/gi-service";

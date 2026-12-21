@@ -46,9 +46,4 @@ export const longdoTraffic: ModuleDefinition<TrafficIncident[]> = {
       reportedAt: e.reported_at ?? new Date().toISOString(),
     }));
   },
-
-  mockData: [
-    { title: "Accident on Rama IV", description: "Two-vehicle collision causing lane closure", type: "accident", latitude: 13.722, longitude: 100.537, severity: "moderate", reportedAt: "2026-03-25T08:30:00" },
-    { title: "Road closure Sukhumvit Soi 21", description: "Construction work until April 2026", type: "closure", latitude: 13.738, longitude: 100.562, severity: "low", reportedAt: "2026-03-20T06:00:00" },
-  ],
 };

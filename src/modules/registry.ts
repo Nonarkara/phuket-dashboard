@@ -123,7 +123,7 @@ function isModuleConfigured(mod: ModuleDefinition): boolean {
   return mod.requiredEnvVars.every((key) => !!process.env[key]);
 }
 
-/** Extract client-safe metadata (strips fetchData/mockData) */
+/** Extract client-safe metadata (strips fetchData) */
 export function toMetadata(mod: ModuleDefinition): ModuleMetadata {
   return {
     id: mod.id,

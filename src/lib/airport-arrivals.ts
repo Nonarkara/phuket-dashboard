@@ -53,25 +53,22 @@ function buildSourceSummary(
   source: FlightArrivalsResponse["source"],
   generatedAt: string,
 ): SourceSummary {
-  const freshness = buildFreshness({
-    checkedAt: generatedAt,
-    observedAt: generatedAt,
-    fallbackTier: source === "live" ? "live" : "scenario",
-    sourceIds: source === "live" ? ["AviationStack"] : ["Modeled HKT schedule"],
-  });
+  const copy = {
+    live: { label: "AviationStack arrivals", note: "Live arrival board is active." },
+    simulation: { label: "Modeled HKT arrival banks", note: "Drill schedule, not real flights." },
+    unavailable: { label: "Arrivals unavailable", note: "No live arrival provider is answering." },
+  }[source];
 
   return {
-    label: source === "live" ? "AviationStack arrivals" : "Modeled HKT arrival banks",
+    ...copy,
     mode,
-    sources:
-      source === "live"
-        ? ["AviationStack", "Phuket flight arrival feed"]
-        : ["Modeled HKT schedule", "Operator fallback schedule"],
-    note:
-      source === "live"
-        ? "Live arrival board is active."
-        : "Live arrival provider is unavailable, so the board is running on a deterministic HKT schedule model.",
-    freshness,
+    sources: source === "unavailable" ? [] : [copy.label],
+    freshness: buildFreshness({
+      checkedAt: generatedAt,
+      observedAt: source === "unavailable" ? null : generatedAt,
+      fallbackTier: source === "live" ? "live" : source === "simulation" ? "scenario" : "unavailable",
+      sourceIds: [copy.label],
+    }),
   };
 }
 
@@ -230,8 +227,9 @@ function normalizeLiveFlight(payload: AviationStackFlight): FlightArrival {
 export async function loadFlightArrivals(options?: {
   scenario?: GovernorScenarioId | null;
 }): Promise<FlightArrivalsResponse> {
-  let arrivals: FlightArrival[];
-  let source: FlightArrivalsResponse["source"] = "simulation";
+  // Live mode shows the real board or none. The modelled schedule is for drills.
+  let arrivals: FlightArrival[] = [];
+  let source: FlightArrivalsResponse["source"] = options?.scenario && options.scenario !== "live" ? "simulation" : "unavailable";
   const scenario = options?.scenario ?? "live";
 
   if (scenario === "live" && AVIATION_STACK_KEY) {
@@ -247,16 +245,12 @@ export async function loadFlightArrivals(options?: {
         if (Array.isArray(data.data) && data.data.length > 0) {
           arrivals = data.data.map(normalizeLiveFlight);
           source = "live";
-        } else {
-          arrivals = generateDailySchedule();
         }
-      } else {
-        arrivals = generateDailySchedule();
       }
     } catch {
-      arrivals = generateDailySchedule();
+      // Provider down: stays unavailable.
     }
-  } else {
+  } else if (scenario !== "live") {
     arrivals = generateDailySchedule();
   }
 
@@ -269,7 +263,7 @@ export async function loadFlightArrivals(options?: {
     byCountry[key] = (byCountry[key] ?? 0) + 1;
   }
 
-  const mode: FeedMode = source === "live" && scenario === "live" ? "live" : "modeled";
+  const mode: FeedMode = source === "live" ? "live" : source === "simulation" ? "modeled" : "degraded";
 
   return {
     airport: "Phuket International Airport",

@@ -84,8 +84,4 @@ export const spaceTrack: ModuleDefinition<SpaceTrackObject[]> = {
       perigee: parseFloat(s.PERIGEE) || 0,
     }));
   },
-
-  mockData: [
-    { noradCatId: "25544", objectName: "ISS", objectType: "PAYLOAD", country: "ISS", launchDate: "1998-11-20", decayDate: null, period: 92.65, inclination: 51.64, apogee: 422, perigee: 418 },
-  ],
 };

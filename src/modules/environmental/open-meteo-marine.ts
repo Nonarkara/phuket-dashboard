@@ -43,19 +43,17 @@ function classifyWaves(h: number): MarineReading["riskLevel"] {
   return "phenomenal";
 }
 
-function fishingAdvice(h: number, period: number): string {
-  if (h < 0.75) return "Excellent — small boats can go out safely.";
-  if (h < 1.5)  return "Good for small boats. Watch period > 8s = swell.";
-  if (h < 2.5)  return "Caution — only experienced crews. Many small boats stay in.";
-  if (h < 4)    return "Dangerous for small boats. Commercial only.";
-  return "All boats stay in port. Pier closures likely.";
+// A wave model describes the sea. It does not clear a boat to leave port.
+function fishingAdvice(h: number): string {
+  const sea = h < 0.75 ? "Low waves" : h < 1.5 ? "Moderate waves" : h < 2.5 ? "High waves, small boats at risk" : "Very high waves";
+  return `${sea} in the model. Check the TMD marine forecast before going out.`;
 }
 
 function floodRisk(h: number): string {
-  if (h < 1.5) return "Low — normal coastal conditions.";
-  if (h < 2.5) return "Moderate — watch low-lying areas at high tide.";
-  if (h < 4)   return "High — storm surge possible. Inland evacuation drill zones.";
-  return "Severe — coastal flooding very likely at high tide.";
+  if (h < 1.5) return "Low wave setup in the model.";
+  if (h < 2.5) return "Watch low-lying shore at high tide.";
+  if (h < 4)   return "High waves on the shore are possible. Follow DDPM notices, 1784.";
+  return "Very high waves on the shore are possible. Follow DDPM notices, 1784.";
 }
 
 /** Manual timeout — race fetch against a setTimeout. */
@@ -99,7 +97,8 @@ export const openMeteoMarineModule: ModuleDefinition<MarineReading[]> = {
       if (result.status !== "fulfilled" || !result.value) return;
       const s = PHUKET_MARINE_STATIONS[i];
       const c = result.value?.current ?? {};
-      const waveH = Number(c.wave_height ?? 0);
+      if (typeof c.wave_height !== "number") return; // no reading is not a flat sea
+      const waveH = c.wave_height;
       out.push({
         id: s.id,
         station: s.name,
@@ -113,34 +112,11 @@ export const openMeteoMarineModule: ModuleDefinition<MarineReading[]> = {
         currentVelocity: Number(c.ocean_current_velocity ?? 0),
         currentDirection: Number(c.ocean_current_direction ?? 0),
         riskLevel: classifyWaves(waveH),
-        fishingAdvice: fishingAdvice(waveH, Number(c.wave_period ?? 0)),
+        fishingAdvice: fishingAdvice(waveH),
         floodRisk: floodRisk(waveH),
         timestamp: c.time ?? new Date().toISOString(),
       });
     });
-    // If every fetch timed out (marine-api unreachable from edge), fall back to
-    // mockData so the map still has markers and the side panel shows context.
-    if (out.length === 0) {
-      return openMeteoMarineModule.mockData ?? [];
-    }
     return out;
   },
-
-  mockData: PHUKET_MARINE_STATIONS.map(s => ({
-    id: s.id,
-    station: s.name,
-    lat: s.lat,
-    lon: s.lon,
-    waveHeight: 0.6 + Math.random() * 0.8,
-    wavePeriod: 6 + Math.random() * 4,
-    waveDirection: 180 + Math.random() * 90,
-    swellHeight: 0.4 + Math.random() * 0.5,
-    sst: 29 + Math.random() * 1.5,
-    currentVelocity: 0.1 + Math.random() * 0.3,
-    currentDirection: 90 + Math.random() * 180,
-    riskLevel: "moderate" as const,
-    fishingAdvice: "Good for small boats. Watch period > 8s = swell.",
-    floodRisk: "Low — normal coastal conditions.",
-    timestamp: new Date().toISOString(),
-  })),
 };

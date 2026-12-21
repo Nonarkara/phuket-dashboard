@@ -57,17 +57,4 @@ export const acled: ModuleDefinition<AcledEvent[]> = {
     }
     return [];
   },
-
-  mockData: [
-    {
-      event_date: "2026-03-20",
-      event_type: "Protests",
-      sub_event_type: "Peaceful protest",
-      country: "Thailand",
-      admin1: "Bangkok",
-      location: "Democracy Monument",
-      fatalities: 0,
-      notes: "Sample protest event",
-    },
-  ],
 };

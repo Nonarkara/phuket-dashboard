@@ -36,18 +36,4 @@ export const openSkyNetwork: ModuleDefinition<FlightData[]> = {
     if (!res.ok) throw new Error(`OpenSky proxy: ${res.status}`);
     return (await res.json()) as FlightData[];
   },
-
-  mockData: [
-    {
-      icao24: "883100",
-      callsign: "THA601",
-      longitude: 100.747,
-      latitude: 13.69,
-      altitude: 10668,
-      velocity: 245,
-      heading: 340,
-      origin_country: "Thailand",
-      on_ground: false,
-    },
-  ],
 };

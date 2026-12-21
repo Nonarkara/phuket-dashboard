@@ -53,23 +53,4 @@ export const celestrak: ModuleDefinition<TleEntry[]> = {
     // Return first 200 for dashboard use
     return entries.slice(0, 200);
   },
-
-  mockData: [
-    {
-      name: "ISS (ZARYA)",
-      line1: "1 25544U 98067A   26084.51234568  .00001234  00000-0  33541-4 0  9999",
-      line2: "2 25544  51.6444 247.5321 0007963  12.4521 347.6789 15.48905123999999",
-      noradId: "25544",
-      epoch: "2026-day-84",
-      inclination: 51.6444,
-    },
-    {
-      name: "SENTINEL-2A",
-      line1: "1 40697U 15028A   26084.12345678  .00000012  00000-0  12345-4 0  9992",
-      line2: "2 40697  98.5680 123.4567 0001234  89.1234  12.3456 14.30818321999999",
-      noradId: "40697",
-      epoch: "2026-day-84",
-      inclination: 98.568,
-    },
-  ],
 };

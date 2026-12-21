@@ -16,12 +16,12 @@ export async function GET() {
       ],
     });
   } catch (error) {
-    console.error("Error fetching ThaiWater telemetry:", error);
+    console.error("ThaiWater telemetry unavailable:", error instanceof Error ? error.message : error);
     return NextResponse.json({
       generatedAt: new Date().toISOString(),
-      provider: "HII / ThaiWater (Fallback)",
-      status: "fallback",
-      stations: thaiFloodStationsModule.mockData,
+      provider: "HII / ThaiWater",
+      status: "unavailable",
+      stations: [],
       sources: ["https://phuket.thaiwater.net"],
     });
   }

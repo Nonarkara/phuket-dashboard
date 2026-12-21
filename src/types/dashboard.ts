@@ -164,7 +164,7 @@ export interface FlightArrivalsResponse {
   arrivals: FlightArrival[];
   byCountry: Record<string, number>;
   mode: FeedMode;
-  source: "live" | "simulation";
+  source: "live" | "simulation" | "unavailable";
   sourceSummary: SourceSummary;
 }
 
@@ -273,9 +273,9 @@ export interface DemandSupplySnapshot {
   label: string;
   status: ExecutiveStatus;
   summary: string;
-  demandRate: number;
-  supplyRate: number;
-  gapRate: number;
+  demandRate: number | null;
+  supplyRate: number | null;
+  gapRate: number | null;
   unit: string;
   windowLabel: string;
   sourceSummary: SourceSummary;
@@ -315,7 +315,7 @@ export interface InterchangeTouchpoint {
   summary: string;
   nextDepartureAt: string | null;
   transferSlackMinutes: number | null;
-  demandRate: number;
+  demandRate: number | null;
   supplyRate: number;
   unit: string;
   vehicles: InterchangeVehicle[];

@@ -30,10 +30,4 @@ export const googleTrends: ModuleDefinition<TrendingTopic[]> = {
     if (json && Array.isArray(json.keywords)) return json.keywords as TrendingTopic[];
     return [];
   },
-
-  mockData: [
-    { keyword: "Phuket tourism", volume: 12000 },
-    { keyword: "Thailand weather", volume: 8500 },
-    { keyword: "Bangkok traffic", volume: 6200 },
-  ],
 };

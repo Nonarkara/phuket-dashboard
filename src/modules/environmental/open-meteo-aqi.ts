@@ -32,9 +32,4 @@ export const openMeteoAqi: ModuleDefinition<AirQualityPoint[]> = {
     if (!res.ok) throw new Error(`AQI proxy: ${res.status}`);
     return (await res.json()) as AirQualityPoint[];
   },
-
-  mockData: [
-    { label: "Phuket Town", lat: 7.88, lng: 98.39, aqi: 44, pm25: 9, category: "Good" },
-    { label: "Bangkok", lat: 13.76, lng: 100.5, aqi: 92, pm25: 27, category: "Moderate" },
-  ],
 };

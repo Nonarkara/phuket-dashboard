@@ -2,11 +2,16 @@ export type GlanceLang = "en" | "th" | "zh";
 
 export type OperatorGlance = {
   corridor: string;
-  arrivals: number;
-  buses: number;
-  roads: number;
-  boats: number;
+  /** Null means the feed is not answering. It is never shown as zero. */
+  arrivals: number | null;
+  buses: number | null;
+  roads: number | null;
+  boats: number | null;
 };
+
+type ShownGlance = Record<keyof OperatorGlance, string>;
+
+const shown = (n: number | null | undefined) => (n == null ? "–" : String(n));
 
 export function glanceLangFromParam(value: string | null | undefined): GlanceLang | null {
   const v = (value ?? "").toLowerCase();
@@ -18,11 +23,11 @@ export function glanceLangFromParam(value: string | null | undefined): GlanceLan
 
 const COPY = {
   en: {
-    arrivals: (n: number) => `${n}/60m`,
-    buses: (n: number) => `${n} bus`,
-    roads: (n: number) => `${n} rd`,
-    boats: (n: number) => `${n} boat`,
-    aria: (g: Required<OperatorGlance>) =>
+    arrivals: (n: string) => `Flights ${n}`,
+    buses: (n: string) => `Buses ${n}`,
+    roads: (n: string) => `Roads ${n}`,
+    boats: (n: string) => `Boats ${n}`,
+    aria: (g: ShownGlance) =>
       `${g.corridor}. Arrivals in the next 60 minutes: ${g.arrivals}. Buses moving: ${g.buses}. Road events: ${g.roads}. Boat contacts: ${g.boats}.`,
     brief: [
       ["Arrivals in the next 60 minutes", "arrivals"],
@@ -32,25 +37,25 @@ const COPY = {
     ] as const,
   },
   th: {
-    arrivals: (n: number) => `${n}/60น`,
-    buses: (n: number) => `${n} รถ`,
-    roads: (n: number) => `${n} ถนน`,
-    boats: (n: number) => `${n} เรือ`,
-    aria: (g: Required<OperatorGlance>) =>
-      `${g.corridor}. ผู้โดยสารถึงใน 60 นาที: ${g.arrivals}. รถโดยสารที่กำลังวิ่ง: ${g.buses}. เหตุการณ์บนถนน: ${g.roads}. เรือที่ติดต่อได้: ${g.boats}.`,
+    arrivals: (n: string) => `บิน ${n}`,
+    buses: (n: string) => `รถ ${n}`,
+    roads: (n: string) => `ถนน ${n}`,
+    boats: (n: string) => `เรือ ${n}`,
+    aria: (g: ShownGlance) =>
+      `${g.corridor}. เที่ยวบินขาเข้าใน 60 นาที: ${g.arrivals}. รถโดยสารที่กำลังวิ่ง: ${g.buses}. เหตุการณ์บนถนน: ${g.roads}. เรือที่มีสัญญาณ AIS: ${g.boats}.`,
     brief: [
-      ["ผู้โดยสารถึงใน 60 นาที", "arrivals"],
+      ["เที่ยวบินขาเข้าใน 60 นาที", "arrivals"],
       ["รถโดยสารที่กำลังวิ่ง", "buses"],
       ["เหตุการณ์บนถนน", "roads"],
-      ["เรือที่ติดต่อได้", "boats"],
+      ["เรือที่มีสัญญาณ AIS", "boats"],
     ] as const,
   },
   zh: {
-    arrivals: (n: number) => `${n}/60分`,
-    buses: (n: number) => `${n}巴`,
-    roads: (n: number) => `${n}路`,
-    boats: (n: number) => `${n}船`,
-    aria: (g: Required<OperatorGlance>) =>
+    arrivals: (n: string) => `航班 ${n}`,
+    buses: (n: string) => `巴士 ${n}`,
+    roads: (n: string) => `道路 ${n}`,
+    boats: (n: string) => `船舶 ${n}`,
+    aria: (g: ShownGlance) =>
       `${g.corridor}. 未来60分钟进港: ${g.arrivals}. 行驶中的巴士: ${g.buses}. 道路事件: ${g.roads}. 船舶联系: ${g.boats}.`,
     brief: [
       ["未来60分钟进港", "arrivals"],
@@ -63,10 +68,10 @@ const COPY = {
 
 export function glancePresentation(lang: GlanceLang, glance: OperatorGlance | null) {
   const corridor = glance?.corridor ?? "Phuket";
-  const arrivals = glance?.arrivals ?? 0;
-  const buses = glance?.buses ?? 0;
-  const roads = glance?.roads ?? 0;
-  const boats = glance?.boats ?? 0;
+  const arrivals = shown(glance?.arrivals);
+  const buses = shown(glance?.buses);
+  const roads = shown(glance?.roads);
+  const boats = shown(glance?.boats);
   const copy = COPY[lang];
   const full = { corridor, arrivals, buses, roads, boats };
   return {

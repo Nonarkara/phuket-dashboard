@@ -125,7 +125,7 @@ export async function loadThailandEconomics(): Promise<EconomicIndicator[]> {
       return indicators;
     }
   } catch {
-    // Fall through to DB-backed and mock values.
+    // Fall through to DB-backed values.
   }
 
   try {

@@ -39,7 +39,7 @@ export const DEFAULT_GOVERNOR_SCENARIO: GovernorScenarioId = "live";
 export const GOVERNOR_CORRIDORS: GovernorCorridorDefinition[] = [
   {
     id: "airport-patong",
-    label: "Airport -> Patong",
+    label: "Airport to Patong",
     aliases: ["airport", "patong", "thepkasattri", "kamala", "transfer", "hill"],
     focusAreas: ["Airport corridor", "Patong coast"],
     center: [98.309, 8.004],

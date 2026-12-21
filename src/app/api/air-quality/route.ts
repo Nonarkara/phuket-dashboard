@@ -8,8 +8,6 @@ import type { AirQualityPoint } from "../../../types/dashboard";
 // ─── GISTDA PM2.5 Thai Government Source ──────────────────────
 // Open, hourly, per-district for Phuket's three amphoe (districts).
 // No auth required. Source: pm25.gistda.or.th
-const GISTDA_PM25_PROVINCE_URL =
-  "https://pm25.gistda.or.th/rest/getPm25byProvince";
 const GISTDA_PM25_LOCATION_URL =
   "https://pm25.gistda.or.th/rest/getPm25byLocation?lat=7.88&lng=98.38";
 
@@ -133,15 +131,6 @@ async function fetchRegionalPoint(
   }
 }
 
-const FALLBACK: AirQualityPoint[] = [
-  { label: "Phuket Town",       lat: 7.8804, lng: 98.3923, aqi: 44, pm25: 9,  category: "Good",     source: "Fallback" },
-  { label: "Kathu / Patong",    lat: 7.8964, lng: 98.2965, aqi: 41, pm25: 8,  category: "Good",     source: "Fallback" },
-  { label: "Thalang / Airport", lat: 8.1132, lng: 98.3069, aqi: 37, pm25: 7,  category: "Good",     source: "Fallback" },
-  { label: "Kamala",            lat: 7.9479, lng: 98.2803, aqi: 39, pm25: 8,  category: "Good",     source: "Fallback" },
-  { label: "Khao Lak",          lat: 8.6367, lng: 98.2487, aqi: 35, pm25: 7,  category: "Good",     source: "Fallback" },
-  { label: "Bangkok",           lat: 13.7563, lng: 100.5018, aqi: 92, pm25: 27, category: "Moderate", source: "Fallback" },
-];
-
 export const dynamic = "force-dynamic";
 
 export async function GET() {
@@ -167,10 +156,10 @@ export async function GET() {
 
     const stored = await loadLatestStoredAirQualitySnapshots();
     if (stored?.length) return NextResponse.json(stored);
-    return NextResponse.json(FALLBACK);
+    return NextResponse.json([]);
   } catch {
     const stored = await loadLatestStoredAirQualitySnapshots();
     if (stored?.length) return NextResponse.json(stored);
-    return NextResponse.json(FALLBACK);
+    return NextResponse.json([]);
   }
 }

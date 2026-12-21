@@ -70,18 +70,4 @@ export const openaq: ModuleDefinition<OpenAqMeasurement[]> = {
     }
     return items;
   },
-
-  mockData: [
-    {
-      location: "Bangkok BMDC",
-      city: "Bangkok",
-      country: "TH",
-      parameter: "pm25",
-      value: 28.5,
-      unit: "µg/m³",
-      lastUpdated: "2026-03-25T10:00:00Z",
-      latitude: 13.756,
-      longitude: 100.502,
-    },
-  ],
 };

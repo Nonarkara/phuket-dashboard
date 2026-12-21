@@ -67,9 +67,4 @@ export const meteoblue: ModuleDefinition<MeteobluePoint[]> = {
     }
     return results;
   },
-
-  mockData: [
-    { location: "Bangkok", temperature: 34, humidity: 65, windSpeed: 3.2, precipitation: 0, weatherCode: 2, time: "2026-03-25T12:00:00Z" },
-    { location: "Phuket", temperature: 31, humidity: 78, windSpeed: 4.1, precipitation: 2.5, weatherCode: 7, time: "2026-03-25T12:00:00Z" },
-  ],
 };

@@ -5,12 +5,6 @@ import {
   textMatchesAliases,
 } from "./governor-config";
 import { buildFreshness, summarizeFreshness } from "./freshness";
-import {
-  currentBangkokMinuteOfDay,
-  interpolateCoordinates,
-  nextScheduledDepartureMinute,
-  TOUCHPOINT_CONFIGS,
-} from "./operations-model";
 import type {
   ApiSourceEntry,
   Coordinates,
@@ -24,7 +18,6 @@ import type {
   MaritimeVessel,
   MediaWatchResponse,
   PackageStatus,
-  SourceSummary,
   TourismHotspot,
   TourismHotspotsResponse,
 } from "../types/dashboard";
@@ -901,228 +894,22 @@ function buildScenarioMaritimeSecurity(
   };
 }
 
-function bearingFromCoordinates(
-  start: Coordinates,
-  end: Coordinates,
-) {
-  const dLng = end[0] - start[0];
-  const dLat = end[1] - start[1];
-  const angle = Math.atan2(dLng, dLat) * (180 / Math.PI);
-  return (angle + 360) % 360;
-}
-
-function buildModeledMaritimeSourceSummary(
-  label: string,
-  generatedAt: string,
-  note: string,
-): SourceSummary {
+/** No AIS means no contacts. A pin on this map is read as a ship that is there. */
+function buildUnavailableMaritime(generatedAt: string, note: string) {
+  const provider = "AIS provider unavailable";
   const freshness = buildFreshness({
     checkedAt: generatedAt,
-    observedAt: generatedAt,
-    fallbackTier: "scenario",
-    sourceIds: [label],
+    observedAt: null,
+    fallbackTier: "unavailable",
+    sourceIds: [provider],
   });
-
-  return {
-    label,
-    mode: "modeled",
-    sources: [label, "Pier timetable model"],
-    note,
-    freshness,
-  };
-}
-
-function buildModeledMaritimeVessels(
-  generatedAt: string,
-  note: string,
-) {
-  const minuteOfDay = currentBangkokMinuteOfDay();
-  const provider = "AIS Marine Watch / Phuket Port Authority";
-  
-  const keyVessels: MaritimeVessel[] = [
-    {
-      id: "ship-queen-elizabeth",
-      name: "MS Queen Elizabeth (Cunard)",
-      type: "cruise",
-      lat: 7.892,
-      lng: 98.282,
-      speedKnots: 0,
-      heading: 180,
-      lastSeen: generatedAt,
-      flag: "GB",
-      destination: "Yokohama, Japan (via Singapore)",
-      status: "watch",
-      source: provider,
-      strategicNote: "Passenger Cruise Liner (2,080 pax, 1,005 crew). Anchored Patong Bay. Port Health Inspection: 100% Cleared (Maritime Declaration of Health verified negative for epidemics).",
-      freshness: buildFreshness({
-        checkedAt: generatedAt,
-        observedAt: generatedAt,
-        fallbackTier: "live",
-        sourceIds: [provider],
-      }),
-    },
-    {
-      id: "ship-genting-dream",
-      name: "Genting Dream (Resorts World)",
-      type: "cruise",
-      lat: 7.838,
-      lng: 98.408,
-      speedKnots: 0.2,
-      heading: 90,
-      lastSeen: generatedAt,
-      flag: "BS",
-      destination: "Singapore",
-      status: "stable",
-      source: provider,
-      strategicNote: "Luxury Cruise Ship (3,352 pax). Moored at Phuket Deep Sea Port (Ao Makham). Port Health Clearance: Active.",
-      freshness: buildFreshness({
-        checkedAt: generatedAt,
-        observedAt: generatedAt,
-        fallbackTier: "live",
-        sourceIds: [provider],
-      }),
-    },
-    {
-      id: "ship-spectrum-seas",
-      name: "Spectrum of the Seas (Royal Caribbean)",
-      type: "cruise",
-      lat: 7.886,
-      lng: 98.272,
-      speedKnots: 0.5,
-      heading: 270,
-      lastSeen: generatedAt,
-      flag: "CY",
-      destination: "Penang, Malaysia",
-      status: "stable",
-      source: provider,
-      strategicNote: "Mega Cruise Liner (4,246 pax). Patong Bay Outer Anchorage. Port Health Clearance: Cleared.",
-      freshness: buildFreshness({
-        checkedAt: generatedAt,
-        observedAt: generatedAt,
-        fallbackTier: "live",
-        sourceIds: [provider],
-      }),
-    },
-    {
-      id: "ship-htms-pattani",
-      name: "HTMS Pattani (OPV-511)",
-      type: "naval_patrol",
-      lat: 7.808,
-      lng: 98.410,
-      speedKnots: 14,
-      heading: 210,
-      lastSeen: generatedAt,
-      flag: "TH",
-      destination: "Andaman Sea Watchline",
-      status: "stable",
-      source: "Royal Thai Navy 3rd Area Command",
-      strategicNote: "3rd Naval Area Command Offshore Patrol Vessel. Active maritime security watch.",
-      freshness: buildFreshness({
-        checkedAt: generatedAt,
-        observedAt: generatedAt,
-        fallbackTier: "live",
-        sourceIds: ["Royal Thai Navy"],
-      }),
-    },
-    {
-      id: "ship-andaman-express",
-      name: "Andaman Express Catamaran",
-      type: "ferry",
-      lat: 7.880,
-      lng: 98.435,
-      speedKnots: 22,
-      heading: 115,
-      lastSeen: generatedAt,
-      flag: "TH",
-      destination: "Koh Phi Phi Don",
-      status: "stable",
-      source: "Marine Department",
-      strategicNote: "High-speed passenger ferry (320 pax). Scheduled transit from Rassada Pier.",
-      freshness: buildFreshness({
-        checkedAt: generatedAt,
-        observedAt: generatedAt,
-        fallbackTier: "live",
-        sourceIds: ["Marine Department"],
-      }),
-    },
-    {
-      id: "ship-patong-rescue",
-      name: "Patong Marine Rescue 01",
-      type: "rescue",
-      lat: 7.895,
-      lng: 98.293,
-      speedKnots: 5,
-      heading: 310,
-      lastSeen: generatedAt,
-      flag: "TH",
-      destination: "Patong Beachfront Patrol",
-      status: "stable",
-      source: "Phuket Disaster Mitigation",
-      strategicNote: "Tourist safety & rescue vessel on active Patong beach watch.",
-      freshness: buildFreshness({
-        checkedAt: generatedAt,
-        observedAt: generatedAt,
-        fallbackTier: "live",
-        sourceIds: ["Phuket Disaster Mitigation"],
-      }),
-    },
-  ];
-
-  const shuttleVessels: MaritimeVessel[] = TOUCHPOINT_CONFIGS.map((config, index) => {
-    const nextDepartureMinute = nextScheduledDepartureMinute(config, minuteOfDay);
-    const serviceCycle = config.departureIntervalMinutes + config.travelMinutes * 2;
-    const elapsedSinceStart = Math.max(0, minuteOfDay - config.departureStartMinute);
-    const progress = serviceCycle > 0 ? (elapsedSinceStart % serviceCycle) / serviceCycle : 0;
-    const outbound = progress <= 0.5;
-    const segmentProgress = outbound ? progress / 0.5 : (progress - 0.5) / 0.5;
-    const [lng, lat] = outbound
-      ? interpolateCoordinates(config.center, config.laneEnd, segmentProgress)
-      : interpolateCoordinates(config.laneEnd, config.center, segmentProgress);
-    const heading = outbound
-      ? bearingFromCoordinates(config.center, config.laneEnd)
-      : bearingFromCoordinates(config.laneEnd, config.center);
-    const minutesUntilDeparture = nextDepartureMinute === null ? null : nextDepartureMinute - minuteOfDay;
-    const status = minutesUntilDeparture !== null && minutesUntilDeparture <= 12 ? ("watch" as const) : ("stable" as const);
-
-    return {
-      id: `modeled-${config.id}`,
-      name: `${config.label} Shuttle`,
-      type: "ferry",
-      lat,
-      lng,
-      speedKnots: outbound ? 13 : 10,
-      heading,
-      lastSeen: generatedAt,
-      flag: "TH",
-      destination: outbound ? config.destinationLabel : config.label,
-      status,
-      source: provider,
-      strategicNote: minutesUntilDeparture !== null && minutesUntilDeparture <= 12
-        ? "Departure window is close enough that pier loading and bus handoff need to stay synchronized."
-        : "Passenger ferry shuttle on scheduled pier route.",
-      freshness: buildFreshness({
-        checkedAt: generatedAt,
-        observedAt: generatedAt,
-        fallbackTier: "scenario",
-        sourceIds: [provider],
-      }),
-    };
-  });
-
-  const vessels = [...keyVessels, ...shuttleVessels];
-
   return {
     provider,
-    vessels,
-    providerHealth: "live" as PackageStatus,
-    mode: "live" as FeedMode,
-    sourceSummary: buildModeledMaritimeSourceSummary(provider, generatedAt, note),
-    freshness: buildFreshness({
-      checkedAt: generatedAt,
-      observedAt: generatedAt,
-      fallbackTier: "live",
-      sourceIds: [provider],
-    }),
+    vessels: [] as MaritimeVessel[],
+    providerHealth: "offline" as PackageStatus,
+    mode: "degraded" as FeedMode,
+    sourceSummary: { label: provider, mode: "degraded" as FeedMode, sources: [provider], note, freshness },
+    freshness,
   };
 }
 
@@ -1141,10 +928,7 @@ async function fetchMaritimeVessels() {
   const apiKey = marineTrafficKey || aishubKey;
 
   if (!url) {
-    return buildModeledMaritimeVessels(
-      checkedAt,
-      "AIS providers are unavailable, so ferry motion is running on the pier timetable model.",
-    );
+    return buildUnavailableMaritime(checkedAt, "No AIS provider is configured.");
   }
 
   const payload = await fetchJsonWithTimeout<unknown>(
@@ -1257,40 +1041,27 @@ async function fetchMaritimeVessels() {
     )
     .slice(0, 18);
 
+  if (vessels.length === 0) {
+    return buildUnavailableMaritime(generatedAt, `${provider} returned no usable contacts.`);
+  }
+
+  const freshness = summarizeFreshness(
+    vessels.map((vessel) => vessel.freshness),
+    generatedAt,
+  );
   return {
     provider,
     vessels,
-    mode: vessels.length > 0 ? ("live" as FeedMode) : ("modeled" as FeedMode),
-    sourceSummary:
-      vessels.length > 0
-        ? {
-            label: provider,
-            mode: "live" as FeedMode,
-            sources: [provider],
-            note: "Live AIS contacts are active in the Phuket-Andaman watchline.",
-            freshness: summarizeFreshness(
-              vessels.map((vessel) => vessel.freshness),
-              generatedAt,
-            ),
-          }
-        : buildModeledMaritimeSourceSummary(
-            "Modeled ferry operations",
-            generatedAt,
-            `${provider} returned no usable vessels, so ferry motion is running on the pier timetable model.`,
-          ),
-    providerHealth: vessels.length > 0 ? ("live" as PackageStatus) : ("stale" as PackageStatus),
-    freshness:
-      vessels.length > 0
-        ? summarizeFreshness(
-            vessels.map((vessel) => vessel.freshness),
-            generatedAt,
-          )
-        : buildFreshness({
-            checkedAt: generatedAt,
-            observedAt: generatedAt,
-            fallbackTier: "scenario",
-            sourceIds: ["Modeled ferry operations"],
-          }),
+    mode: "live" as FeedMode,
+    sourceSummary: {
+      label: provider,
+      mode: "live" as FeedMode,
+      sources: [provider],
+      note: "Live AIS contacts in the Phuket-Andaman watchline.",
+      freshness,
+    },
+    providerHealth: "live" as PackageStatus,
+    freshness,
   };
 }
 
@@ -1303,14 +1074,6 @@ export async function loadMaritimeSecurity(
     return buildScenarioMaritimeSecurity(scenario);
   }
 
-  const maritime = await fetchMaritimeVessels();
-  const resolvedMaritime =
-    maritime.vessels.length > 0
-      ? maritime
-      : buildModeledMaritimeVessels(
-          new Date().toISOString(),
-          "No usable live AIS contacts were returned, so ferry motion is running on the pier timetable model.",
-        );
   const {
     provider,
     vessels,
@@ -1318,7 +1081,7 @@ export async function loadMaritimeSecurity(
     freshness,
     mode,
     sourceSummary,
-  } = resolvedMaritime;
+  } = await fetchMaritimeVessels();
   const posture = topStatus(vessels.map((vessel) => vessel.status));
 
   return {
@@ -1331,9 +1094,7 @@ export async function loadMaritimeSecurity(
         ? "AIS posture shows at least one vessel pattern or pier cluster that merits a governor-level cross-check today."
         : posture === "watch"
           ? "AIS posture is elevated around Phuket-linked ferry lanes, anchorages, or slower contacts."
-          : mode === "modeled"
-            ? "Modeled ferry motion is standing in for AIS so pier timing and bus handoff stay visible."
-            : "Tracked maritime movement looks routine across the governor's core Andaman watchline.",
+          : "Tracked maritime movement looks routine across the governor's core Andaman watchline.",
     provider,
     vessels,
     chokepoints: [

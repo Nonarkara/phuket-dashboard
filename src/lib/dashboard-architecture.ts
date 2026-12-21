@@ -254,7 +254,7 @@ export const resiliencePatterns = [
   "Every external fetch path is wrapped with a timeout and a fallback branch.",
   "Mapbox is optional. The map can still run with NASA GIBS, ESRI, OSM, and gradient fallback backgrounds.",
   "Intelligence and convergence can serve cached or synthesized payloads when feeds fail.",
-  "Database-backed routes degrade to mock snapshots instead of returning empty screens.",
+  "Live routes return nothing when a source is down. Modelled data appears only in the labelled drills.",
   "Overlay metadata is generated locally, so control surfaces stay usable even when imagery providers are slow.",
 ];
 

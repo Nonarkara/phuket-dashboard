@@ -57,9 +57,4 @@ export const srtTrains: ModuleDefinition<SrtTrain[]> = {
       lastUpdate: t.LastUpdate ?? "",
     }));
   },
-
-  mockData: [
-    { trainNo: "9", trainName: "Special Express", origin: "Bangkok", destination: "Chiang Mai", status: "Running", delay: 12, lastStation: "Ayutthaya", lastUpdate: "2026-03-25T14:30:00" },
-    { trainNo: "43", trainName: "Express", origin: "Bangkok", destination: "Padang Besar", status: "Running", delay: 0, lastStation: "Hua Hin", lastUpdate: "2026-03-25T14:30:00" },
-  ],
 };

@@ -112,14 +112,16 @@ function buildAirportDemandSnapshot(input: {
     const minutesUntil = minutesUntilClock(flight.estimatedTime, input.nowMinutes);
     return minutesUntil === null ? false : minutesUntil <= 120;
   });
+  const unavailable = input.arrivals.mode === "degraded";
   const demandPax = activeFlights.reduce(
     (sum, flight) => sum + (flight.paxEstimate ?? 0),
     0,
   );
   const demandRate = Math.round(demandPax / 2);
   const delayedFlights = activeFlights.filter((flight) => flight.status === "delayed").length;
-  const status =
-    delayedFlights >= 2 || demandRate >= 1100
+  const status = unavailable
+    ? "watch"
+    : delayedFlights >= 2 || demandRate >= 1100
       ? "intervene"
       : demandRate >= 700
         ? "watch"
@@ -129,15 +131,16 @@ function buildAirportDemandSnapshot(input: {
     id: "airport-demand",
     label: "Airport demand",
     status,
-    summary:
-      delayedFlights >= 2
+    summary: unavailable
+      ? "No record from Phuket Airport arrivals right now."
+      : delayedFlights >= 2
         ? "Arrival demand is still building, and delay spillover is tightening the transfer window."
         : status === "watch"
           ? "Arrival banks are active enough to shape the road and pier picture for the next two hours."
           : "Airport demand is steady and manageable in the current two-hour bank.",
-    demandRate,
-    supplyRate: 0,
-    gapRate: demandRate,
+    demandRate: unavailable ? null : demandRate,
+    supplyRate: null,
+    gapRate: null,
     unit: "pax/hour",
     windowLabel: "Next 2 hours",
     sourceSummary: sourceSummaryWithMode(
@@ -158,13 +161,14 @@ function buildCityTransferSnapshot(input: {
     (bus) => bus.status === "moving" || bus.status === "dwelling",
   ).length;
   const demandRate = input.airportDemand.demandRate;
-  const supplyRate = isUnavailable ? 0 : Math.round(activeBuses * 68 + 240);
-  const gapRate = demandRate - supplyRate;
+  const supplyRate = isUnavailable ? null : Math.round(activeBuses * 68 + 240);
+  const gapRate = demandRate === null || supplyRate === null ? null : demandRate - supplyRate;
+  const gap = gapRate ?? 0;
   const status = isUnavailable
     ? "watch"
-    : gapRate > 180 || input.trafficEventCount >= 3
+    : gap > 180 || input.trafficEventCount >= 3
       ? "intervene"
-      : gapRate > 0 || input.trafficEventCount > 0
+      : gap > 0 || input.trafficEventCount > 0
         ? "watch"
         : "stable";
 
@@ -174,6 +178,8 @@ function buildCityTransferSnapshot(input: {
     status,
     summary: isUnavailable
       ? "No record from Phuket Smart Bus right now."
+      : gapRate === null
+        ? "Buses are reporting. No airport arrivals to compare them with."
       : status === "intervene"
         ? "Transfer lift is lagging demand and needs active smoothing between airport, town, and piers."
         : status === "watch"
@@ -199,12 +205,13 @@ function buildCityTransferSnapshot(input: {
 
 function buildTrafficConstraint(input: {
   eventCount: number;
-  transferGap: number;
+  transferGap: number | null;
 }): OperationsConstraint {
+  const gap = input.transferGap ?? 0;
   const status =
-    input.eventCount >= 3 || input.transferGap > 180
+    input.eventCount >= 3 || gap > 180
       ? "intervene"
-      : input.eventCount > 0 || input.transferGap > 0
+      : input.eventCount > 0 || gap > 0
         ? "watch"
         : "stable";
 
@@ -217,10 +224,10 @@ function buildTrafficConstraint(input: {
         ? "Confirmed Phuket road events are already strong enough to threaten transfer timing."
         : input.eventCount > 0
           ? "Road friction is visible and should stay in the transfer picture."
-          : "No confirmed Phuket incidents are live, but arrival pressure still makes the airport corridor worth watching.",
+          : "No confirmed road incidents in Phuket in this feed.",
     metrics: [
       { label: "Live events", value: String(input.eventCount) },
-      { label: "Transfer gap", value: `${input.transferGap > 0 ? "+" : ""}${input.transferGap} pax/h` },
+      { label: "Transfer gap", value: input.transferGap === null ? "n/a" : `${gap > 0 ? "+" : ""}${gap} pax/h` },
     ],
     sourceSummary: {
       label: "Longdo traffic feed",
@@ -255,7 +262,7 @@ function buildMarineConstraint(input: {
       input.maritime.mode === "modeled"
         ? "Ferry motion is modeled, but pier timing and lane visibility are still being kept in the operator picture."
         : leadMarine?.summary ??
-          "Marine posture is stable across the active Phuket-linked corridors.",
+          "No record from the marine corridors right now.",
     metrics: [
       {
         label: "Sea state",
@@ -266,7 +273,7 @@ function buildMarineConstraint(input: {
       },
       {
         label: "Tracked boats",
-        value: String(input.maritime.vessels.length),
+        value: input.maritime.mode === "degraded" ? "n/a" : String(input.maritime.vessels.length),
       },
     ],
     sourceSummary: sourceSummaryWithMode(
@@ -287,7 +294,10 @@ function buildTouchpoints(input: {
 }): InterchangeTouchpoint[] {
   return TOUCHPOINT_CONFIGS.map((config) => {
     const nextDepartureMinute = nextScheduledDepartureMinute(config, input.nowMinutes);
-    const demandRate = Math.round(input.airportDemand.demandRate * config.demandShare);
+    const demandRate =
+      input.airportDemand.demandRate === null
+        ? null
+        : Math.round(input.airportDemand.demandRate * config.demandShare);
     const supplyRate = Math.round(
       (60 / config.departureIntervalMinutes) * config.capacityPerDeparture,
     );
@@ -394,7 +404,9 @@ function buildActions(input: {
   scenario: GovernorScenarioId;
 }) {
   const actions = [
-    input.cityTransferSupply.gapRate > 0
+    input.cityTransferSupply.gapRate === null
+      ? "Airport arrivals or buses are not reporting. Check the transfer queue by phone."
+      : input.cityTransferSupply.gapRate > 0
       ? "Stage extra transfer lift between the airport corridor and Phuket Town before the next arrival bank compresses."
       : "Keep airport transfer dispatch steady and avoid overreacting while the current bank remains manageable.",
     input.traffic.status !== "stable"
@@ -440,7 +452,7 @@ function applyAirportScenario(
       : scenario === "red-monsoon-day"
         ? 0.9
         : 0.95;
-  const demandRate = Math.round(snapshot.demandRate * demandMultiplier);
+  const demandRate = Math.round((snapshot.demandRate ?? 0) * demandMultiplier);
   const status =
     scenario === "tourism-surge-weekend"
       ? demandRate >= 1200
@@ -478,8 +490,8 @@ function applyCityTransferScenario(
       : scenario === "red-monsoon-day"
         ? 0.78
         : 0.92;
-  const supplyRate = Math.round(snapshot.supplyRate * supplyMultiplier);
-  const gapRate = snapshot.demandRate - supplyRate;
+  const supplyRate = Math.round((snapshot.supplyRate ?? 0) * supplyMultiplier);
+  const gapRate = (snapshot.demandRate ?? 0) - supplyRate;
   const status =
     gapRate > 180 || scenario === "red-monsoon-day"
       ? "intervene"
@@ -548,7 +560,7 @@ function applyTouchpointScenario(
       touchpoint.transferSlackMinutes === null
         ? null
         : touchpoint.transferSlackMinutes + slackOffset;
-    const demandRate = Math.round(touchpoint.demandRate * demandMultiplier);
+    const demandRate = Math.round((touchpoint.demandRate ?? 0) * demandMultiplier);
     const supplyRate = Math.round(touchpoint.supplyRate * supplyMultiplier);
 
     return {
@@ -597,9 +609,9 @@ export function buildUnavailableOperationsResponse(
       label: "Airport demand",
       status: "watch",
       summary: "No record from Phuket Airport arrivals right now.",
-      demandRate: 0,
-      supplyRate: 0,
-      gapRate: 0,
+      demandRate: null,
+      supplyRate: null,
+      gapRate: null,
       unit: "pax/hour",
       windowLabel: "Next 2 hours",
       sourceSummary: unavailableSummary,
@@ -610,9 +622,9 @@ export function buildUnavailableOperationsResponse(
       label: "City transfer supply",
       status: "watch",
       summary: "No record from Phuket Smart Bus right now.",
-      demandRate: 0,
-      supplyRate: 0,
-      gapRate: 0,
+      demandRate: null,
+      supplyRate: null,
+      gapRate: null,
       unit: "pax/hour",
       windowLabel: "Current operating hour",
       sourceSummary: unavailableSummary,

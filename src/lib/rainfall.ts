@@ -36,14 +36,10 @@ export async function loadRainfallPoints(): Promise<RainfallPoint[]> {
       LIMIT 100
     `);
 
-    const rainfall = res.rows.map((row) => {
-      const coords = locationCoords[row.location] || { lat: 15, lng: 100 };
-      return {
-        lat: coords.lat,
-        lng: coords.lng,
-        value: row.value,
-        label: row.location,
-      } satisfies RainfallPoint;
+    // A location we cannot place gets no pin.
+    const rainfall = res.rows.flatMap((row): RainfallPoint[] => {
+      const coords = locationCoords[row.location];
+      return coords ? [{ ...coords, value: row.value, label: row.location }] : [];
     });
 
     return rainfall.length > 0 ? rainfall : fallbackRainfall;

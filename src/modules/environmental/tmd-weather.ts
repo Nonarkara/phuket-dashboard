@@ -47,14 +47,4 @@ export const tmdWeather: ModuleDefinition<TmdWarning[]> = {
 
     return items.slice(0, 20);
   },
-
-  mockData: [
-    {
-      title: "Heavy rainfall warning for southern Thailand",
-      description: "TMD warns of heavy to very heavy rainfall in Phuket, Krabi, and Phang Nga provinces.",
-      date: "2026-03-25",
-      type: "warning",
-      area: "Southern Thailand",
-    },
-  ],
 };

@@ -54,9 +54,4 @@ export const aqicnThailand: ModuleDefinition<AqicnStation[]> = {
         lng: s.lon,
       }));
   },
-
-  mockData: [
-    { uid: 5773, aqi: "85", station: "Bangkok US Embassy", time: "2026-03-25T10:00:00Z", lat: 13.73, lng: 100.53 },
-    { uid: 9574, aqi: "42", station: "Phuket Town", time: "2026-03-25T10:00:00Z", lat: 7.88, lng: 98.39 },
-  ],
 };

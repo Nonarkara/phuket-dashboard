@@ -138,7 +138,7 @@ function buildCorridorStories(
           action: corridor.defaultAction,
           signalLabel: "Transfer gap",
           signalValue: formatGapValue(
-            surge.cityTransferSupply.gapRate,
+            surge.cityTransferSupply.gapRate ?? 0,
             surge.cityTransferSupply.unit,
           ),
           mapPosition,
@@ -199,7 +199,7 @@ function buildCorridorStories(
           "Tourism pressure only matters if the island can absorb it without losing legibility.",
         action: corridor.defaultAction,
         signalLabel: "Arrival pressure",
-        signalValue: `${recovery.airportDemand.demandRate.toLocaleString()} pax/hour`,
+        signalValue: `${(recovery.airportDemand.demandRate ?? 0).toLocaleString()} pax/hour`,
         mapPosition,
       },
     ];
@@ -220,7 +220,7 @@ function buildScenarioCards(
       summary:
         "Arrival banks accelerate first, then road lift and boat handoff start to tighten.",
       highlights: [
-        `${surge.airportDemand.demandRate.toLocaleString()} pax/hour inbound`,
+        `${(surge.airportDemand.demandRate ?? 0).toLocaleString()} pax/hour inbound`,
         `${surge.touchpoints.length} bus-to-boat touchpoints`,
         surge.actions[0] ?? "Shape transfer messaging early",
       ],
@@ -248,7 +248,7 @@ function buildScenarioCards(
       summary:
         "The system settles into a cleaner rhythm, letting operators show resilience instead of panic.",
       highlights: [
-        `${recovery.cityTransferSupply.supplyRate.toLocaleString()} pax/hour lift`,
+        `${(recovery.cityTransferSupply.supplyRate ?? 0).toLocaleString()} pax/hour lift`,
         recovery.weatherConstraint.condition,
         recovery.actions[0] ?? "Keep the island moving without overreacting",
       ],

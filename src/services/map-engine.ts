@@ -1,7 +1,6 @@
 import { HeatmapLayer } from "@deck.gl/aggregation-layers";
 import { TileLayer } from "@deck.gl/geo-layers";
 import {
-  ArcLayer,
   BitmapLayer,
   ColumnLayer,
   GeoJsonLayer,
@@ -43,68 +42,6 @@ interface ProvinceLabel {
   coordinates: [number, number];
   region: string;
   borderArea?: string;
-}
-
-interface TileBounds {
-  bbox: {
-    west: number;
-    south: number;
-    east: number;
-    north: number;
-  };
-}
-
-interface TileDataRequest {
-  url?: string | null;
-}
-
-function extractTileBounds(tile: unknown): TileBounds["bbox"] | null {
-  if (typeof tile !== "object" || tile === null) {
-    return null;
-  }
-
-  const t = tile as Record<string, unknown>;
-
-  // deck.gl v9 shape: tile.boundingBox = [[west, south], [east, north]]
-  if (Array.isArray(t.boundingBox) && t.boundingBox.length === 2) {
-    const [sw, ne] = t.boundingBox as [unknown, unknown];
-    if (Array.isArray(sw) && Array.isArray(ne) && sw.length === 2 && ne.length === 2) {
-      const [west, south] = sw as [number, number];
-      const [east, north] = ne as [number, number];
-      if ([west, south, east, north].every((n) => typeof n === "number" && Number.isFinite(n))) {
-        return { west, south, east, north };
-      }
-    }
-  }
-
-  // legacy shape: tile.bbox = { west, south, east, north } | { left, bottom, right, top }
-  const bbox = t.bbox;
-  if (typeof bbox === "object" && bbox !== null) {
-    const box = bbox as Record<string, unknown>;
-    if (
-      typeof box.west === "number" &&
-      typeof box.south === "number" &&
-      typeof box.east === "number" &&
-      typeof box.north === "number"
-    ) {
-      return { west: box.west, south: box.south, east: box.east, north: box.north };
-    }
-    if (
-      typeof box.left === "number" &&
-      typeof box.bottom === "number" &&
-      typeof box.right === "number" &&
-      typeof box.top === "number"
-    ) {
-      return {
-        west: box.left,
-        south: box.bottom,
-        east: box.right,
-        north: box.top,
-      };
-    }
-  }
-
-  return null;
 }
 
 /**
@@ -351,7 +288,7 @@ export function createDisasterAlertLayer(alerts: DisasterAlert[]) {
       getTextAnchor: "middle",
       getAlignmentBaseline: "bottom",
       getPixelOffset: [0, -14],
-      fontFamily: "SF Mono, JetBrains Mono, monospace",
+      fontFamily: "IBM Plex Mono, monospace",
       outlineColor: [15, 23, 42, 210],
       outlineWidth: 2,
       sizeUnits: "pixels",
@@ -372,11 +309,7 @@ export function createMaritimeTrafficLayers(vessels: MaritimeVessel[]) {
       data: vessels,
       getPosition: (vessel: MaritimeVessel) => [vessel.lng, vessel.lat],
       getFillColor: (vessel: MaritimeVessel) =>
-        vessel.type === "cruise"
-          ? [14, 165, 233, 245]
-          : vessel.type === "naval_patrol"
-          ? [168, 85, 247, 245]
-          : [56, 189, 248, 230],
+        vessel.type === "cruise" ? [14, 165, 233, 245] : [56, 189, 248, 230],
       getRadius: 10,
       radiusUnits: "pixels" as const,
       radiusMinPixels: 6,
@@ -391,13 +324,13 @@ export function createMaritimeTrafficLayers(vessels: MaritimeVessel[]) {
       id: "maritime-vessel-labels",
       data: vessels,
       getPosition: (vessel: MaritimeVessel) => [vessel.lng, vessel.lat],
-      getText: (vessel: MaritimeVessel) => `🚢 ${vessel.name}`,
+      getText: (vessel: MaritimeVessel) => vessel.name,
       getColor: [248, 250, 252, 240],
       getSize: 11,
       getTextAnchor: "start" as const,
       getAlignmentBaseline: "center" as const,
       getPixelOffset: [12, 0],
-      fontFamily: "JetBrains Mono, SF Mono, monospace",
+      fontFamily: "IBM Plex Mono, monospace",
       fontWeight: 700,
       outlineColor: [15, 23, 42, 240],
       outlineWidth: 3,
@@ -439,7 +372,7 @@ export function createTourismHotspotLayer(hotspots: TourismHotspot[]) {
       getTextAnchor: "start",
       getAlignmentBaseline: "top",
       getPixelOffset: [8, 4],
-      fontFamily: "SF Mono, JetBrains Mono, monospace",
+      fontFamily: "IBM Plex Mono, monospace",
       outlineColor: [15, 23, 42, 220],
       outlineWidth: 2,
       sizeUnits: "pixels",
@@ -822,7 +755,7 @@ export function createPksbBusLayers(buses: PksbBusPosition[]) {
       getTextAnchor: "start" as const,
       getAlignmentBaseline: "center" as const,
       getPixelOffset: [12, 0],
-      fontFamily: "SF Mono, JetBrains Mono, monospace",
+      fontFamily: "IBM Plex Mono, monospace",
       outlineColor: [15, 23, 42, 220],
       outlineWidth: 2,
       sizeUnits: "pixels" as const,
@@ -951,7 +884,7 @@ export function createKilometerGridLayer(scaleKm: GridScale = 1) {
         d.axis === "x" ? "bottom" : "center",
       getPixelOffset: (d: GridLabel) =>
         d.axis === "x" ? [0, -2] : [3, 0],
-      fontFamily: "SF Mono, JetBrains Mono, monospace",
+      fontFamily: "IBM Plex Mono, monospace",
       outlineColor: [248, 250, 252, 220],
       outlineWidth: 2,
       sizeUnits: "pixels" as const,
@@ -1039,7 +972,7 @@ export function createFlightPathsLayer(flights: FlightData[]) {
       getTextAnchor: "start" as const,
       getAlignmentBaseline: "top" as const,
       getPixelOffset: [8, 4],
-      fontFamily: "SF Mono, JetBrains Mono, monospace",
+      fontFamily: "IBM Plex Mono, monospace",
       outlineColor: [10, 15, 26, 200],
       outlineWidth: 2,
       sizeUnits: "pixels" as const,
@@ -1088,7 +1021,7 @@ export function createTrafficEventLayers(events: TrafficEvent[]) {
       getTextAnchor: "start" as const,
       getAlignmentBaseline: "center" as const,
       getPixelOffset: [10, 0],
-      fontFamily: "monospace",
+      fontFamily: "IBM Plex Mono, monospace",
       fontWeight: 700,
       outlineWidth: 2,
       sizeUnits: "pixels" as const,
@@ -1142,7 +1075,7 @@ export function createSeaRoutesLayers(routes: SeaRoute[]) {
       getAlignmentBaseline: "top" as const,
       getTextAnchor: "middle" as const,
       getPixelOffset: [0, 8],
-      fontFamily: "JetBrains Mono, SF Mono, monospace",
+      fontFamily: "IBM Plex Mono, monospace",
       outlineColor: [248, 250, 252, 230],
       outlineWidth: 2,
       sizeUnits: "pixels" as const,
@@ -1438,12 +1371,14 @@ export interface FloodStationPoint {
   district: string;
   lat: number;
   lon: number;
-  waterLevel: number;
-  warningLevel: number;
-  criticalLevel: number;
+  waterLevel: number | null;
+  bankLevel: number | null;
   status: "normal" | "watch" | "warning" | "critical";
-  rainfall24h: number;
-  capacity: number;
+  rainfall24h: number | null;
+  capacity: number | null;
+  diffWlBank: number | null;
+  trend: "rising" | "falling" | "stable" | null;
+  timestamp: string | null;
   advice: string;
 }
 
@@ -1574,7 +1509,7 @@ export function createMarineLayer(stations: MarinePoint[]) {
       getPixelOffset: [0, -16],
       getAlignmentBaseline: "center",
       getTextAnchor: "middle",
-      fontFamily: "IBM Plex Mono",
+      fontFamily: "IBM Plex Mono, monospace",
       fontWeight: "bold",
       background: true,
       backgroundPadding: [3, 1],
@@ -1643,7 +1578,7 @@ export function createAqiFlagLayers(points: AirQualityPoint[]) {
       getAlignmentBaseline: "bottom" as const,
       getTextAnchor: "middle" as const,
       getPixelOffset: [0, -16],
-      fontFamily: "JetBrains Mono, SF Mono, monospace",
+      fontFamily: "IBM Plex Mono, monospace",
       fontWeight: 700,
       outlineColor: [248, 250, 252, 250],
       outlineWidth: 4,
@@ -1702,7 +1637,7 @@ export function createAqiColumnLayers(points: AirQualityPoint[]) {
       getTextAnchor: "middle" as const,
       getPixelOffset: [0, -8],
       getElevation: (d: AirQualityPoint) => Math.max(50, d.aqi * 12) + 10,
-      fontFamily: "JetBrains Mono, SF Mono, monospace",
+      fontFamily: "IBM Plex Mono, monospace",
       fontWeight: 700,
       outlineColor: [15, 23, 42, 220],
       outlineWidth: 3,
@@ -1812,7 +1747,7 @@ export function createAisShipLayers(ships: AisShip[]) {
       getTextAnchor: "start" as const,
       getAlignmentBaseline: "center" as const,
       getPixelOffset: [8, 0],
-      fontFamily: "SF Mono, JetBrains Mono, monospace",
+      fontFamily: "IBM Plex Mono, monospace",
       outlineColor: [10, 15, 26, 220],
       outlineWidth: 2,
       sizeUnits: "pixels" as const,

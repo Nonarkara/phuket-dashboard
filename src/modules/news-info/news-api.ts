@@ -44,8 +44,4 @@ export const newsApi: ModuleDefinition<NewsArticle[]> = {
       author: a.author ?? "",
     }));
   },
-
-  mockData: [
-    { title: "Thailand economic outlook strong for 2026", description: "Analysts forecast continued growth", source: "Reuters", url: "#", publishedAt: "2026-03-25T10:00:00Z", author: "Staff" },
-  ],
 };

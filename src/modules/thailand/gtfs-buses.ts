@@ -51,9 +51,4 @@ export const gtfsBuses: ModuleDefinition<GtfsRoute[]> = {
       stops: r.route_stops?.length ?? 0,
     }));
   },
-
-  mockData: [
-    { routeId: "1", routeName: "BMTA Route 1 — Tha Phra-Sanam Luang", routeType: "3", agency: "BMTA", color: "red", stops: 28 },
-    { routeId: "8", routeName: "BMTA Route 8 — Saphan Khwai-Happy Land", routeType: "3", agency: "BMTA", color: "red", stops: 35 },
-  ],
 };

@@ -27,25 +27,4 @@ export const gdeltEvents: ModuleDefinition<GdeltEvent[]> = {
     const json = (await res.json()) as { articles?: GdeltEvent[] };
     return json.articles ?? [];
   },
-
-  mockData: [
-    {
-      url: "#",
-      title: "Thailand announces new climate adaptation strategy",
-      domain: "bangkokpost.com",
-      language: "English",
-      seendate: "20260325T120000Z",
-      socialimage: "",
-      tone: 1.2,
-    },
-    {
-      url: "#",
-      title: "Protest activity reported in central Bangkok",
-      domain: "reuters.com",
-      language: "English",
-      seendate: "20260325T090000Z",
-      socialimage: "",
-      tone: -3.5,
-    },
-  ],
 };

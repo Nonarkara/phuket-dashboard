@@ -49,10 +49,4 @@ export const btsMrt: ModuleDefinition<TransitStation[]> = {
       isInterchange: s.is_interchange ?? false,
     }));
   },
-
-  mockData: [
-    { id: "BTS-N8", name: "Mo Chit", nameThai: "หมอชิต", line: "BTS Sukhumvit", latitude: 13.8025, longitude: 100.5536, isInterchange: true },
-    { id: "MRT-BL13", name: "Chatuchak Park", nameThai: "สวนจตุจักร", line: "MRT Blue", latitude: 13.8027, longitude: 100.5534, isInterchange: true },
-    { id: "BTS-S2", name: "Sala Daeng", nameThai: "ศาลาแดง", line: "BTS Silom", latitude: 13.7285, longitude: 100.5345, isInterchange: true },
-  ],
 };

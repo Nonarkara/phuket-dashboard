@@ -28,8 +28,6 @@ export interface ModuleDefinition<TData = unknown> {
   pollInterval: number;
   /** Server-side fetch function. Called by the dynamic API route. */
   fetchData: () => Promise<TData>;
-  /** Static fallback data when live fetch fails */
-  mockData: TData;
   /** How the frontend should render this module's data */
   uiType: ModuleUiType;
   /** Column definitions for table uiType */
@@ -47,7 +45,7 @@ export interface ModuleDefinition<TData = unknown> {
   requiredEnvVars?: string[];
 }
 
-/** Client-safe metadata (no fetchData/mockData, which are server-only) */
+/** Client-safe metadata (no fetchData, which is server-only) */
 export interface ModuleMetadata {
   id: string;
   label: string;
@@ -71,7 +69,7 @@ export interface ModuleMetadata {
 /** Shape returned by /api/modules/[id] */
 export interface ModuleApiResponse<TData = unknown> {
   data: TData;
-  tier: "live" | "mock";
+  tier: "live" | "unavailable";
   fetchedAt: string;
   module: ModuleMetadata;
 }
@@ -88,7 +86,7 @@ export interface ModuleDataState<TData = unknown> {
   loading: boolean;
   error: string | null;
   lastFetchedAt: string | null;
-  tier: "live" | "mock" | null;
+  tier: "live" | "unavailable" | null;
 }
 
 /** Category display metadata */

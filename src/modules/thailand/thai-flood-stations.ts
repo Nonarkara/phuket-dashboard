@@ -1,9 +1,8 @@
-// ─── Thai Flood Monitoring ──────────────────────────────────────
-// Sources:
-//   - HII / ThaiWater API v3 (Hydro-Informatics Institute, Ministry of Higher Education, Science, Research and Innovation)
-//     https://phuket.thaiwater.net & https://api-v3.thaiwater.net/api/v1/thaiwater30/public/waterlevel_load?province_code=83
-//   - Royal Irrigation Department (RID) Telemetry
-//   - Open-Meteo precipitation forecast backfill
+// ThaiWater / HII telemetry for Phuket (province 83): water level and 24 h rain.
+// Open, no key. https://phuket.thaiwater.net
+//
+// Every field is what ThaiWater reported, or null. No default bank height, no
+// guessed trend, and a rain gauge never becomes a water depth.
 
 import type { ModuleDefinition } from "../../types/modules";
 
@@ -13,294 +12,163 @@ export interface FloodStation {
   district: string;
   lat: number;
   lon: number;
-  waterLevel: number;        // meters above sea level (MSL) or station datum
-  warningLevel: number;
-  criticalLevel: number;
+  /** Metres above sea level. Null for a rain gauge: rain is not depth. */
+  waterLevel: number | null;
+  /** Lowest bank, metres above sea level. */
+  bankLevel: number | null;
+  /** ThaiWater storage percentage of the channel. */
+  capacity: number | null;
+  /** Metres from the water to the top of the bank. */
+  diffWlBank: number | null;
   status: "normal" | "watch" | "warning" | "critical";
-  trend24h: "rising" | "falling" | "stable";
-  rainfall24h: number;       // mm
-  capacity: number;          // % of channel/bank capacity used
-  agency?: string;
-  discharge?: number;
-  diffWlBank?: number;
+  trend: "rising" | "falling" | "stable" | null;
+  rainfall24h: number | null;
+  agency: string | null;
   advice: string;
-  timestamp: string;
+  timestamp: string | null;
 }
 
-const THAIWATER_WATERLEVEL_URL = "https://api-v3.thaiwater.net/api/v1/thaiwater30/public/waterlevel_load?province_code=83";
-const THAIWATER_RAIN_URL = "https://api-v3.thaiwater.net/api/v1/thaiwater30/public/rain_24h?province_code=83";
+const BASE = "https://api-v3.thaiwater.net/api/v1/thaiwater30/public";
+const LEVEL_URL = `${BASE}/waterlevel_load?province_code=83`;
+const RAIN_URL = `${BASE}/rain_24h?province_code=83`;
 
-function adviceFromStatus(status: FloodStation["status"]): string {
-  switch (status) {
-    case "critical": return "Evacuate low-lying areas. Avoid driving near canals. Move valuables upstairs.";
-    case "warning":  return "Prepare sandbags. Move vehicles to high ground along Khlong Bang Yai.";
-    case "watch":    return "Monitor water level closely. Clear drains. Have go-bag ready.";
-    case "normal":   return "Normal — water flow within bank capacity.";
-  }
-}
-
-interface ThaiWaterWLStation {
-  id: number;
+interface Names { th?: string; en?: string }
+interface ThaiWaterRow {
   waterlevel_datetime?: string;
   waterlevel_msl?: string | number | null;
-  discharge?: string | number | null;
+  waterlevel_msl_previous?: string | number | null;
+  storage_percent?: string | number | null;
   diff_wl_bank?: string | number | null;
-  situation_level?: number;
-  river_name?: string;
-  agency?: { agency_shortname?: { th?: string; en?: string } };
+  situation_level?: number | null;
+  rain_24h?: string | number | null;
+  rainfall_datetime?: string;
+  agency?: { agency_shortname?: Names };
+  geocode?: { amphoe_name?: Names };
   station?: {
     id: number;
-    tele_station_name?: { th?: string; en?: string };
+    tele_station_name?: Names;
     tele_station_lat?: number;
     tele_station_long?: number;
-    min_bank?: number;
-    ground_level?: number;
-  };
-  geocode?: {
-    amphoe_name?: { en?: string; th?: string };
-    tumbon_name?: { en?: string; th?: string };
+    min_bank?: number | null;
   };
 }
 
-interface ThaiWaterRainStation {
-  rain_24h?: number | string | null;
-  station?: {
-    id: number;
-    tele_station_name?: { th?: string; en?: string };
-    tele_station_lat?: number;
-    tele_station_long?: number;
+export function num(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** ThaiWater prints Bangkok wall time with no zone. */
+const bangkokIso = (t?: string) => (t ? `${t.replace(" ", "T")}:00+07:00` : null);
+
+const ADVICE: Record<FloodStation["status"], string> = {
+  normal: "No flood signal at this station.",
+  watch: "Watch this station.",
+  warning: "High. Follow DDPM notices, call 1784.",
+  critical: "At or over the bank. Follow DDPM notices, call 1784.",
+};
+
+/** ThaiWater's own scale: 1-3 low to normal, 4 high, 5 over the bank. */
+export function statusFromSituation(level: number | null | undefined): FloodStation["status"] {
+  return level === 5 ? "critical" : level === 4 ? "warning" : "normal";
+}
+
+/** TMD 24 h rain bands: 35 mm heavy, 90 mm very heavy. Rain alone is never "critical". */
+export function statusFromRain(mm: number): FloodStation["status"] {
+  return mm > 90 ? "warning" : mm > 35 ? "watch" : "normal";
+}
+
+export function toStations(levels: ThaiWaterRow[], rains: ThaiWaterRow[]): FloodStation[] {
+  const out: FloodStation[] = [];
+  const base = (row: ThaiWaterRow) => {
+    const st = row.station;
+    if (!st?.tele_station_lat || !st.tele_station_long) return null;
+    return {
+      name: st.tele_station_name?.th ?? st.tele_station_name?.en ?? `Station ${st.id}`,
+      district: (row.geocode?.amphoe_name?.en ?? "Phuket").replace(/ District$/, ""),
+      lat: st.tele_station_lat,
+      lon: st.tele_station_long,
+      agency: row.agency?.agency_shortname?.en ?? null,
+    };
   };
-  geocode?: {
-    amphoe_name?: { en?: string; th?: string };
-  };
+
+  for (const row of levels) {
+    const at = base(row);
+    const level = num(row.waterlevel_msl);
+    if (!at || level === null) continue;
+    const before = num(row.waterlevel_msl_previous);
+    const status = statusFromSituation(row.situation_level);
+    out.push({
+      ...at,
+      id: `level-${row.station!.id}`,
+      waterLevel: level,
+      bankLevel: num(row.station!.min_bank),
+      capacity: num(row.storage_percent),
+      diffWlBank: num(row.diff_wl_bank),
+      status,
+      trend: before === null ? null : level > before ? "rising" : level < before ? "falling" : "stable",
+      rainfall24h: null,
+      advice: ADVICE[status],
+      timestamp: bangkokIso(row.waterlevel_datetime),
+    });
+  }
+
+  for (const row of rains) {
+    const at = base(row);
+    const mm = num(row.rain_24h);
+    if (!at || mm === null) continue;
+    const status = statusFromRain(mm);
+    out.push({
+      ...at,
+      id: `rain-${row.station!.id}`,
+      waterLevel: null,
+      bankLevel: null,
+      capacity: null,
+      diffWlBank: null,
+      status,
+      trend: null,
+      rainfall24h: mm,
+      advice: ADVICE[status],
+      timestamp: bangkokIso(row.rainfall_datetime),
+    });
+  }
+  return out;
+}
+
+async function getRows(url: string): Promise<Record<string, unknown>> {
+  const res = await fetch(url, {
+    headers: { "User-Agent": "PhuketDashboard/1.0" },
+    signal: AbortSignal.timeout(10_000),
+    next: { revalidate: 180 },
+  });
+  if (!res.ok) throw new Error(`ThaiWater ${res.status}`);
+  return res.json();
 }
 
 export const thaiFloodStationsModule: ModuleDefinition<FloodStation[]> = {
   id: "thai-flood-stations",
-  label: "Phuket Flood Telemetry (ThaiWater / HII)",
+  label: "Phuket water level and rain (ThaiWater / HII)",
   category: "thailand",
-  description: "Real-time telemetric water levels and 24h rainfall from ThaiWater / HII (https://phuket.thaiwater.net).",
-  pollInterval: 300, // 5 minutes
+  description: "Water level and 24 h rain from ThaiWater / HII telemetry in Phuket.",
+  pollInterval: 300,
   uiType: "table",
   tableColumns: [
-    { key: "name", label: "Station Location" },
-    { key: "waterLevel", label: "WL MSL (m)" },
-    { key: "rainfall24h", label: "Rain 24h (mm)" },
-    { key: "capacity", label: "Capacity %" },
+    { key: "name", label: "Station" },
+    { key: "waterLevel", label: "Level (m MSL)" },
+    { key: "rainfall24h", label: "Rain 24 h (mm)" },
+    { key: "capacity", label: "Channel %" },
     { key: "status", label: "Status" },
   ],
 
   async fetchData() {
-    const stations: FloodStation[] = [];
-
-    try {
-      const [wlRes, rainRes] = await Promise.all([
-        fetch(THAIWATER_WATERLEVEL_URL, { headers: { "User-Agent": "PhuketDashboard/1.0" }, next: { revalidate: 180 } }),
-        fetch(THAIWATER_RAIN_URL, { headers: { "User-Agent": "PhuketDashboard/1.0" }, next: { revalidate: 180 } }),
-      ]);
-
-      const wlJson = wlRes.ok ? await wlRes.json() : null;
-      const rainJson = rainRes.ok ? await rainRes.json() : null;
-
-      const wlList: ThaiWaterWLStation[] = wlJson?.waterlevel_data?.data ?? [];
-      const rainList: ThaiWaterRainStation[] = rainJson?.data ?? [];
-
-      // Map rain by lat/lon or station name
-      const rainMap = new Map<string, number>();
-      for (const r of rainList) {
-        const name = r.station?.tele_station_name?.th || "";
-        const val = typeof r.rain_24h === "number" ? r.rain_24h : parseFloat(String(r.rain_24h ?? 0)) || 0;
-        if (name) rainMap.set(name, val);
-      }
-
-      // Process water level stations
-      for (const item of wlList) {
-        const st = item.station;
-        if (!st?.tele_station_lat || !st?.tele_station_long) continue;
-
-        const name = st.tele_station_name?.th || `Water Station ${st.id}`;
-        const river = item.river_name ? ` (${item.river_name})` : "";
-        const fullName = `${name}${river}`;
-        const district = item.geocode?.amphoe_name?.en || "Phuket";
-        
-        const wlMsl = parseFloat(String(item.waterlevel_msl ?? 0)) || 0;
-        const minBank = st.min_bank || (st.ground_level ? st.ground_level + 3.5 : 10);
-        const warnLevel = minBank > 0 ? minBank * 0.85 : 8;
-        const critLevel = minBank > 0 ? minBank : 10;
-        
-        const sitLevel = item.situation_level ?? 1;
-        let status: FloodStation["status"] = "normal";
-        if (sitLevel >= 4 || (critLevel > 0 && wlMsl >= critLevel)) status = "critical";
-        else if (sitLevel === 3 || (warnLevel > 0 && wlMsl >= warnLevel)) status = "warning";
-        else if (sitLevel === 2 || (warnLevel > 0 && wlMsl >= warnLevel * 0.8)) status = "watch";
-
-        const diffWl = parseFloat(String(item.diff_wl_bank ?? 0)) || (minBank - wlMsl);
-        const capacity = minBank > 0 ? Math.min(100, Math.max(0, Math.round((wlMsl / minBank) * 100))) : 40;
-        const rain24h = rainMap.get(name) ?? 0;
-
-        stations.push({
-          id: `tw-wl-${st.id}`,
-          name: fullName,
-          district,
-          lat: st.tele_station_lat,
-          lon: st.tele_station_long,
-          waterLevel: Math.round(wlMsl * 100) / 100,
-          warningLevel: Math.round(warnLevel * 100) / 100,
-          criticalLevel: Math.round(critLevel * 100) / 100,
-          status,
-          trend24h: rain24h > 20 ? "rising" : "stable",
-          rainfall24h: Math.round(rain24h * 10) / 10,
-          capacity,
-          agency: item.agency?.agency_shortname?.en || "RID",
-          discharge: parseFloat(String(item.discharge ?? 0)) || 0,
-          diffWlBank: Math.round(diffWl * 100) / 100,
-          advice: adviceFromStatus(status),
-          timestamp: item.waterlevel_datetime || new Date().toISOString(),
-        });
-      }
-
-      // Add top rain stations as monitoring points
-      for (const r of rainList) {
-        const st = r.station;
-        if (!st?.tele_station_lat || !st?.tele_station_long) continue;
-
-        const name = st.tele_station_name?.th || `Rain Station ${st.id}`;
-        const rain24h = typeof r.rain_24h === "number" ? r.rain_24h : parseFloat(String(r.rain_24h ?? 0)) || 0;
-        
-        // Skip if already added as waterlevel station
-        if (stations.some((s) => Math.abs(s.lat - st.tele_station_lat!) < 0.001 && Math.abs(s.lon - st.tele_station_long!) < 0.001)) {
-          continue;
-        }
-
-        let status: FloodStation["status"] = "normal";
-        if (rain24h >= 90) status = "critical";
-        else if (rain24h >= 60) status = "warning";
-        else if (rain24h >= 35) status = "watch";
-
-        stations.push({
-          id: `tw-rain-${st.id}`,
-          name: `${name} (Rain Gauge)`,
-          district: r.geocode?.amphoe_name?.en || "Phuket",
-          lat: st.tele_station_lat,
-          lon: st.tele_station_long,
-          waterLevel: 0,
-          warningLevel: 50,
-          criticalLevel: 90,
-          status,
-          trend24h: rain24h > 25 ? "rising" : "stable",
-          rainfall24h: Math.round(rain24h * 10) / 10,
-          capacity: Math.min(100, Math.round((rain24h / 90) * 100)),
-          advice: adviceFromStatus(status),
-          timestamp: new Date().toISOString(),
-        });
-      }
-
-    } catch (e) {
-      console.warn("ThaiWater API fetch failed, using fallback stations", e);
-    }
-
-    if (stations.length === 0) {
-      return this.mockData;
-    }
-
-    return stations;
+    const [levels, rains] = await Promise.allSettled([getRows(LEVEL_URL), getRows(RAIN_URL)]);
+    if (levels.status === "rejected" && rains.status === "rejected") throw levels.reason;
+    const levelRows =
+      levels.status === "fulfilled"
+        ? ((levels.value.waterlevel_data as { data?: ThaiWaterRow[] })?.data ?? [])
+        : [];
+    const rainRows = rains.status === "fulfilled" ? ((rains.value.data as ThaiWaterRow[]) ?? []) : [];
+    return toStations(levelRows, rainRows);
   },
-
-  mockData: [
-    {
-      id: "tw-wl-2638",
-      name: "บ้านเก็ตโฮ่ (คลองเก็ตโฮ)",
-      district: "Kathu",
-      lat: 7.9034,
-      lon: 98.3497,
-      waterLevel: 15.11,
-      warningLevel: 16.2,
-      criticalLevel: 17.13,
-      status: "warning",
-      trend24h: "rising",
-      rainfall24h: 34.0,
-      capacity: 88,
-      agency: "RID",
-      discharge: 2.18,
-      diffWlBank: 2.02,
-      advice: "Prepare sandbags. Move vehicles to high ground along Khlong Bang Yai.",
-      timestamp: new Date().toISOString(),
-    },
-    {
-      id: "tw-wl-11689150",
-      name: "เทศบาลเทพกระษัตรี",
-      district: "Thalang",
-      lat: 8.0295,
-      lon: 98.3331,
-      waterLevel: 4.62,
-      warningLevel: 8.0,
-      criticalLevel: 9.42,
-      status: "normal",
-      trend24h: "stable",
-      rainfall24h: 104.0,
-      capacity: 49,
-      agency: "RID",
-      discharge: 0,
-      diffWlBank: 4.8,
-      advice: "Normal — water flow within bank capacity.",
-      timestamp: new Date().toISOString(),
-    },
-    {
-      id: "tw-rain-1109570",
-      name: "เขื่อนบางวาด (Bang Wad Reservoir)",
-      district: "Kathu",
-      lat: 7.8906,
-      lon: 98.3384,
-      waterLevel: 48.5,
-      warningLevel: 52.0,
-      criticalLevel: 55.0,
-      status: "watch",
-      trend24h: "rising",
-      rainfall24h: 34.0,
-      capacity: 78,
-      agency: "RID",
-      discharge: 1.4,
-      diffWlBank: 3.5,
-      advice: "Monitor water level closely. Clear drains. Have go-bag ready.",
-      timestamp: new Date().toISOString(),
-    },
-    {
-      id: "tw-rain-1109571",
-      name: "อ่างเก็บน้ำบางเหนียวดำ (Bang Neaw Dam)",
-      district: "Thalang",
-      lat: 7.9691,
-      lon: 98.3340,
-      waterLevel: 32.1,
-      warningLevel: 36.0,
-      criticalLevel: 38.5,
-      status: "normal",
-      trend24h: "stable",
-      rainfall24h: 40.0,
-      capacity: 65,
-      agency: "RID",
-      discharge: 0.8,
-      diffWlBank: 3.9,
-      advice: "Normal — water flow within bank capacity.",
-      timestamp: new Date().toISOString(),
-    },
-    {
-      id: "tw-rain-1911",
-      name: "บ้านพรุสมภาร (Thalang Rain Gauge)",
-      district: "Thalang",
-      lat: 8.0432,
-      lon: 98.3280,
-      waterLevel: 0,
-      warningLevel: 50,
-      criticalLevel: 90,
-      status: "critical",
-      trend24h: "rising",
-      rainfall24h: 104.0,
-      capacity: 100,
-      agency: "ThaiWater",
-      discharge: 0,
-      diffWlBank: 0,
-      advice: "Evacuate low-lying areas. Avoid driving near canals. Move valuables upstairs.",
-      timestamp: new Date().toISOString(),
-    },
-  ],
 };

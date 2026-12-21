@@ -72,23 +72,4 @@ export const gk2aKorea: ModuleDefinition<Gk2aProduct[]> = {
       resolution: p.resolution ?? "",
     }));
   },
-
-  mockData: [
-    {
-      satellite: "GK2A",
-      dataType: "True Color RGB",
-      area: "East Asia",
-      datetime: "2026-03-25T06:00:00Z",
-      imageUrl: null,
-      resolution: "500m",
-    },
-    {
-      satellite: "GK2A",
-      dataType: "Atmospheric Motion Vector",
-      area: "East Asia",
-      datetime: "2026-03-25T06:00:00Z",
-      imageUrl: null,
-      resolution: "2km",
-    },
-  ],
 };

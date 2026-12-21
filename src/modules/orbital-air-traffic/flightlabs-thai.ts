@@ -63,8 +63,4 @@ export const flightlabsThai: ModuleDefinition<FlightLabsFlight[]> = {
       direction: f.dir ?? 0,
     }));
   },
-
-  mockData: [
-    { flightIata: "TG401", airlineIata: "TG", departureIata: "LHR", arrivalIata: "BKK", status: "en-route", latitude: 30.5, longitude: 68.2, altitude: 11000, speed: 870, direction: 95 },
-  ],
 };
