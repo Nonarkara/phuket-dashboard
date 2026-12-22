@@ -1,7 +1,7 @@
 import { Pool } from "pg";
 
 const connectionString = process.env.DATABASE_URL?.trim();
-const pool = connectionString ? new Pool({ connectionString }) : null;
+const pool = connectionString ? new Pool({ connectionString, connectionTimeoutMillis: 5000, statement_timeout: 10_000 }) : null;
 
 export const isDatabaseConfigured = Boolean(connectionString);
 

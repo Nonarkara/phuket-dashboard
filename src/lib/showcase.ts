@@ -8,9 +8,11 @@ import type {
   ShowcaseCorridorStory,
   ShowcaseLensState,
   ShowcasePayload,
+  ShowcaseReliabilityItem,
 } from "../types/dashboard";
 
-const SHOWCASE_CACHE_KEY = "showcase-payload:v1";
+// /war-room redirects to / and drops the query, so drills link straight to /.
+const SHOWCASE_CACHE_KEY = "showcase-payload:v2";
 const SHOWCASE_SCENARIOS = [
   "tourism-surge-weekend",
   "red-monsoon-day",
@@ -21,22 +23,22 @@ const SHOWCASE_LENSES: ShowcaseLensState[] = [
   {
     id: "operations",
     label: "Operations",
-    summary: "Read transfer lift first, then everything that can choke it.",
+    summary: "Is there enough transport for the people landing?",
   },
   {
     id: "safety",
     label: "Safety",
-    summary: "Pull attention toward the first corridor where timing failure becomes public harm.",
+    summary: "Which pier or road needs checking first?",
   },
   {
     id: "weather",
     label: "Weather",
-    summary: "Treat rain, wind, and sea state as operating conditions, not background decoration.",
+    summary: "Will rain, wind or waves delay roads and boats?",
   },
   {
     id: "tourism",
     label: "Tourism",
-    summary: "Keep the economic signal alive without losing control of friction and trust.",
+    summary: "How many visitors are landing this hour?",
   },
 ];
 
@@ -59,24 +61,26 @@ function deriveScenarioPosture(
   ].sort((left, right) => STATUS_WEIGHT[right] - STATUS_WEIGHT[left])[0] ?? "stable";
 }
 
-function formatFreshnessLabel(freshness?: DataFreshness | null) {
-  if (!freshness) {
-    return "freshness pending";
+export function modeName(mode: ShowcaseReliabilityItem["mode"]) {
+  if (mode === "live") return "Live";
+  if (mode === "modeled") return "Modelled";
+  if (mode === "degraded") return "Partly down";
+  return "Live and modelled";
+}
+
+function formatFreshnessLabel(
+  mode: ShowcaseReliabilityItem["mode"],
+  freshness?: DataFreshness | null,
+) {
+  if (mode === "modeled") {
+    return "Not a live reading";
   }
 
-  if (!freshness.isFresh) {
-    return freshness.ageMinutes === null ? "stale" : `${freshness.ageMinutes}m stale`;
+  if (!freshness || freshness.ageMinutes === null) {
+    return "No time given";
   }
 
-  if (freshness.ageMinutes === null) {
-    return "fresh";
-  }
-
-  if (freshness.ageMinutes < 1) {
-    return "fresh now";
-  }
-
-  return `${freshness.ageMinutes}m old`;
+  return freshness.ageMinutes < 1 ? "Updated just now" : `${freshness.ageMinutes} min old`;
 }
 
 function buildMapPositionMap() {
@@ -101,8 +105,12 @@ function buildMapPositionMap() {
   );
 }
 
-function formatGapValue(value: number, unit: string) {
-  return `${value > 0 ? "+" : ""}${value.toLocaleString()} ${unit}`;
+function perHour(value: number | null | undefined) {
+  return value === null || value === undefined ? "n/a" : `${value.toLocaleString("en")} an hour`;
+}
+
+function withUnit(value: number | null, unit: string) {
+  return value === null ? "n/a" : `${value.toFixed(0)} ${unit}`;
 }
 
 function buildCorridorStories(
@@ -127,20 +135,18 @@ function buildCorridorStories(
     }
 
     if (corridorId === "airport-patong") {
+      const { demandRate, supplyRate, gapRate, status } = surge.cityTransferSupply;
       return [
         {
           id: corridor.id,
           label: corridor.label,
           focusAreas: corridor.focusAreas,
           lensId: "operations",
-          status: surge.cityTransferSupply.status,
-          summary: surge.cityTransferSupply.summary,
+          status,
+          summary: `In the tourism surge drill, people land at the rate of ${perHour(demandRate)}. Buses and other transport have seats for ${perHour(supplyRate)}.`,
           action: corridor.defaultAction,
-          signalLabel: "Transfer gap",
-          signalValue: formatGapValue(
-            surge.cityTransferSupply.gapRate ?? 0,
-            surge.cityTransferSupply.unit,
-          ),
+          signalLabel: (gapRate ?? 0) > 0 ? "Seats short" : "Seats to spare",
+          signalValue: perHour(gapRate === null ? null : Math.abs(gapRate)),
           mapPosition,
         },
       ];
@@ -154,10 +160,11 @@ function buildCorridorStories(
           focusAreas: corridor.focusAreas,
           lensId: "safety",
           status: monsoon.marineConstraint.status,
-          summary: monsoon.marineConstraint.summary,
+          summary:
+            "In the monsoon drill the sea is rough enough to hold some boats. Check each pier before they leave.",
           action: corridor.defaultAction,
-          signalLabel: monsoon.marineConstraint.metrics[0]?.label ?? "Marine signal",
-          signalValue: monsoon.marineConstraint.metrics[0]?.value ?? "Watch piers",
+          signalLabel: monsoon.marineConstraint.metrics[0]?.label ?? "Sea state",
+          signalValue: monsoon.marineConstraint.metrics[0]?.value ?? "n/a",
           mapPosition,
         },
       ];
@@ -171,18 +178,11 @@ function buildCorridorStories(
           focusAreas: corridor.focusAreas,
           lensId: "weather",
           status: monsoon.weatherConstraint.status,
-          summary: monsoon.weatherConstraint.summary,
+          summary:
+            "In the monsoon drill, heavy rain and wind slow the beach roads and raise the surf.",
           action: corridor.defaultAction,
           signalLabel: "Rain / wind",
-          signalValue: `${
-            monsoon.weatherConstraint.rainfallMm !== null
-              ? `${monsoon.weatherConstraint.rainfallMm.toFixed(0)} mm`
-              : monsoon.weatherConstraint.condition
-          } / ${
-            monsoon.weatherConstraint.windKph !== null
-              ? `${monsoon.weatherConstraint.windKph.toFixed(0)} kph`
-              : monsoon.weatherConstraint.seaState
-          }`,
+          signalValue: `${withUnit(monsoon.weatherConstraint.rainfallMm, "mm")} / ${withUnit(monsoon.weatherConstraint.windKph, "km/h")}`,
           mapPosition,
         },
       ];
@@ -196,10 +196,10 @@ function buildCorridorStories(
         lensId: "tourism",
         status: recovery.airportDemand.status,
         summary:
-          "Tourism pressure only matters if the island can absorb it without losing legibility.",
+          "In the recovery drill, visitors are landing in Phuket again. Krabi operators can plan boats and vans from the same count.",
         action: corridor.defaultAction,
-        signalLabel: "Arrival pressure",
-        signalValue: `${(recovery.airportDemand.demandRate ?? 0).toLocaleString()} pax/hour`,
+        signalLabel: "People landing",
+        signalValue: perHour(recovery.airportDemand.demandRate),
         mapPosition,
       },
     ];
@@ -215,44 +215,44 @@ function buildScenarioCards(
     {
       scenario: "tourism-surge-weekend" as const,
       label: "Tourism surge weekend",
-      kicker: "Demand stress test",
+      kicker: "Busy arrivals drill",
       posture: deriveScenarioPosture(surge),
       summary:
-        "Arrival banks accelerate first, then road lift and boat handoff start to tighten.",
+        "Flights land close together, and buses and boats have to keep up.",
       highlights: [
-        `${(surge.airportDemand.demandRate ?? 0).toLocaleString()} pax/hour inbound`,
-        `${surge.touchpoints.length} bus-to-boat touchpoints`,
-        surge.actions[0] ?? "Shape transfer messaging early",
+        `People landing: ${perHour(surge.airportDemand.demandRate)}`,
+        `${surge.touchpoints.length} piers where buses meet boats`,
+        "Practise: have buses waiting before the queue forms",
       ],
-      href: "/war-room?scenario=tourism-surge-weekend",
+      href: "/?scenario=tourism-surge-weekend",
     },
     {
       scenario: "red-monsoon-day" as const,
       label: "Red monsoon day",
-      kicker: "Weather stress test",
+      kicker: "Bad weather drill",
       posture: deriveScenarioPosture(monsoon),
       summary:
-        "Rain, wind, and marine posture take control of the operating picture before demand does.",
+        "Heavy rain, strong wind and high waves slow the roads and the boats.",
       highlights: [
-        monsoon.weatherConstraint.condition,
-        monsoon.marineConstraint.metrics[0]?.value ?? "Marine constraint active",
-        monsoon.actions[0] ?? "Tighten ferry and surf messaging",
+        `Rain ${withUnit(monsoon.weatherConstraint.rainfallMm, "mm")}, wind ${withUnit(monsoon.weatherConstraint.windKph, "km/h")}`,
+        `${monsoon.marineConstraint.metrics[0]?.label ?? "Sea state"}: ${monsoon.marineConstraint.metrics[0]?.value ?? "n/a"}`,
+        "Practise: hold unsafe departures and tell passengers why",
       ],
-      href: "/war-room?scenario=red-monsoon-day",
+      href: "/?scenario=red-monsoon-day",
     },
     {
       scenario: "stable-recovery-day" as const,
       label: "Stable recovery day",
-      kicker: "Confidence rebuild",
+      kicker: "Quiet day drill",
       posture: deriveScenarioPosture(recovery),
       summary:
-        "The system settles into a cleaner rhythm, letting operators show resilience instead of panic.",
+        "Arrivals build up again after a disruption.",
       highlights: [
-        `${(recovery.cityTransferSupply.supplyRate ?? 0).toLocaleString()} pax/hour lift`,
-        recovery.weatherConstraint.condition,
-        recovery.actions[0] ?? "Keep the island moving without overreacting",
+        `Seats on transport: ${perHour(recovery.cityTransferSupply.supplyRate)}`,
+        `Rain ${withUnit(recovery.weatherConstraint.rainfallMm, "mm")}, wind ${withUnit(recovery.weatherConstraint.windKph, "km/h")}`,
+        "Practise: keep the normal timetable and watch for change",
       ],
-      href: "/war-room?scenario=stable-recovery-day",
+      href: "/?scenario=stable-recovery-day",
     },
   ];
 }
@@ -269,121 +269,126 @@ async function loadShowcasePayloadUncached(): Promise<ShowcasePayload> {
     generatedAt: new Date().toISOString(),
     hero: {
       eyebrow: "Policy without product is theater",
-      title: "An award-facing civic product that opens with the story, then proves it with the live wall.",
+      title: "The war room reads live sources. The drills use modelled numbers and say so on screen.",
       summary:
-        "Phuket Dashboard turns tourism pressure, marine weather, and corridor friction into one readable operating picture. Judges get the narrative first. Operators still get the real instrument panel.",
+        "Phuket Dashboard puts airport arrivals, buses, sea state, weather and road incidents on one map. This page explains what the map shows and lets you open three practice drills.",
       metrics: [
         {
           id: "corridors",
           label: "Coastal corridors",
           value: `${GOVERNOR_CORRIDORS.length}`,
-          detail: "Cross-island focus areas kept in one operating frame.",
+          detail: "Routes and coasts watched in Phuket, Krabi and Phang Nga.",
         },
         {
           id: "touchpoints",
-          label: "Transfer touchpoints",
+          label: "Bus-to-boat piers",
           value: `${surge.touchpoints.length}`,
-          detail: "Bus-to-boat handoffs modeled as operational chokepoints, not footnotes.",
+          detail: "Piers where bus passengers change to boats.",
         },
         {
           id: "scenarios",
-          label: "Modeled stress tests",
+          label: "Practice drills",
           value: `${SHOWCASE_SCENARIOS.length}`,
-          detail: "Curated scenarios let judges see the product under pressure without betting on live data luck.",
+          detail: "A busy weekend, a monsoon day and a recovery day.",
         },
         {
           id: "lenses",
-          label: "Decision lenses",
+          label: "Questions to ask",
           value: `${SHOWCASE_LENSES.length}`,
-          detail: "Operations, safety, weather, and tourism each reorganize what matters first.",
+          detail: "Operations, safety, weather and tourism, one for each corridor below.",
         },
       ],
     },
     signature: {
       title: "One island, four ways of reading risk.",
       summary:
-        "The signature moment is not decorative 3D. It is map choreography: the same territory snapping into different decisions as the lens changes.",
+        "Scroll through four corridors. Each shows one signal to check and the action that goes with it. All figures here are modelled, taken from the practice drills.",
       corridors,
       lenses: SHOWCASE_LENSES,
     },
     scenarios: scenarioCards,
     proof: {
-      title: "Built for public scrutiny, not just pretty screenshots.",
+      title: "What happens when data is missing",
       summary:
-        "The showcase is curated, but the product beneath it still behaves like a live system. Scenario control, route-splitting, and graceful fallbacks keep the story crisp when live feeds go feral.",
+        "The war room reads live sources. When one stops answering, its panel says so. The drills run apart from the live view.",
       points: [
         {
           id: "split",
-          label: "Route split",
-          value: "/ + /war-room",
-          detail: "The public narrative stays fast; the heavy operational wall stays isolated.",
+          label: "Two pages",
+          value: "/ and /showcase",
+          detail: "The war room is at the main address. This page is the guide to it.",
         },
         {
           id: "fallbacks",
-          label: "Resilience path",
-          value: "Live -> cache -> fallback",
-          detail: "The system degrades without leaving judges staring at blank panels.",
+          label: "When a source stops",
+          value: "n/a",
+          detail: "The live view shows n/a until the source answers again.",
         },
         {
           id: "scenario-engine",
-          label: "Scenario engine",
-          value: "Deterministic",
-          detail: "Modeled scenarios make the product legible on demand, not only when the real world behaves.",
+          label: "Practice drills",
+          value: `${SHOWCASE_SCENARIOS.length}`,
+          detail: "The top bar is marked Drill for as long as one is open.",
         },
         {
           id: "runtime",
-          label: "Default runtime",
-          value: surge.mode.toUpperCase(),
-          detail: "Operational surfaces expose whether they are live, hybrid, modeled, or degraded.",
+          label: "Figures on this page",
+          value: modeName(surge.mode),
+          detail: "They come from the drills. Open the war room for current readings.",
         },
       ],
     },
     reliability: {
-      title: "Reliability is part of the design language.",
-      summary:
-        "Every critical surface is expected to tell the truth about freshness, mode, and confidence. Invisible tech is nice. Honest tech scores higher.",
+      title: "Where the drill figures come from",
+      summary: "Each drill swaps these live feeds for modelled ones.",
       items: [
         {
           id: "arrivals",
-          label: "Arrival pressure",
+          label: "Airport arrivals",
           mode: recovery.airportDemand.sourceSummary.mode,
           freshnessLabel: formatFreshnessLabel(
+            recovery.airportDemand.sourceSummary.mode,
             recovery.airportDemand.sourceSummary.freshness ?? recovery.freshness,
           ),
-          detail: recovery.airportDemand.sourceSummary.label,
+          detail: "Flights landing at Phuket airport and the people on them.",
         },
         {
           id: "weather",
-          label: "Weather ops",
+          label: "Weather",
           mode: monsoon.weatherConstraint.sourceSummary.mode,
           freshnessLabel: formatFreshnessLabel(
+            monsoon.weatherConstraint.sourceSummary.mode,
             monsoon.weatherConstraint.sourceSummary.freshness ?? monsoon.freshness,
           ),
-          detail: monsoon.weatherConstraint.sourceSummary.label,
+          detail: "Rain and wind over Phuket.",
         },
         {
           id: "marine",
-          label: "Marine posture",
+          label: "Sea and boats",
           mode: monsoon.marineConstraint.sourceSummary.mode,
           freshnessLabel: formatFreshnessLabel(
+            monsoon.marineConstraint.sourceSummary.mode,
             monsoon.marineConstraint.sourceSummary.freshness ?? monsoon.freshness,
           ),
-          detail: monsoon.marineConstraint.sourceSummary.label,
+          detail: "Wave height and the boats near the piers.",
         },
         {
           id: "scenario-runtime",
-          label: "Scenario runtime",
-          mode: surge.mode,
-          freshnessLabel: formatFreshnessLabel(surge.freshness),
-          detail: "The showcase rides deterministic scenario states before it invites judges into the live wall.",
+          label: "Buses",
+          mode: surge.cityTransferSupply.sourceSummary.mode,
+          freshnessLabel: formatFreshnessLabel(
+            surge.cityTransferSupply.sourceSummary.mode,
+            surge.cityTransferSupply.sourceSummary.freshness ?? surge.freshness,
+          ),
+          detail: "Phuket Smart Bus vehicles, plus a fixed allowance for other road transport.",
         },
       ],
     },
     routes: {
-      warRoom: "/war-room",
+      warRoom: "/",
       scenarioLinks: SHOWCASE_SCENARIOS.map((scenario) => ({
         scenario,
-        href: `/war-room?scenario=${scenario}`,
+        href: `/?scenario=${scenario}`,
       })),
     },
   };

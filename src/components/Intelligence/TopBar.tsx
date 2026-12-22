@@ -10,7 +10,6 @@ import type {
   ExecutiveStatus,
   GovernorBrief,
   GovernorNarrativeResponse,
-  PhuketVisitorOriginsResponse,
 } from "../../types/dashboard";
 import { glancePresentation, type GlanceLang, type OperatorGlance } from "../../lib/phone-glance";
 
@@ -18,7 +17,6 @@ interface TopBarProps {
   brief: GovernorBrief | null;
   /** A named drill is on: every number is modelled. */
   drill?: boolean;
-  visitorOrigins: PhuketVisitorOriginsResponse | null;
   operatorGlance?: OperatorGlance | null;
   glanceLang?: GlanceLang;
   onOpenManual: () => void;
@@ -37,19 +35,6 @@ function formatMainClock() {
     second: "2-digit",
     hour12: false,
   });
-}
-
-function formatLocalClock(timezone: string): string {
-  try {
-    return new Date().toLocaleTimeString("en-GB", {
-      timeZone: timezone,
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-  } catch {
-    return "--:--";
-  }
 }
 
 function statusClasses(status: ExecutiveStatus) {
@@ -88,7 +73,6 @@ function GlanceLine({
 
 export default function TopBar({
   brief,
-  visitorOrigins,
   operatorGlance,
   glanceLang = "en",
   onOpenManual,
@@ -167,10 +151,6 @@ export default function TopBar({
     return () => document.removeEventListener("mousedown", handlePointerDown);
   }, [showAdminMenu]);
 
-  const feederOrigins = visitorOrigins?.origins ?? [];
-  const visitorOriginSourceLabel =
-    visitorOrigins?.sources.join(" / ") ?? "Curated Phuket feeder ranking";
-
   return (
     <header className="phone-topbar max-h-14 shrink-0 border-b border-[var(--line)] bg-[var(--bg-raised)] px-3 py-1 sm:max-h-none sm:px-5 sm:py-1.5 wall:py-2">
       <div className="flex items-center justify-between gap-2 sm:gap-4">
@@ -204,18 +184,18 @@ export default function TopBar({
           <div className="w-full min-w-0 xl:w-auto">
             <div className="phone-topbar-version truncate text-[11px] font-bold first-letter:uppercase text-[var(--dim)] wall:text-[13px]">Phuket Dashboard v7.0</div>
             <GlanceLine glance={operatorGlance} lang={glanceLang} />
-            <div className="phone-war-title truncate text-[13px] font-bold tracking-tight text-[var(--ink)] wall:text-[20px] wall:leading-normal">
+            <h1 className="phone-war-title truncate text-[13px] font-bold tracking-tight text-[var(--ink)] wall:text-[20px] wall:leading-normal">
               Governor War Room
-            </div>
+            </h1>
           </div>
           <div className="hidden h-8 w-[1px] bg-[var(--line)] sm:block" />
           <div className="hidden items-center gap-1.5 border border-[var(--line)] px-2 py-1 lg:flex">
-            <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">Posture</span>
+            <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">Status</span>
             <span
               role="status"
-              className={`border px-1.5 py-0.5 text-[11px] font-bold first-letter:uppercase ${statusClasses(
-                brief?.posture.level ?? "watch",
-              )}`}
+              className={`border px-1.5 py-0.5 text-[11px] font-bold first-letter:uppercase ${
+                brief ? statusClasses(brief.posture.level) : "border-[var(--line)] text-[var(--dim)]"
+              }`}
             >
               {brief?.posture.label ?? "Waiting"}
             </span>
@@ -463,59 +443,6 @@ export default function TopBar({
         </div>
       </div>
 
-      {/* Feeder markets + scrolling news ticker */}
-      <div className="mt-1 hidden min-w-0 items-center gap-2 overflow-x-auto border-t border-[var(--line)] pt-1 lg:flex">
-        <span className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
-          Feeder markets
-        </span>
-        <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {feederOrigins.length > 0 ? (
-            feederOrigins.map((origin) => {
-              const localTime = origin.timezone ? formatLocalClock(origin.timezone) : "";
-              return (
-                <div
-                  key={origin.countryCode}
-                  className="flex shrink-0 items-center gap-1.5 border border-[var(--line)] px-1.5 py-0.5"
-                  title={`${origin.country} · local time ${localTime}${origin.timezoneShort ? ` ${origin.timezoneShort}` : ""}`}
-                >
-                  <Image
-                    src={assetPath(origin.logo)}
-                    alt={origin.country}
-                    width={12}
-                    height={12}
-                    className="h-3 w-3"
-                  />
-                  <div className="leading-tight">
-                    <div className="text-[11px] font-semibold text-[var(--ink)]">
-                      {origin.rank}. {origin.country}
-                    </div>
-                    <div className="text-[11px] font-mono text-[var(--dim)]">
-                      {origin.gdpPerCapitaUsd
-                        ? `GDP $${Math.round(origin.gdpPerCapitaUsd / 1000)}k each${origin.year ? `, ${origin.year}` : ""}`
-                        : "GDP n/a"}
-                    </div>
-                  </div>
-                  {origin.timezone && (
-                    <div className="border-l border-[var(--line)] pl-1.5 leading-tight">
-                      <div className="font-mono text-[11px] font-bold text-[var(--ink)] tabular-nums">
-                        {localTime}
-                      </div>
-                      <div className="font-mono text-[11px] first-letter:uppercase text-[var(--dim)]">
-                        {origin.timezoneShort}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          ) : (
-            <Skeleton width="180px" height="18px" />
-          )}
-        </div>
-        <span className="ml-auto shrink-0 text-[11px] first-letter:uppercase text-[var(--dim)]">
-          {visitorOriginSourceLabel}
-        </span>
-      </div>
     </header>
   );
 }

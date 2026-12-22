@@ -14,6 +14,7 @@ export async function loadTrafficFeed(): Promise<TrafficResponse> {
   try {
     const response = await fetch("https://event.longdo.com/feed/json", {
       next: { revalidate: 120 },
+      signal: AbortSignal.timeout(8000),
     });
 
     if (!response.ok) {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { LIVE_TV_CHANNELS } from "../../../lib/live-tv-channels";
 
 const CACHE_TTL = 900; // 15 minutes
 
@@ -12,6 +13,7 @@ async function getLiveVideoId(handle: string): Promise<string | null> {
         "Accept-Language": "en-US,en;q=0.9",
       },
       next: { revalidate: CACHE_TTL },
+      signal: AbortSignal.timeout(8000),
     });
     
     if (!res.ok) return null;
@@ -54,8 +56,9 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const handle = searchParams.get('handle');
 
-  if (!handle) {
-    return NextResponse.json({ error: "Missing handle" }, { status: 400 });
+  // The handle goes into a URL and every new one is written to disk, so only our own channels pass.
+  if (!handle || !LIVE_TV_CHANNELS.some((channel) => channel.ytHandle === handle)) {
+    return NextResponse.json({ error: "Unknown channel" }, { status: 400 });
   }
 
   const videoId = await getLiveVideoId(handle);

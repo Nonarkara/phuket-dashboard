@@ -15,6 +15,7 @@
  * Pricing: free tier on premium account (gifted via business manager).
  */
 import { NextRequest, NextResponse } from "next/server";
+import { mayCallUnl, phuketPoint, unlCached, visitorMayCall } from "../../../../lib/unl";
 
 const UNL_BASE = "https://api.unl.global/v1";
 
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
 
   if (!apiKey || !vpmId) {
     return NextResponse.json(
-      { error: "UNL credentials not configured", code: "no_credentials" },
+      { error: "Routing is not set up on this server", code: "no_credentials" },
       { status: 503 },
     );
   }
@@ -66,22 +67,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  if (!Array.isArray(body.waypoints) || body.waypoints.length < 2) {
+  const points = Array.isArray(body?.waypoints) ? body.waypoints.slice(0, 3).map(phuketPoint) : [];
+  if (points.length !== 2 || !points[0] || !points[1]) {
     return NextResponse.json(
-      { error: "At least 2 waypoints required" },
+      { error: "Two points in Phuket are required" },
       { status: 400 },
     );
+  }
+  if (!(await visitorMayCall(req))) {
+    return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
   }
 
   // UNL requires geohash-format waypoints (confirmed in WaypointType enum).
   // Precision 9 (~4.8m) is a good balance for road routing.
-  const waypoints = body.waypoints.map((w) => ({
+  const waypoints = [points[0], points[1]].map((w) => ({
     type: "geohash" as const,
     geohash: geohashEncode(w.lat, w.lng, 9),
   }));
 
   try {
-    const upstream = await fetch(`${UNL_BASE}/routing`, {
+    const data = await unlCached(`route:${waypoints.map((w) => w.geohash).join(":")}`, async () => {
+      if (!mayCallUnl(1)) throw new Error("hourly limit");
+      const upstream = await fetch(`${UNL_BASE}/routing`, {
       method: "POST",
       headers: {
         "x-unl-api-key": apiKey,
@@ -92,15 +99,9 @@ export async function POST(req: NextRequest) {
       signal: AbortSignal.timeout(15_000),
     });
 
-    if (!upstream.ok) {
-      const text = await upstream.text();
-      return NextResponse.json(
-        { error: "UNL routing failed", status: upstream.status, detail: text.slice(0, 500) },
-        { status: 502 },
-      );
-    }
-
-    const data = await upstream.json();
+      if (!upstream.ok) throw new Error(`UNL ${upstream.status}`);
+      return upstream.json();
+    });
 
     // Convenience: sum totals if segments present
     const segments = data?.segments ?? [];
@@ -125,9 +126,10 @@ export async function POST(req: NextRequest) {
       _ts: Date.now(),
     });
   } catch (err) {
+    console.error("UNL route", err instanceof Error ? err.message : err);
     return NextResponse.json(
-      { error: "UNL fetch failed", detail: String(err) },
-      { status: 502 },
+      { error: "The routing service is not answering" },
+      { status: 503 },
     );
   }
 }

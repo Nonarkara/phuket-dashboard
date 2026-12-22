@@ -28,9 +28,9 @@ const COPY = {
     roads: (n: string) => `Roads ${n}`,
     boats: (n: string) => `Boats ${n}`,
     aria: (g: ShownGlance) =>
-      `${g.corridor}. Arrivals in the next 60 minutes: ${g.arrivals}. Buses moving: ${g.buses}. Road events: ${g.roads}. Boat contacts: ${g.boats}.`,
+      `${g.corridor}. Flights due to land: ${g.arrivals}. Buses moving: ${g.buses}. Road events: ${g.roads}. Boat contacts: ${g.boats}.`,
     brief: [
-      ["Arrivals in the next 60 minutes", "arrivals"],
+      ["Flights due to land", "arrivals"],
       ["Buses moving", "buses"],
       ["Road events", "roads"],
       ["Boat contacts", "boats"],
@@ -42,9 +42,9 @@ const COPY = {
     roads: (n: string) => `ถนน ${n}`,
     boats: (n: string) => `เรือ ${n}`,
     aria: (g: ShownGlance) =>
-      `${g.corridor}. เที่ยวบินขาเข้าใน 60 นาที: ${g.arrivals}. รถโดยสารที่กำลังวิ่ง: ${g.buses}. เหตุการณ์บนถนน: ${g.roads}. เรือที่มีสัญญาณ AIS: ${g.boats}.`,
+      `${g.corridor}. เที่ยวบินที่กำลังจะลงจอด: ${g.arrivals}. รถโดยสารที่กำลังวิ่ง: ${g.buses}. เหตุการณ์บนถนน: ${g.roads}. เรือที่มีสัญญาณ AIS: ${g.boats}.`,
     brief: [
-      ["เที่ยวบินขาเข้าใน 60 นาที", "arrivals"],
+      ["เที่ยวบินที่กำลังจะลงจอด", "arrivals"],
       ["รถโดยสารที่กำลังวิ่ง", "buses"],
       ["เหตุการณ์บนถนน", "roads"],
       ["เรือที่มีสัญญาณ AIS", "boats"],
@@ -56,9 +56,9 @@ const COPY = {
     roads: (n: string) => `道路 ${n}`,
     boats: (n: string) => `船舶 ${n}`,
     aria: (g: ShownGlance) =>
-      `${g.corridor}. 未来60分钟进港: ${g.arrivals}. 行驶中的巴士: ${g.buses}. 道路事件: ${g.roads}. 船舶联系: ${g.boats}.`,
+      `${g.corridor}. 即将降落的航班: ${g.arrivals}. 行驶中的巴士: ${g.buses}. 道路事件: ${g.roads}. 船舶联系: ${g.boats}.`,
     brief: [
-      ["未来60分钟进港", "arrivals"],
+      ["即将降落的航班", "arrivals"],
       ["行驶中的巴士", "buses"],
       ["道路事件", "roads"],
       ["船舶联系", "boats"],

@@ -12,7 +12,7 @@ export async function GET() {
   try {
     const res = await fetch(
       "https://eonet.gsfc.nasa.gov/api/v2.1/events?status=open&days=7&limit=100",
-      { next: { revalidate: 600 } },
+      { next: { revalidate: 600 }, signal: AbortSignal.timeout(8000) },
     );
 
     if (!res.ok) {

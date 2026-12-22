@@ -2,19 +2,31 @@ import path from "node:path";
 
 const isStaticExport = process.env.NEXT_OUTPUT === "export";
 
+// Static hosting ignores headers(), so these cover the Worker and the Studio.
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self' https://*.nonarkara.org" },
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+];
+
 const nextConfig = {
+  poweredByHeader: false,
   ...(isStaticExport
     ? {
         output: "export",
         images: { unoptimized: true },
       }
-    : {}),
+    : {
+        async headers() {
+          return [{ source: "/:path*", headers: securityHeaders }];
+        },
+      }),
   transpilePackages: [
     "@deck.gl/core",
     "@deck.gl/layers",
     "@deck.gl/aggregation-layers",
     "@deck.gl/geo-layers",
-    "@deck.gl/mapbox",
     "@deck.gl/react",
     "@luma.gl/core",
     "@luma.gl/engine",

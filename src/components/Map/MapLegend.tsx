@@ -6,7 +6,7 @@ import { Layers, ChevronDown, ChevronUp } from "lucide-react";
 interface LegendItem {
   label: string;
   colors: string[];
-  shape: "circle" | "line" | "box";
+  shape: "circle" | "line" | "box" | "plane";
   description: string;
 }
 
@@ -16,6 +16,7 @@ const LEGEND_ITEMS: LegendItem[] = [
   { label: "Road events", colors: ["#ef4444", "#f59e0b", "#3b82f6"], shape: "circle", description: "Crash, slow traffic, road works. Longdo and iTIC." },
   { label: "Water level and rain", colors: ["#22c55e", "#eab308", "#f97316", "#dc2626"], shape: "circle", description: "Normal, watch, high, over the bank. ThaiWater." },
   { label: "Rivers and canals", colors: ["#1d4ed8", "#06b6d4", "#fb923c"], shape: "line", description: "River, canal, drain." },
+  { label: "Aircraft", colors: ["#0d1117", "#64748b"], shape: "plane", description: "Black is due to land here. Grey is passing. It points where it is heading." },
   { label: "Ships", colors: ["#38bdf8"], shape: "circle", description: "Ships sending an AIS signal." },
   { label: "Smart Bus", colors: ["#16b8b0"], shape: "circle", description: "Coloured by route. PKSB." },
   { label: "Selected area", colors: ["#38bdf8"], shape: "box", description: "The municipality or district you picked." },
@@ -29,7 +30,9 @@ function Swatch({ item }: { item: LegendItem }) {
         <rect x="1" y="1" width="16" height="8" fill="none" stroke={item.colors[0]} strokeWidth="1.5" strokeDasharray="2,2" />
       ) : (
         item.colors.map((color, i) =>
-          item.shape === "line" ? (
+          item.shape === "plane" ? (
+            <path key={color} d={`M${i * 14 + 6},0.5 l5,9 h-10z`} fill={color} stroke="#fff" strokeWidth="1" />
+          ) : item.shape === "line" ? (
             <line key={color} x1={i * 11} y1="5" x2={Math.min(w, i * 11 + 10)} y2="5" stroke={color} strokeWidth="2.5" />
           ) : (
             <circle key={color} cx={i * 11 + 5} cy="5" r="4" fill={color} />
@@ -44,7 +47,7 @@ export default function MapLegend() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="absolute bottom-3 left-3 z-20 max-w-[320px]">
+    <div className={`absolute bottom-3 left-3 max-w-[320px] ${open ? "z-[60]" : "z-20"}`}>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}

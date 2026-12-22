@@ -25,7 +25,7 @@ export async function GET() {
 
     const res = await fetch(
       `https://earthquake.usgs.gov/fdsnws/event/1/query?${params}`,
-      { next: { revalidate: 300 } },
+      { next: { revalidate: 300 }, signal: AbortSignal.timeout(8000) },
     );
 
     if (!res.ok) {

@@ -248,21 +248,21 @@ async function verifyShowcase(browser) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
   await openShowcase(page);
   await expectVisible(
-    page.getByRole("link", { name: "See Live War Room", exact: true }),
-    "See Live War Room",
+    page.getByRole("link", { name: "Open the live war room", exact: true }),
+    "Open the live war room",
   );
   await expectVisible(
-    page.getByText("Deterministic scenario cards", { exact: true }),
-    "Deterministic scenario cards",
+    page.getByText("Practice drills", { exact: true }),
+    "Practice drills",
   );
   await expectVisible(
-    page.getByText("Judges should not need live-data luck to understand the product.", {
+    page.getByText("Three drills you can open now", {
       exact: true,
     }),
-    "Judges should not need live-data luck to understand the product.",
+    "Three drills you can open now",
   );
 
-  await page.getByRole("link", { name: "See Live War Room", exact: true }).click();
+  await page.getByRole("link", { name: "Open the live war room", exact: true }).click();
   await expectVisible(page.getByRole("button", { name: "Admin", exact: true }), "Admin");
   await page.close();
 }
@@ -272,17 +272,17 @@ async function verifyPhoneGlance(browser) {
   const cases = [
     {
       lang: "en",
-      phrases: ["Arrivals in the next 60 minutes", "Buses moving", "Road events", "Boat contacts"],
+      phrases: ["Flights due to land", "Buses moving", "Road events", "Boat contacts"],
       stress: ["Flights 888", "Buses 888", "Roads 888", "Boats 888"],
     },
     {
       lang: "th",
-      phrases: ["เที่ยวบินขาเข้าใน 60 นาที", "รถโดยสารที่กำลังวิ่ง", "เหตุการณ์บนถนน", "เรือที่มีสัญญาณ AIS"],
+      phrases: ["เที่ยวบินที่กำลังจะลงจอด", "รถโดยสารที่กำลังวิ่ง", "เหตุการณ์บนถนน", "เรือที่มีสัญญาณ AIS"],
       stress: ["บิน 888", "รถ 888", "ถนน 888", "เรือ 888"],
     },
     {
       lang: "zh",
-      phrases: ["未来60分钟进港", "行驶中的巴士", "道路事件", "船舶联系"],
+      phrases: ["即将降落的航班", "行驶中的巴士", "道路事件", "船舶联系"],
       stress: ["航班 888", "巴士 888", "道路 888", "船舶 888"],
     },
   ];
@@ -378,7 +378,7 @@ async function verifyPhoneGlance(browser) {
   const landscape = await browser.newPage({ viewport: { width: 844, height: 390 } });
   await landscape.goto(`${BASE_URL}/?lang=en`, { waitUntil: "domcontentloaded" });
   await landscape.waitForFunction(
-    () => (document.querySelector(".phone-glance")?.getAttribute("aria-label") || "").includes("Arrivals in the next 60 minutes"),
+    () => (document.querySelector(".phone-glance")?.getAttribute("aria-label") || "").includes("Flights due to land"),
   );
   await landscape.waitForSelector(".map-kpi-cover", { state: "attached" });
   const land = await landscape.evaluate(() => ({
@@ -460,7 +460,7 @@ async function verifyPhoneGlance(browser) {
     const range = document.createRange();
     range.selectNodeContents(status);
     const title = document.querySelector(".phone-war-title");
-    const postureWord = [...document.querySelectorAll("header span")].find((node) => node.textContent.trim() === "Posture");
+    const postureWord = [...document.querySelectorAll("header span")].find((node) => node.textContent.trim() === "Status");
     const admin = [...document.querySelectorAll("header button")].find((node) => node.textContent.trim() === "Admin");
     const legend = document.querySelector('button[aria-label="Toggle map legend"]');
     const scope = document.querySelector('button[aria-label="Select administrative scope"]');
@@ -527,8 +527,8 @@ async function verifyResponsiveLayout(browser) {
   const mobile = await browser.newPage({ viewport: { width: 430, height: 932 } });
   await openShowcase(mobile);
   await expectVisible(
-    mobile.getByRole("link", { name: "See Live War Room", exact: true }),
-    "See Live War Room",
+    mobile.getByRole("link", { name: "Open the live war room", exact: true }),
+    "Open the live war room",
   );
   await mobile.close();
 

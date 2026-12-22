@@ -1,28 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans_Thai, Source_Sans_3 } from "next/font/google";
 import { getSiteUrl } from "../lib/site";
+import "./fonts.css";
 import "./globals.css";
-
-const sourceSans = Source_Sans_3({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-  variable: "--font-source-sans",
-  display: "swap",
-});
-
-const plexThai = IBM_Plex_Sans_Thai({
-  subsets: ["thai"],
-  weight: ["400", "600", "700"],
-  variable: "--font-plex-thai",
-  display: "swap",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-ibm-plex-mono",
-  display: "swap",
-});
 
 const siteUrl = getSiteUrl();
 
@@ -94,10 +73,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${sourceSans.variable} ${plexThai.variable} ${ibmPlexMono.variable}`}>
+    <html lang="en">
       <head>
-        {/* Cloudflare Web Analytics — cookie-free, GDPR clean */}
-        <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "0da324da0e204440a172088c0fafc92c"}' />
+        {/* Cloudflare Web Analytics, cookie-free. Public site only: elsewhere it is a request
+            to the internet that a page has to wait for. */}
+        {process.env.NEXT_OUTPUT === "export" && (
+          <script async src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "0da324da0e204440a172088c0fafc92c"}' />
+        )}
       </head>
       <body className="bg-[var(--bg)] text-[var(--ink)] antialiased">
         <a href="#main-content" className="skip-link">

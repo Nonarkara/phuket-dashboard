@@ -24,6 +24,10 @@ export function getCache<T>(key: string): T | null {
 
 /** Set cached value with TTL in seconds */
 export function setCache<T>(key: string, data: T, ttlSeconds: number): void {
+  // A server that runs for months must not keep every expired answer.
+  if (store.size > 500) {
+    for (const [k, entry] of store) if (Date.now() > entry.expiresAt) store.delete(k);
+  }
   store.set(key, { data, expiresAt: Date.now() + ttlSeconds * 1000 });
 }
 
@@ -34,6 +38,7 @@ export function invalidateCache(key: string): void {
 
 /** Get cached value or compute it. Prevents thundering herd with a pending promise. */
 const pending = new Map<string, Promise<unknown>>();
+const COMPUTE_DEADLINE_MS = 45_000;
 
 export async function cached<T>(key: string, ttlSeconds: number, compute: () => Promise<T>): Promise<T> {
   const hit = getCache<T>(key);
@@ -43,14 +48,20 @@ export async function cached<T>(key: string, ttlSeconds: number, compute: () => 
   const inflight = pending.get(key);
   if (inflight) return inflight as Promise<T>;
 
-  const promise = compute().then((result) => {
-    setCache(key, result, ttlSeconds);
-    pending.delete(key);
-    return result;
-  }).catch((err) => {
-    pending.delete(key);
-    throw err;
+  // Everyone waits on the same promise, so one that never settles would freeze this key for good.
+  let timer: ReturnType<typeof setTimeout>;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${key} took over ${COMPUTE_DEADLINE_MS} ms`)), COMPUTE_DEADLINE_MS);
   });
+  const promise = Promise.race([compute(), deadline])
+    .then((result) => {
+      setCache(key, result, ttlSeconds);
+      return result;
+    })
+    .finally(() => {
+      clearTimeout(timer);
+      pending.delete(key);
+    });
 
   pending.set(key, promise);
   return promise;

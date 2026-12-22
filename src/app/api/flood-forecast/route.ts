@@ -43,7 +43,7 @@ export async function GET() {
 
       const res = await fetch(
         `https://flood-api.open-meteo.com/v1/flood?${params}`,
-        { next: { revalidate: 3600 } },
+        { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) },
       );
 
       if (res.ok) {

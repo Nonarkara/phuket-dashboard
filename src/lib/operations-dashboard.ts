@@ -18,6 +18,7 @@ import { loadOperationalWeather } from "./weather-ops";
 import type {
   DemandSupplySnapshot,
   FeedMode,
+  FlightArrival,
   GovernorScenarioId,
   InterchangeTouchpoint,
   InterchangeVehicle,
@@ -100,6 +101,44 @@ function deriveOverallMode(modes: FeedMode[]): FeedMode {
   return "hybrid";
 }
 
+/** Minutes from now, so 00:10 sorts after 23:50. */
+const clockOrder = (flight: FlightArrival) =>
+  minutesUntilClock(flight.estimatedTime, currentBangkokMinuteOfDay()) ?? 0;
+
+function liveAirportSnapshot(
+  arrivals: Awaited<ReturnType<typeof loadFlightArrivals>>,
+  coming: FlightArrival[],
+  reach: number,
+): DemandSupplySnapshot {
+  const late = coming.filter((flight) => flight.status === "delayed").length;
+  return {
+    id: "airport-demand",
+    label: "Airport arrivals",
+    status: late >= 5 ? "watch" : "stable",
+    summary: `${coming.length} ${coming.length === 1 ? "flight" : "flights"} due in the next ${reach} minutes, ${late} running 15 minutes or more late.`,
+    demandRate: coming.length,
+    supplyRate: null,
+    gapRate: null,
+    unit: "flights",
+    windowLabel: `Next ${reach} min`,
+    flights: [...coming]
+      .sort((a, b) => clockOrder(a) - clockOrder(b))
+      .slice(0, 6)
+      .map((flight) => ({
+        time: flight.estimatedTime,
+        flight: flight.flightNumber,
+        from: flight.origin,
+        lateMinutes: Math.max(0, minutesUntilClock(flight.estimatedTime, parseClockTimeToMinutes(flight.scheduledTime) ?? 0) ?? 0),
+      })),
+    sourceSummary: sourceSummaryWithMode(arrivals.sourceSummary, arrivals.mode),
+    updatedAt: arrivals.sourceSummary.freshness?.observedAt ?? arrivals.generatedAt,
+  };
+}
+
+/** Passengers an hour exist only in the drills. A count of flights must not pass for people. */
+const passengersPerHour = (snapshot: DemandSupplySnapshot) =>
+  snapshot.unit === "pax/hour" ? snapshot.demandRate : null;
+
 function buildAirportDemandSnapshot(input: {
   arrivals: Awaited<ReturnType<typeof loadFlightArrivals>>;
   nowMinutes: number;
@@ -112,6 +151,9 @@ function buildAirportDemandSnapshot(input: {
     const minutesUntil = minutesUntilClock(flight.estimatedTime, input.nowMinutes);
     return minutesUntil === null ? false : minutesUntil <= 120;
   });
+  // The live board counts flights, not people, and only as far ahead as it reaches.
+  const reach = input.arrivals.coversMinutes ?? null;
+  if (reach !== null) return liveAirportSnapshot(input.arrivals, activeFlights, reach);
   const unavailable = input.arrivals.mode === "degraded";
   const demandPax = activeFlights.reduce(
     (sum, flight) => sum + (flight.paxEstimate ?? 0),
@@ -160,8 +202,10 @@ function buildCityTransferSnapshot(input: {
   const activeBuses = input.buses.buses.filter(
     (bus) => bus.status === "moving" || bus.status === "dwelling",
   ).length;
-  const demandRate = input.airportDemand.demandRate;
-  const supplyRate = isUnavailable ? null : Math.round(activeBuses * 68 + 240);
+  const demandRate = passengersPerHour(input.airportDemand);
+  // Seats per bus and the taxi share are guesses, so this estimate belongs to the drills too.
+  const supplyRate =
+    isUnavailable || demandRate === null ? null : Math.round(activeBuses * 68 + 240);
   const gapRate = demandRate === null || supplyRate === null ? null : demandRate - supplyRate;
   const gap = gapRate ?? 0;
   const status = isUnavailable
@@ -179,16 +223,16 @@ function buildCityTransferSnapshot(input: {
     summary: isUnavailable
       ? "No record from Phuket Smart Bus right now."
       : gapRate === null
-        ? "Buses are reporting. No airport arrivals to compare them with."
+        ? `${activeBuses} ${activeBuses === 1 ? "bus is" : "buses are"} running. Nobody counts passengers, so there is no gap to show.`
       : status === "intervene"
         ? "Transfer lift is lagging demand and needs active smoothing between airport, town, and piers."
         : status === "watch"
           ? "Transfer lift is still workable, but there is not much slack if weather or road friction worsens."
           : "Transfer lift is keeping ahead of the current airport bank.",
     demandRate,
-    supplyRate,
+    supplyRate: demandRate === null && !isUnavailable ? activeBuses : supplyRate,
     gapRate,
-    unit: "pax/hour",
+    unit: demandRate === null ? "buses running" : "pax/hour",
     windowLabel: "Current operating hour",
     sourceSummary: sourceSummaryWithMode(
       input.buses.sourceSummary,
@@ -298,10 +342,8 @@ function buildTouchpoints(input: {
 }): InterchangeTouchpoint[] {
   return TOUCHPOINT_CONFIGS.map((config) => {
     const nextDepartureMinute = nextScheduledDepartureMinute(config, input.nowMinutes);
-    const demandRate =
-      input.airportDemand.demandRate === null
-        ? null
-        : Math.round(input.airportDemand.demandRate * config.demandShare);
+    const passengers = passengersPerHour(input.airportDemand);
+    const demandRate = passengers === null ? null : Math.round(passengers * config.demandShare);
     const supplyRate = Math.round(
       (60 / config.departureIntervalMinutes) * config.capacityPerDeparture,
     );
@@ -415,38 +457,40 @@ function buildActions(input: {
   scenario: GovernorScenarioId;
 }) {
   const actions = [
-    input.cityTransferSupply.gapRate === null
+    input.airportDemand.sourceSummary.mode === "degraded" || input.cityTransferSupply.sourceSummary.mode === "degraded"
       ? "Airport arrivals or buses are not reporting. Check the transfer queue by phone."
-      : input.cityTransferSupply.gapRate > 0
-      ? "Stage extra transfer lift between the airport corridor and Phuket Town before the next arrival bank compresses."
-      : "Keep airport transfer dispatch steady and avoid overreacting while the current bank remains manageable.",
+      : input.airportDemand.unit === "flights"
+      ? `${input.airportDemand.demandRate} flights land in the ${input.airportDemand.windowLabel.toLowerCase()}. Ask the airport whether the transfer queue is moving.`
+      : (input.cityTransferSupply.gapRate ?? 0) > 0
+      ? "Send extra buses to the airport before the next group of flights lands."
+      : "Keep airport buses on their normal schedule.",
     input.traffic.sourceSummary.mode === "degraded"
       ? "The road feed is not reporting. Check Patong Hill and the airport road by phone."
       : input.traffic.status !== "stable"
-      ? "Keep Patong Hill and airport access in the active road watch until the transfer gap narrows."
+      ? "Keep watching Patong Hill and the airport road until the incidents clear."
       : "No road incidents in the Longdo feed. Keep the normal watch on Patong Hill and the airport road.",
     input.weather.mode === "degraded" && input.weather.status !== "intervene"
       ? "The weather feed is not reporting. Check the sea and wind with the piers before boarding."
       : input.weather.status !== "stable"
-      ? "Hold pier messaging tight and keep boarding windows matched to the weather picture."
-      : "Keep the pier clock synced to bus arrival timing so the handoff stays clean on the operator wall.",
+      ? "Ask each pier to check wind and waves before it boards."
+      : "Match boat times to bus arrivals at the piers.",
   ];
 
   if (input.scenario === "tourism-surge-weekend") {
     actions.unshift(
-      "Treat the airport bank as a tourism surge: pre-stage buses early and keep pier loading teams ahead of queue formation.",
+      "Send buses to the airport early and put loading teams at the piers before queues form.",
     );
   }
 
   if (input.scenario === "red-monsoon-day") {
     actions.unshift(
-      "Run the monsoon drill hard: shorten boarding windows, hold unsafe departures, and keep transfer messaging brutally clear.",
+      "Hold unsafe departures, shorten boarding times and tell passengers plainly what is cancelled.",
     );
   }
 
   if (input.touchpoints.some((touchpoint) => touchpoint.status === "intervene")) {
     actions.unshift(
-      "Treat the lead pier touchpoint as time-critical: board early, tighten queue control, and keep buses moving into the gate.",
+      "The first pier is short of time. Board early and keep buses moving to the gate.",
     );
   }
 

@@ -114,13 +114,17 @@ export interface FlightData {
   heading: number;
   origin_country: string;
   on_ground: boolean;
-  // Airlabs-enriched optional fields
+  /** When a receiver last heard it. */
+  seen_at?: string;
+  // Filled in from the arrivals board when the flight is on it
   flight_iata?: string;
   airline_iata?: string;
   aircraft_icao?: string;
   dep_iata?: string;
   arr_iata?: string;
   flight_status?: string;
+  /** Set when the aircraft is on the Phuket arrivals board: where from, and when it lands. */
+  inbound?: { from: string; at: string };
 }
 
 export interface AisShip {
@@ -149,7 +153,10 @@ export interface FlightArrival {
   gate?: string;
   terminal?: string;
   aircraft?: string;
-  paxEstimate: number;
+  /** Null on the live board: nobody publishes passenger counts. */
+  paxEstimate: number | null;
+  /** What the aircraft calls itself on radio, which is what the map feed carries. */
+  callsign?: string;
   country: string;
   countryCode: string;
   distance: number;
@@ -161,6 +168,8 @@ export interface FlightArrivalsResponse {
   timezone: string;
   generatedAt: string;
   totalFlights: number;
+  /** How many minutes ahead the live board still reaches. Null in drills. */
+  coversMinutes?: number | null;
   arrivals: FlightArrival[];
   byCountry: Record<string, number>;
   mode: FeedMode;
@@ -278,6 +287,8 @@ export interface DemandSupplySnapshot {
   gapRate: number | null;
   unit: string;
   windowLabel: string;
+  /** The next few on the live board. */
+  flights?: Array<{ time: string; flight: string; from: string; lateMinutes: number }>;
   sourceSummary: SourceSummary;
   updatedAt: string;
   evidence?: MetricEvidence[];

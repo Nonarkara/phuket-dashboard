@@ -4,8 +4,8 @@
 //   - GDELT DOC 2.0 global media firehose (English coverage)
 // Each mention is categorized, severity-scored, and sentiment-tagged
 // via a transparent keyword lexicon (marked as such in the UI).
-// Falls back to deterministic scenario mentions when feeds are
-// unreachable or a demo scenario is pinned.
+// When no feed answers, the response is empty and marked "unavailable".
+// Modelled mentions are served only when a named drill is asked for.
 
 import { cached } from "../cache";
 import type {
@@ -17,18 +17,31 @@ import type {
 } from "../../types/lopburi";
 import { normalizeLopburiScenario } from "./config";
 
-const ATTRIBUTION = "Google News RSS + GDELT DOC 2.0 — lexicon sentiment";
+// "unavailable" means no news feed answered, so its counts are not a measured zero.
+export type LopburiSocialResponse = Omit<SocialListeningResponse, "source"> & {
+  source: "live" | "scenario" | "unavailable";
+};
 
-const CATEGORIES: { label: string; color: string; pattern: RegExp; severity: SocialSeverity }[] = [
-  { label: "FLOOD", color: "#ef4444", pattern: /flood|น้ำท่วม|น้ำล้น|เขื่อน|ระบายน้ำ|inundat|overflow/i, severity: "alert" },
-  { label: "ACCIDENT", color: "#ef4444", pattern: /accident|crash|kill|dead|death|injur|อุบัติเหตุ|เสียชีวิต|ชน/i, severity: "alert" },
-  { label: "CRIME", color: "#f97316", pattern: /arrest|drug|crime|police|raid|fraud|scam|จับกุม|ตำรวจ|ยาเสพติด|ปล้น/i, severity: "watch" },
-  { label: "MONKEY", color: "#f59e0b", pattern: /monkey|macaque|ลิง/i, severity: "watch" },
-  { label: "WEATHER", color: "#6366f1", pattern: /storm|rain|monsoon|heat|พายุ|ฝน|อากาศ|ร้อน/i, severity: "watch" },
-  { label: "MILITARY", color: "#22c55e", pattern: /army|military|ทหาร|กองทัพ|special warfare|รบพิเศษ|airbase/i, severity: "info" },
-  { label: "TOURISM", color: "#0ea5e9", pattern: /tourism|tourist|sunflower|festival|ท่องเที่ยว|ทานตะวัน|เทศกาล|งานแผ่นดิน/i, severity: "info" },
-  { label: "TRAFFIC", color: "#f59e0b", pattern: /traffic|road|highway|จราจร|ถนน|ทางหลวง/i, severity: "watch" },
-  { label: "GOV", color: "#22c55e", pattern: /governor|government|budget|ผู้ว่า|รัฐบาล|งบประมาณ|จังหวัด/i, severity: "info" },
+const ATTRIBUTION = "Google News RSS and GDELT DOC 2.0, sentiment by keyword list";
+
+// Severity sets the colour: red to act on, amber to watch, grey for the rest.
+const SEVERITY_COLOR: Record<SocialSeverity, string> = {
+  alert: "var(--danger)",
+  watch: "var(--warn)",
+  info: "var(--muted)",
+};
+const UNSORTED = "Mention";
+
+const CATEGORIES: { label: string; pattern: RegExp; severity: SocialSeverity }[] = [
+  { label: "Flood", pattern: /flood|น้ำท่วม|น้ำล้น|เขื่อน|ระบายน้ำ|inundat|overflow/i, severity: "alert" },
+  { label: "Accident", pattern: /accident|crash|kill|dead|death|injur|อุบัติเหตุ|เสียชีวิต|ชน/i, severity: "alert" },
+  { label: "Crime", pattern: /arrest|drug|crime|police|raid|fraud|scam|จับกุม|ตำรวจ|ยาเสพติด|ปล้น/i, severity: "watch" },
+  { label: "Monkey", pattern: /monkey|macaque|ลิง/i, severity: "watch" },
+  { label: "Weather", pattern: /storm|rain|monsoon|heat|พายุ|ฝน|อากาศ|ร้อน/i, severity: "watch" },
+  { label: "Military", pattern: /army|military|ทหาร|กองทัพ|special warfare|รบพิเศษ|airbase/i, severity: "info" },
+  { label: "Tourism", pattern: /tourism|tourist|sunflower|festival|ท่องเที่ยว|ทานตะวัน|เทศกาล|งานแผ่นดิน/i, severity: "info" },
+  { label: "Traffic", pattern: /traffic|road|highway|จราจร|ถนน|ทางหลวง/i, severity: "watch" },
+  { label: "Government", pattern: /governor|government|budget|ผู้ว่า|รัฐบาล|งบประมาณ|จังหวัด/i, severity: "info" },
 ];
 
 const NEGATIVE = /flood|dead|death|kill|crash|accident|arrest|drug|crime|fire|damage|warning|เตือน|น้ำท่วม|เสียชีวิต|อุบัติเหตุ|จับกุม|ไฟไหม้|เสียหาย|วิกฤต|ระบาด/i;
@@ -36,9 +49,9 @@ const POSITIVE = /open|launch|award|win|success|festival|boost|celebrate|record|
 
 function classify(title: string): { category: string; color: string; severity: SocialSeverity } {
   for (const c of CATEGORIES) {
-    if (c.pattern.test(title)) return { category: c.label, color: c.color, severity: c.severity };
+    if (c.pattern.test(title)) return { category: c.label, color: SEVERITY_COLOR[c.severity], severity: c.severity };
   }
-  return { category: "MENTION", color: "#858585", severity: "info" };
+  return { category: UNSORTED, color: SEVERITY_COLOR.info, severity: "info" };
 }
 
 function sentimentOf(title: string): SocialSentiment {
@@ -60,6 +73,17 @@ function decodeEntities(s: string): string {
     .trim();
 }
 
+/** The address if it is a web link, otherwise null. */
+function webLink(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw.trim());
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 function parseRssItems(xml: string, channel: SocialChannel, lang: "th" | "en"): SocialMention[] {
   const items: SocialMention[] = [];
   const blocks = xml.split(/<item[\s>]/).slice(1);
@@ -68,7 +92,8 @@ function parseRssItems(xml: string, channel: SocialChannel, lang: "th" | "en"): 
       /<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/.exec(block)?.[1] ?? "",
     );
     if (!title) continue;
-    const link = /<link>([\s\S]*?)<\/link>/.exec(block)?.[1]?.trim() ?? null;
+    const link = webLink(decodeEntities(/<link>([\s\S]*?)<\/link>/.exec(block)?.[1] ?? ""));
+    if (!link) continue;
     const pubDate = /<pubDate>([\s\S]*?)<\/pubDate>/.exec(block)?.[1]?.trim() ?? null;
     const source = decodeEntities(
       /<source[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/source>/.exec(block)?.[1] ?? "Google News",
@@ -80,7 +105,7 @@ function parseRssItems(xml: string, channel: SocialChannel, lang: "th" | "en"): 
       if (Number.isFinite(t)) publishedAt = new Date(t).toISOString();
     }
     items.push({
-      id: `${channel}-${items.length}-${(link ?? title).slice(-24)}`,
+      id: `${channel}-${items.length}-${link.slice(-24)}`,
       title,
       url: link,
       source,
@@ -102,8 +127,10 @@ async function fetchGoogleNews(query: string, hl: string, gl: string, ceid: stri
     headers: { "User-Agent": "Mozilla/5.0 LopburiDashboard/1.0" },
     signal: AbortSignal.timeout(8000),
   });
-  if (!res.ok) return [] as SocialMention[];
-  return parseRssItems(await res.text(), channel, lang);
+  if (!res.ok) throw new Error(`Google News answered HTTP ${res.status}`);
+  const xml = await res.text();
+  if (!xml.includes("<rss")) throw new Error("Google News did not send a feed");
+  return parseRssItems(xml, channel, lang);
 }
 
 interface GdeltArticle {
@@ -121,10 +148,12 @@ async function fetchGdelt(): Promise<SocialMention[]> {
     headers: { "User-Agent": "LopburiDashboard/1.0" },
     signal: AbortSignal.timeout(8000),
   });
-  if (!res.ok) return [];
-  const json = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(`GDELT answered HTTP ${res.status}`);
+  const json = await res.json(); // an error page is not JSON, so it counts as no answer
   const articles: GdeltArticle[] = json?.articles ?? [];
-  return articles.slice(0, 20).map((a, i) => {
+  return articles.slice(0, 20).flatMap((a, i) => {
+    const link = webLink(a.url);
+    if (!link) return [];
     const title = decodeEntities(a.title ?? "");
     const cls = classify(title);
     let publishedAt: string | null = null;
@@ -132,10 +161,10 @@ async function fetchGdelt(): Promise<SocialMention[]> {
       const s = a.seendate;
       publishedAt = `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(9, 11)}:${s.slice(11, 13)}:${s.slice(13, 15)}Z`;
     }
-    return {
-      id: `gdelt-${i}-${(a.url ?? "").slice(-24)}`,
+    return [{
+      id: `gdelt-${i}-${link.slice(-24)}`,
       title,
-      url: a.url ?? null,
+      url: link,
       source: a.domain ?? "GDELT",
       channel: "gdelt" as const,
       lang: "en" as const,
@@ -144,15 +173,15 @@ async function fetchGdelt(): Promise<SocialMention[]> {
       sentiment: sentimentOf(title),
       severity: cls.severity,
       publishedAt,
-    };
+    }];
   });
 }
 
 function buildResponse(
   mentions: SocialMention[],
-  source: SocialListeningResponse["source"],
+  source: LopburiSocialResponse["source"],
   attribution: string,
-): SocialListeningResponse {
+): LopburiSocialResponse {
   // Dedupe near-identical titles across channels.
   const seen = new Set<string>();
   const deduped = mentions.filter((m) => {
@@ -183,7 +212,7 @@ function buildResponse(
     else if (m.sentiment === "negative") negative += 1;
     else neutral += 1;
     if (m.severity === "alert") alerts += 1;
-    if (m.category !== "MENTION") {
+    if (m.category !== UNSORTED) {
       const cur = topicCount.get(m.category) ?? { color: m.categoryColor, count: 0 };
       cur.count += 1;
       topicCount.set(m.category, cur);
@@ -224,7 +253,7 @@ function scenarioMentions(scenario: string): SocialMention[] {
       id: `scn-${scenario}-${i}`,
       title,
       url: null,
-      source: "Scenario model",
+      source: "Drill data",
       channel,
       lang,
       category: cls.category,
@@ -265,30 +294,27 @@ function scenarioMentions(scenario: string): SocialMention[] {
 
 export async function loadLopburiSocial(
   scenarioParam: string | null,
-): Promise<SocialListeningResponse> {
+): Promise<LopburiSocialResponse> {
   const scenario = normalizeLopburiScenario(scenarioParam);
   if (scenario) {
     return buildResponse(
       scenarioMentions(scenario),
       "scenario",
-      `${ATTRIBUTION} (scenario-modeled: ${scenario})`,
+      `Modelled for the drill: ${scenario}`,
     );
   }
 
   return cached("lopburi-social-live", 180, async () => {
-    const [th, en, gdelt] = await Promise.all([
-      fetchGoogleNews("ลพบุรี", "th", "TH", "TH:th", "news-th", "th").catch(() => []),
-      fetchGoogleNews("Lopburi", "en-US", "US", "US:en", "news-en", "en").catch(() => []),
-      fetchGdelt().catch(() => []),
+    const feeds = await Promise.allSettled([
+      fetchGoogleNews("ลพบุรี", "th", "TH", "TH:th", "news-th", "th"),
+      fetchGoogleNews("Lopburi", "en-US", "US", "US:en", "news-en", "en"),
+      fetchGdelt(),
     ]);
-    const all = [...th, ...en, ...gdelt];
-    if (all.length === 0) {
-      return buildResponse(
-        scenarioMentions("tourism-surge-weekend"),
-        "modeled",
-        `${ATTRIBUTION} (reference model — live feeds unreachable)`,
-      );
-    }
-    return buildResponse(all, "live", ATTRIBUTION);
+    const answered = feeds.flatMap((feed) => (feed.status === "fulfilled" ? [feed.value] : []));
+    return buildResponse(
+      answered.flat(),
+      answered.length > 0 ? "live" : "unavailable",
+      ATTRIBUTION,
+    );
   });
 }

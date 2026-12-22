@@ -13,6 +13,7 @@ import { useWarRoomScale } from "../../hooks/useWarRoomScale";
 import { SkeletonOpsPanel } from "../Skeleton";
 import GovernorDailyBrief from "./GovernorDailyBrief";
 import CityFacts from "./CityFacts";
+import FeederMarkets from "./FeederMarkets";
 import type {
   DemandSupplySnapshot,
   ExecutiveStatus,
@@ -22,6 +23,7 @@ import type {
   OperationalWeatherResponse,
   OperationsConstraint,
   OperationsDashboardResponse,
+  PhuketVisitorOriginsResponse,
 } from "../../types/dashboard";
 
 function modeDotClass(mode: FeedMode | undefined | null): string {
@@ -34,6 +36,7 @@ function modeDotClass(mode: FeedMode | undefined | null): string {
 interface OperationsPanelProps {
   data: OperationsDashboardResponse | null;
   brief?: GovernorBrief | null;
+  visitorOrigins?: PhuketVisitorOriginsResponse | null;
   unavailable?: boolean;
 }
 
@@ -93,6 +96,9 @@ function SnapshotCard({
   snapshot: DemandSupplySnapshot;
 }) {
   const theme = statusTheme(snapshot.status);
+  // Passengers an hour are modelled, so they appear in drills. Live, the wall counts flights and buses.
+  const modelled = snapshot.unit === "pax/hour" && snapshot.demandRate !== null;
+  const headline = modelled ? snapshot.gapRate : (snapshot.demandRate ?? snapshot.supplyRate);
   return (
     <section className={`overflow-hidden border ${theme.border} ${theme.bg} px-3 py-3`}>
       <div className="flex items-center justify-between gap-3">
@@ -118,13 +124,14 @@ function SnapshotCard({
         </div>
         <div className="text-right">
           <div className="text-[20px] font-mono font-bold text-[var(--ink)]">
-            {snapshot.gapRate === null ? "n/a" : `${snapshot.gapRate > 0 ? "+" : ""}${snapshot.gapRate}`}
+            {headline === null ? "n/a" : `${modelled && headline > 0 ? "+" : ""}${headline}`}
           </div>
           <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
-            gap {snapshot.unit}
+            {modelled ? `gap ${snapshot.unit}` : headline === null ? "" : snapshot.unit}
           </div>
         </div>
       </div>
+      {modelled && (
       <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[var(--line)] pt-2 text-[11px]">
         <div>
           <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">Demand</div>
@@ -145,9 +152,27 @@ function SnapshotCard({
           </div>
         </div>
       </div>
+      )}
       <p className="mt-2 text-[11px] leading-4 text-[var(--muted)]">
         {snapshot.summary}
       </p>
+      {snapshot.flights && snapshot.flights.length > 0 && (
+        <table className="mt-2 w-full border-t border-[var(--line)] text-left text-[11px]">
+          <caption className="sr-only">Next flights to land</caption>
+          <tbody>
+            {snapshot.flights.map((flight) => (
+              <tr key={flight.flight} className="border-b border-[var(--line)] last:border-b-0">
+                <td className="py-1 font-mono font-bold text-[var(--ink)]">{flight.time}</td>
+                <td className="py-1 font-mono text-[var(--ink)]">{flight.flight}</td>
+                <td className="py-1 text-[var(--muted)]">{flight.from}</td>
+                <td className="py-1 text-right font-mono text-[var(--warn)]">
+                  {flight.lateMinutes >= 15 ? `${flight.lateMinutes} min late` : ""}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 }
@@ -299,6 +324,7 @@ function TouchpointCard({ touchpoint }: { touchpoint: InterchangeTouchpoint }) {
 export default function OperationsPanel({
   data,
   brief = null,
+  visitorOrigins = null,
   unavailable = false,
 }: OperationsPanelProps) {
   const is4K = useWarRoomScale();
@@ -416,6 +442,7 @@ export default function OperationsPanel({
           </div>
         </div>
 
+        <FeederMarkets data={visitorOrigins} />
         <CityFacts />
       </div>
     </aside>

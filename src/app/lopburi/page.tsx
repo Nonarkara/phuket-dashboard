@@ -5,12 +5,12 @@ import LopburiApp from "../../components/Lopburi/LopburiApp";
 export const metadata: Metadata = {
   title: "Lopburi Dashboard",
   description:
-    "Lopburi Operations War Room — real-time FloodDash basin telemetry (ThaiWater/HII), Pa Sak Jolasid reservoir status, social listening, CCTV slot grid, and satellite layers for Lopburi province.",
+    "Water levels and rain from ThaiWater, Pa Sak Jolasid Dam storage, news about the province, planned camera sites and satellite layers for Lopburi.",
   alternates: { canonical: "/lopburi" },
   openGraph: {
-    title: "Lopburi Dashboard — Operations War Room",
+    title: "Lopburi Operations War Room",
     description:
-      "Real-time flood telemetry, Pa Sak Jolasid reservoir status, social listening, CCTV slots, and satellite layers for Lopburi province.",
+      "Water levels, rain, dam storage and news for Lopburi province on one map.",
     url: "/lopburi",
   },
 };

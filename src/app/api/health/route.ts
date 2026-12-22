@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSourceHealthSnapshot } from "../../../lib/source-health";
 
-export const revalidate = 30;
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   const checkedAt = new Date().toISOString();
@@ -24,7 +24,7 @@ export async function GET() {
   return NextResponse.json(payload, {
     status: 200,
     headers: {
-      "Cache-Control": "public, max-age=30, s-maxage=60",
+      "Cache-Control": "no-store",
     },
   });
 }

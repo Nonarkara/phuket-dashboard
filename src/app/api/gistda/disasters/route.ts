@@ -9,6 +9,7 @@
  * Update cadence: flood is near-real-time (1-day window); burnt area is ~1 satellite pass.
  */
 import { NextResponse } from "next/server";
+import { cached } from "../../../../lib/cache";
 
 const KEY = process.env.GISTDA_API_KEY ?? "";
 const GI_BASE = "https://api-gateway.gistda.or.th/api/2.0/resources/gi-service";
@@ -44,7 +45,12 @@ async function fetchGistda(path: string): Promise<unknown | null> {
 
 export const dynamic = "force-dynamic";
 
+/** Both calls use the GISTDA key, so visitors share one answer for half an hour. */
 export async function GET() {
+  return NextResponse.json(await cached("gistda-disasters", 1800, load));
+}
+
+async function load(): Promise<GistdaDisasterResponse> {
   const now = new Date().toISOString();
 
   const [floodRaw, burntRaw] = await Promise.all([
@@ -57,7 +63,7 @@ export async function GET() {
     typeof floodRaw === "object" &&
     !(floodRaw as Record<string, unknown>).result;
 
-  const response: GistdaDisasterResponse = {
+  return {
     floodActive,
     floodData: floodActive ? floodRaw : null,
     floodFetchedAt: now,
@@ -65,6 +71,4 @@ export async function GET() {
     burntAreaFetchedAt: now,
     source: "GISTDA gi-service",
   };
-
-  return NextResponse.json(response);
 }

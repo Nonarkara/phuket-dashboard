@@ -470,10 +470,10 @@ export const internalApiCatalog: InternalApiDescriptor[] = [
     path: "/api/flights",
     category: "Operations",
     purpose:
-      "Provides live or fallback regional flight tracks for air-traffic context.",
+      "Aircraft within about 250 km of Phuket, from two open receiver networks.",
     consumers: ["Map surface"],
-    upstreams: ["OpenSky states API"],
-    fallback: "Returns curated fallback flights when OpenSky is unavailable.",
+    upstreams: ["OpenSky Network", "adsb.lol"],
+    fallback: "Returns an empty list. No aircraft are invented.",
   },
   {
     path: "/api/conflict-trends",

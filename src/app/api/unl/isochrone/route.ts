@@ -5,10 +5,11 @@
  * an origin point. The governor's "what can a bus/ambulance/citizen reach
  * in 15/30/60 minutes?" question, answered with real GrabMaps road data.
  *
- * Request body: { lat, lng, minutes: number[], mode?: 'car'|'pedestrian' }
+ * Request body: { lat, lng, mode?: 'car'|'pedestrian' }. Always 15, 30 and 60 minutes.
  * Response:     { isochrones: [{ minutes, geometry: GeoJSON }, ...] }
  */
 import { NextRequest, NextResponse } from "next/server";
+import { mayCallUnl, phuketPoint, unlCached, visitorMayCall } from "../../../../lib/unl";
 
 const UNL_BASE = "https://api.unl.global/v1";
 
@@ -41,7 +42,6 @@ function geohashEncode(lat: number, lon: number, precision = 9): string {
 interface IsochroneRequest {
   lat: number;
   lng: number;
-  minutes?: number[];      // default [15, 30, 60]
   mode?: "car" | "pedestrian";
 }
 
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
 
   if (!apiKey || !vpmId) {
     return NextResponse.json(
-      { error: "UNL credentials not configured" },
+      { error: "Routing is not set up on this server" },
       { status: 503 },
     );
   }
@@ -63,23 +63,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  if (typeof body.lat !== "number" || typeof body.lng !== "number") {
-    return NextResponse.json({ error: "lat/lng required" }, { status: 400 });
+  const point = phuketPoint(body);
+  if (!point) {
+    return NextResponse.json({ error: "Pick a point in Phuket" }, { status: 400 });
+  }
+  if (!(await visitorMayCall(req))) {
+    return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
   }
 
-  const minutes = body.minutes ?? [15, 30, 60];
+  const minutes = [15, 30, 60];
   const mode = body.mode === "pedestrian" ? "pedestrian" : "car";
   const origin = {
     type: "geohash" as const,
-    geohash: geohashEncode(body.lat, body.lng, 9),
+    geohash: geohashEncode(point.lat, point.lng, 9),
   };
 
   // Fetch all bands in parallel.
   // UNL schema (confirmed 2026-05-20): /v1/routing/isoline
   //   { origin: {type,geohash}, range: {type:'time', value:<seconds>}, transportMode }
   // Returns { isoline: { type:'Feature', geometry: {type:'Polygon', coordinates: [...]}}}
-  const results = await Promise.all(
-    minutes.map(async (m) => {
+  const load = () => Promise.all(
+    minutes.map(async (m): Promise<{ minutes: number; geometry?: unknown; error?: string }> => {
       try {
         const r = await fetch(`${UNL_BASE}/routing/isoline`, {
           method: "POST",
@@ -96,24 +100,35 @@ export async function POST(req: NextRequest) {
           signal: AbortSignal.timeout(20_000),
         });
         if (!r.ok) {
-          const text = await r.text();
-          return { minutes: m, error: text.slice(0, 200), status: r.status };
+          console.error("UNL isoline", r.status);
+          return { minutes: m, error: "no answer" };
         }
         const data = await r.json();
         // Normalise: return { minutes, geometry } so the client can render directly
         return {
           minutes: m,
           geometry: data?.isoline?.geometry ?? null,
-          raw: data,
         };
-      } catch (err) {
-        return { minutes: m, error: String(err) };
+      } catch {
+        return { minutes: m, error: "no answer" };
       }
     }),
   );
 
+  let results: Awaited<ReturnType<typeof load>>;
+  try {
+    results = await unlCached(`iso:${origin.geohash}:${mode}`, async () => {
+      if (!mayCallUnl(minutes.length)) throw new Error("hourly limit");
+      const bands = await load();
+      if (!bands.some((band) => band.geometry)) throw new Error("no answer"); // never cache a failure
+      return bands;
+    });
+  } catch {
+    return NextResponse.json({ error: "The routing service is not answering" }, { status: 503 });
+  }
+
   return NextResponse.json({
-    origin: { lat: body.lat, lng: body.lng, geohash: origin.geohash },
+    origin: { ...point, geohash: origin.geohash },
     mode,
     minutes,
     isochrones: results,

@@ -19,7 +19,10 @@ export { GET as marine } from "./src/app/api/marine-conditions/route";
 export { GET as trend } from "./src/app/api/governor/trend/route";
 export { GET as fires } from "./src/app/api/fires/route";
 export { GET as movements } from "./src/app/api/movements/route";
-export { loadFlightArrivals } from "./src/lib/airport-arrivals";
+export { loadFlightArrivals, fromBoard, boardReach } from "./src/lib/airport-arrivals";
+export { loadLopburiSocial } from "./src/lib/lopburi/social";
+export { GET as nextDay } from "./src/app/api/next-24h/route";
+export { phuketPoint, mayCallUnl } from "./src/lib/unl";
 export { loadMaritimeSecurity } from "./src/lib/war-room-integrations";
 export { loadThailandIncidents, loadThailandEconomics } from "./src/lib/thailand-monitor";
 export { loadIntelligencePackages } from "./src/lib/intelligence";
@@ -34,7 +37,7 @@ export { loadOperationalWeather } from "./src/lib/weather-ops";
 export { loadOperationsDashboard } from "./src/lib/operations-dashboard";
 export { buildGovernorBrief, corridorPosture } from "./src/lib/governor";
 export { loadLopburiFlood } from "./src/lib/lopburi/flood";
-export { invalidateCache } from "./src/lib/cache";
+export { invalidateCache, cached } from "./src/lib/cache";
 export { openMeteo } from "./src/lib/open-meteo";
 export { getAllModules } from "./src/modules/registry";
 `;
@@ -67,6 +70,38 @@ try {
   assert.deepEqual([arrivals.source, arrivals.arrivals], ["unavailable", []], "no arrivals board");
   const drill = await m.loadFlightArrivals({ scenario: "tourism-surge-weekend" });
   assert.ok(drill.arrivals.length > 0 && drill.mode === "modeled", "drills still run, labelled modelled");
+
+  assert.equal(arrivals.coversMinutes, null, "a dead board covers nothing");
+
+  // The board has no passenger count, and an old board reaches nowhere.
+  const row = { flight: "SQ736", callsign: "SIA736", airline: "SQ", from: "SIN", scheduled: "2026-12-22T12:00:00Z", expected: "2026-12-22T12:20:00Z", landed: false, cancelled: false, aircraft: "A359" };
+  const landing = m.fromBoard(row);
+  assert.deepEqual([landing.origin, landing.scheduledTime, landing.estimatedTime, landing.status, landing.paxEstimate], ["Singapore", "19:00", "19:20", "delayed", null]);
+  assert.equal(m.boardReach([row], Date.parse("2026-12-22T11:30:00Z")), 50);
+  assert.equal(m.boardReach([row], Date.parse("2026-12-22T13:00:00Z")), 0);
+  assert.equal(m.boardReach([], Date.now()), 0);
+
+  const nextDay = await json(m.nextDay());
+  assert.equal(nextDay.hours.length, 24);
+  assert.ok(nextDay.hours.every((h) => h.waveM === null && h.windKph === null && h.rainMm === null), "no forecast is not a calm forecast");
+
+  const lopburiNews = await m.loadLopburiSocial(null);
+  assert.deepEqual([lopburiNews.source, lopburiNews.mentions], ["unavailable", []], "no Lopburi stories");
+
+  // Paid routing: Phuket only, and it stops at the hourly ceiling.
+  assert.deepEqual(m.phuketPoint({ lat: 7.88812, lng: 98.39841 }), { lat: 7.888, lng: 98.398 });
+  assert.equal(m.phuketPoint({ lat: 13.75, lng: 100.5 }), null);
+  assert.equal(m.phuketPoint({ lat: "7.9", lng: 98.4 }), null);
+  assert.equal(m.phuketPoint(null), null);
+  assert.equal(m.mayCallUnl(240), true);
+  assert.equal(m.mayCallUnl(1), false);
+
+  // Two people asking at once share one request, and a failure is not remembered as an answer.
+  let runs = 0;
+  const slow = () => m.cached("test:shared", 60, async () => { runs += 1; await new Promise((r) => setTimeout(r, 20)); return runs; });
+  assert.deepEqual(await Promise.all([slow(), slow()]), [1, 1]);
+  await assert.rejects(m.cached("test:fails", 60, async () => { throw new Error("down"); }));
+  assert.equal(await m.cached("test:fails", 60, async () => "back"), "back");
 
   const ships = await m.loadMaritimeSecurity({ scenario: "live" });
   assert.deepEqual([ships.mode, ships.vessels], ["degraded", []], "no ships");

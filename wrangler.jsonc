@@ -13,6 +13,10 @@
   "kv_namespaces": [
     { "binding": "PHUKET_KV", "id": "d0a7529534a84514a1575896fb3b0514" }
   ],
+  // Ten map clicks a minute per visitor on the routes that spend the UNL key.
+  "ratelimits": [
+    { "name": "UNL_LIMIT", "namespace_id": "7611", "simple": { "limit": 10, "period": 60 } }
+  ],
   "workers_dev": true,
   "preview_urls": true,
   "routes": [

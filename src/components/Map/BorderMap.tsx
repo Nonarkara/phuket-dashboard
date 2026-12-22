@@ -109,6 +109,7 @@ import type {
   DisasterFeedResponse,
   FeedMode,
   FireEvent,
+  FlightArrival,
   FlightArrivalsResponse,
   IncidentFeature,
   AisShip,
@@ -131,26 +132,15 @@ import type {
   TourismHotspotsResponse,
 } from "../../types/dashboard";
 
-function countArrivalsNextMinutes(
-  arrivals: ReadonlyArray<{ scheduledTime?: string }>,
-  windowMin: number,
-): number {
-  if (!arrivals.length) return 0;
-  const now = new Date();
-  const bangkokOffsetMin = 7 * 60;
-  const utcMin = now.getUTCHours() * 60 + now.getUTCMinutes();
-  const nowMin = (utcMin + bangkokOffsetMin + 24 * 60) % (24 * 60);
-  return arrivals.reduce((count, arrival) => {
-    const time = arrival?.scheduledTime;
-    if (!time) return count;
-    const [hh, mm] = time.split(":").map((part) => Number(part));
-    if (Number.isNaN(hh) || Number.isNaN(mm)) return count;
-    const arrMin = hh * 60 + mm;
-    let diff = arrMin - nowMin;
-    if (diff < -12 * 60) diff += 24 * 60;
-    if (diff > 12 * 60) diff -= 24 * 60;
-    return diff >= -10 && diff <= windowMin ? count + 1 : count;
-  }, 0);
+/** Flights still to land inside the window, by expected time rather than timetable. */
+function countDue(arrivals: FlightArrival[], windowMin: number): number {
+  const now = Math.floor(Date.now() / 60_000) + 7 * 60;
+  return arrivals.filter((arrival) => {
+    if (arrival.status === "landed") return false;
+    const [hours, minutes] = arrival.estimatedTime.split(":").map(Number);
+    const ahead = (((hours * 60 + minutes - now) % 1440) + 1440) % 1440;
+    return ahead <= windowMin;
+  }).length;
 }
 
 /** A feed that is down has no count, not a count of zero. */
@@ -615,9 +605,14 @@ function getTooltipText(object: unknown): string | null {
   }
 
   if (isFlightData(object)) {
-    const route = object.dep_iata && object.arr_iata ? `${object.dep_iata} → ${object.arr_iata}` : "in flight";
-    const ac = object.aircraft_icao ? ` (${object.aircraft_icao})` : "";
-    return `${object.callsign || object.icao24}${ac} • ${route} • Alt: ${Math.round(object.altitude)}m • Speed: ${Math.round(object.velocity)}km/h • Heading: ${object.heading}°`;
+    const minutes = object.seen_at ? Math.round((Date.now() - Date.parse(object.seen_at)) / 60_000) : null;
+    return [
+      object.inbound
+        ? `${object.callsign} from ${object.inbound.from}, due ${object.inbound.at}`
+        : `${object.callsign || object.icao24}, passing`,
+      `${Math.round(object.altitude).toLocaleString("en")} m, ${Math.round(object.velocity)} km/h`,
+      minutes === null ? null : minutes < 1 ? "seen just now" : `seen ${minutes} min ago`,
+    ].filter(Boolean).join(" • ");
   }
 
   if (hasLabel(object)) {
@@ -786,6 +781,7 @@ export default function BorderMap({
   // always up, every layer control folds into a drawer. The map is the product —
   // nothing here may grow into a slab across it.
   const [mapPanelOpen, setMapPanelOpen] = useState(true);
+  const [phoneLayersOpen, setPhoneLayersOpen] = useState(false);
   const [mapControlsOpen, setMapControlsOpen] = useState(false);
   const activeOverlayCount = useMemo(
     () =>
@@ -1042,6 +1038,14 @@ export default function BorderMap({
   }, [floodLevelM]);
 
   // On every map load (fires for fresh mount and on basemap key change)
+  // "load" fires even when every tile failed. A basemap is drawn once one of its tiles arrives.
+  const [drawnBasemap, setDrawnBasemap] = useState<string | null>(null);
+  const handleSourceData = useCallback(
+    (event: { sourceId?: string; tile?: unknown }) => {
+      if (event.tile && !event.sourceId?.startsWith("phuket-")) setDrawnBasemap(activeBasemap);
+    },
+    [activeBasemap],
+  );
   const handleMapLoad = useCallback(
     (event: { target: maplibregl.Map }) => {
       const mlMap = event.target;
@@ -1240,7 +1244,20 @@ export default function BorderMap({
   ).length;
   const disasterAlertCount = disasterAlerts.length;
   const maritimeVesselCount = animatedMaritimeVessels.length;
-  const arrivalsNext60Count = countArrivalsNextMinutes(arrivalsResp?.arrivals ?? [], 60);
+  const arrivalsWindow = Math.min(60, arrivalsResp?.coversMinutes ?? 60);
+  const arrivalsDueCount = countDue(arrivalsResp?.arrivals ?? [], arrivalsWindow);
+  // Radar gives a callsign, the airport board says who is landing. The join is what the map shows.
+  const mapFlights = useMemo(() => {
+    const due = new Map(
+      (arrivalsResp?.arrivals ?? [])
+        .filter((arrival) => arrival.callsign && arrival.status !== "landed")
+        .map((arrival) => [arrival.callsign, arrival]),
+    );
+    return flights.map((flight) => {
+      const arrival = due.get(flight.callsign);
+      return arrival ? { ...flight, inbound: { from: arrival.origin, at: arrival.estimatedTime } } : flight;
+    });
+  }, [flights, arrivalsResp]);
   const verifiedCameraCount = publicCameras.filter(
     (camera) => camera.operationalState === "live" || camera.operationalState === "reachable",
   ).length;
@@ -1254,14 +1271,14 @@ export default function BorderMap({
   useEffect(() => {
     onOperatorGlance?.({
       corridor: activeCorridor?.label ?? "Phuket",
-      arrivals: isAnswering(arrivalsResp?.mode) ? arrivalsNext60Count : null,
+      arrivals: isAnswering(arrivalsResp?.mode) ? arrivalsDueCount : null,
       buses: isAnswering(pksbBusesMode) ? movingBusCount : null,
       roads: trafficAnswering ? trafficEvents.length : null,
       boats: isAnswering(maritimeMode) ? maritimeVesselCount : null,
     });
   }, [
     activeCorridor?.label,
-    arrivalsNext60Count,
+    arrivalsDueCount,
     arrivalsResp?.mode,
     maritimeMode,
     maritimeVesselCount,
@@ -1477,12 +1494,19 @@ export default function BorderMap({
   }, [mounted]);
 
   useEffect(() => {
+    // Redraw only while a bus or ship is still sliding to its new position.
+    const until = Math.max(
+      pksbBuses.length > 0 ? busFrameStartedAt + 5000 : 0,
+      maritimeVessels.length > 0 ? maritimeFrameStartedAt + 30000 : 0,
+    );
+    if (Date.now() > until) return;
     const interval = window.setInterval(() => {
       setAnimationNow(Date.now());
+      if (Date.now() > until) window.clearInterval(interval);
     }, 150);
 
     return () => window.clearInterval(interval);
-  }, []);
+  }, [busFrameStartedAt, maritimeFrameStartedAt, pksbBuses.length, maritimeVessels.length]);
 
   useEffect(() => {
     if (!maritimeSecurityFeed?.vessels) {
@@ -1628,7 +1652,7 @@ export default function BorderMap({
     ...(enabledOverlays.publicCameras ? [createPublicCameraLayer(publicCameras)] : []),
     ...createTourismHotspotLayer(tourismHotspots),
     ...createTrafficEventLayers(trafficEvents),
-    ...(createFlightPathsLayer(flights) ?? []),
+    ...(createFlightPathsLayer(mapFlights) ?? []),
     ...createAisShipLayers(ships),
   ].filter(Boolean);
 
@@ -1761,6 +1785,7 @@ export default function BorderMap({
                   renderWorldCopies={false}
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   onLoad={handleMapLoad as any}
+                  onSourceData={handleSourceData}
                 />
               ) : (
                 <div className="absolute inset-0 bg-[#0c121e]/20 pointer-events-none" />
@@ -1778,6 +1803,11 @@ export default function BorderMap({
               pitch={viewState.pitch ?? 0}
               unit={viewMode === "nautical" ? "nm" : "km"}
             />
+            {drawnBasemap !== activeBasemap && (
+              <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 border border-[var(--line-bright)] bg-[var(--panel-strong)] px-2 py-1 text-[11px] font-bold text-[var(--ink)]">
+                Background map not loaded yet
+              </div>
+            )}
             <MapLegend />
             <CorridorRiskReveal
               blackspot={selectedBlackspot}
@@ -1823,7 +1853,20 @@ export default function BorderMap({
       ) : (
         <div className="pointer-events-none absolute inset-0 px-5 pb-24 pt-24">
           <div className="flex h-full items-center justify-center border border-[var(--line)] bg-[rgba(248,246,240,0.72)] backdrop-blur-sm">
-            <div className="w-[min(680px,100%)] border border-[var(--line)] bg-[var(--bg)] p-5">
+            <button
+        type="button"
+        onClick={() => {
+          setPhoneLayersOpen((open) => !open);
+          setMapPanelOpen(true);
+          setMapControlsOpen(true);
+        }}
+        aria-expanded={phoneLayersOpen}
+        className="phone-layers-button absolute left-2 top-2 z-50 min-h-[44px] items-center border border-[var(--line-bright)] bg-[var(--panel-strong)] px-3 text-[13px] font-bold text-[var(--ink)]"
+      >
+        {phoneLayersOpen ? "Close" : "Areas and layers"}
+      </button>
+
+      <div className="w-[min(680px,100%)] border border-[var(--line)] bg-[var(--bg)] p-5">
               <h3 className="text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
                 The map cannot draw in this browser
               </h3>
@@ -1836,19 +1879,11 @@ export default function BorderMap({
         </div>
       )}
 
-      <div className="map-kpi-cover pointer-events-none absolute left-0 top-0 z-40 p-2 sm:p-3 xl:p-4">
+      <div data-phone-open={phoneLayersOpen}
+        className="map-kpi-cover pointer-events-none absolute left-0 top-0 z-40 p-2 sm:p-3 xl:p-4">
         <section
           data-map-panel="operator"
-          className="pointer-events-auto w-[290px] max-w-[calc(100vw-1.25rem)] border border-[rgba(15,23,42,0.16)] bg-[#f1ede2] px-2.5 py-2 backdrop-blur-md sm:w-[320px] wall:w-[380px]"
-          style={{
-            color: "#0d1117",
-            ["--ink" as never]: "#0d1117",
-            ["--dim" as never]: "#475569",
-            ["--muted" as never]: "#1e293b",
-            ["--cool" as never]: "#0f6f88",
-            ["--line" as never]: "rgba(15,23,42,0.18)",
-            ["--line-bright" as never]: "rgba(15,23,42,0.45)",
-          }}
+          className="map-overlay-panel pointer-events-auto w-[290px] max-w-[calc(100vw-1.25rem)] px-2.5 py-2 text-[var(--ink)] sm:w-[320px] wall:w-[380px]"
         >
           {/* Header — always visible. Collapses the whole card to this row. */}
           <div className="flex items-center gap-2">
@@ -1882,13 +1917,13 @@ export default function BorderMap({
           <div className="mt-1.5 grid grid-cols-4 gap-1">
             {[
               {
-                label: "Arrivals 60m",
+                label: `Flights due in the next ${arrivalsWindow} minutes`,
                 short: "Arr 60m",
-                value: arrivalsNext60Count,
+                value: arrivalsDueCount,
                 mode: arrivalsResp?.mode ?? "unavailable",
                 title: arrivalsResp
-                  ? `${arrivalsResp.totalFlights} scheduled today · ${arrivalsResp.sourceSummary?.label ?? arrivalsResp.source}`
-                  : "Awaiting arrivals feed",
+                  ? `Due in the next ${arrivalsWindow} minutes · ${arrivalsResp.sourceSummary?.label ?? arrivalsResp.source}`
+                  : "Arrivals feed has not answered yet",
               },
               {
                 label: "Buses moving",
@@ -1915,7 +1950,7 @@ export default function BorderMap({
               <div
                 key={item.label}
                 title={item.title}
-                className="min-w-0 border border-[rgba(15,111,136,0.18)] bg-[rgba(255,255,255,0.62)] px-1.5 py-1"
+                className="min-w-0 border border-[var(--line)] bg-[var(--bg-surface)] px-1.5 py-1"
               >
                 <div className="flex items-center justify-between gap-1">
                   <div className="truncate text-[11px] first-letter:uppercase text-[var(--dim)]">
@@ -1968,7 +2003,7 @@ export default function BorderMap({
             type="button"
             onClick={() => setMapControlsOpen((v) => !v)}
             aria-expanded={mapControlsOpen}
-            className="mt-1.5 flex w-full items-center justify-between border-t border-[rgba(15,111,136,0.18)] pt-1.5 text-[11px] font-bold first-letter:uppercase text-[var(--dim)] transition-colors hover:text-[var(--ink)]"
+            className="mt-1.5 flex w-full items-center justify-between border-t border-[var(--line)] pt-1.5 text-[11px] font-bold first-letter:uppercase text-[var(--dim)] transition-colors hover:text-[var(--ink)]"
           >
             <span>Layers &amp; view</span>
             <span className="flex items-center gap-1.5">
@@ -1994,7 +2029,7 @@ export default function BorderMap({
                 onClick={() => setActiveBasemap(option.id)}
                 className={`border px-2 py-1 text-[11px] font-bold first-letter:uppercase transition-colors ${
                   activeBasemap === option.id
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
                     : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--line-bright)]"
                 }`}
               >
@@ -2027,7 +2062,7 @@ export default function BorderMap({
                   title={m.title}
                   className={`border px-2 py-1 font-mono text-[11px] font-bold first-letter:uppercase transition-all duration-300 ${
                     viewMode === m.id
-                      ? "border-[var(--cool)] bg-[var(--cool)] text-white"
+                      ? "border-[var(--cool)] bg-[var(--cool)] text-[var(--bg)]"
                       : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--cool)] hover:text-[var(--cool)]"
                   }`}
                 >
@@ -2048,7 +2083,7 @@ export default function BorderMap({
           {/* ── 3D Cinema Controls — only visible in 3D mode ── */}
           {is3D && (
             <>
-              <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[rgba(15,23,42,0.18)] pt-2">
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[var(--line)] pt-2">
                 <span className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                   Fly to
                 </span>
@@ -2070,14 +2105,14 @@ export default function BorderMap({
                         essential: true,
                       });
                     }}
-                    className="border border-[var(--cool)] px-2 py-0.5 text-[11px] font-bold first-letter:uppercase text-[var(--cool)] transition-colors hover:bg-[var(--cool)] hover:text-white"
+                    className="border border-[var(--cool)] px-2 py-0.5 text-[11px] font-bold first-letter:uppercase text-[var(--cool)] transition-colors hover:bg-[var(--cool)] hover:text-[var(--bg)]"
                   >
                     {tour.label}
                   </button>
                 ))}
               </div>
 
-              <div className="mt-2 border-t border-[rgba(15,23,42,0.18)] pt-2">
+              <div className="mt-2 border-t border-[var(--line)] pt-2">
                 <div className="flex items-center gap-2">
                   <span className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                     Flood
@@ -2105,7 +2140,7 @@ export default function BorderMap({
             </>
           )}
 
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[rgba(15,111,136,0.18)] pt-2">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[var(--line)] pt-2">
             <span className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Overlays
             </span>
@@ -2141,7 +2176,7 @@ export default function BorderMap({
                 }
                 className={`border px-2 py-1 text-[11px] font-bold first-letter:uppercase transition-colors ${
                   enabledOverlays[toggle.id]
-                    ? "border-[var(--cool)] bg-[var(--cool)] text-white"
+                    ? "border-[var(--cool)] bg-[var(--cool)] text-[var(--bg)]"
                     : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--line-bright)]"
                 }`}
               >
@@ -2150,7 +2185,7 @@ export default function BorderMap({
             ))}
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[rgba(15,23,42,0.18)] pt-2">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[var(--line)] pt-2">
             <span className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Grid
             </span>
@@ -2164,7 +2199,7 @@ export default function BorderMap({
                 }
                 className={`border px-2 py-1 text-[11px] font-bold first-letter:uppercase transition-colors ${
                   enabledOverlays.gridScale === scale
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
                     : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--line-bright)]"
                 }`}
               >
@@ -2174,7 +2209,7 @@ export default function BorderMap({
           </div>
 
           {enabledOverlays.traffic && (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[rgba(15,111,136,0.18)] pt-2">
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[var(--line)] pt-2">
               <span className="shrink-0 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">Traffic</span>
               {/* Colour buckets only — the tiles carry no speeds. Never label these km/h. */}
               <span className="h-1.5 w-1.5 rounded-full bg-[#2ea043]" /><span className="text-[11px] text-[var(--dim)]">flow</span>
@@ -2191,7 +2226,7 @@ export default function BorderMap({
             </div>
           )}
           {(himawariSource || precipitationSource) && (
-            <div className="mt-2 space-y-1 border-t border-[rgba(15,111,136,0.18)] pt-2">
+            <div className="mt-2 space-y-1 border-t border-[var(--line)] pt-2">
               {[himawariSource, precipitationSource]
                 .filter((s): s is SatelliteSource => Boolean(s))
                 .map((s) => {

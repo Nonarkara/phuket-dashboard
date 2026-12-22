@@ -32,7 +32,17 @@ build() {
 go_back() {
   if [ -d .previous/next ]; then rm -rf .next; mv .previous/next .next; fi
   if [ -d .previous/node_modules ]; then rm -rf node_modules; mv .previous/node_modules node_modules; fi
+  # The source goes back too, or the running build and the files would disagree.
+  # --keep stops rather than overwrite an edit made by hand on this Mac.
+  if [ -f .previous/commit ]; then
+    git reset --quiet --keep "$(cat .previous/commit)" || echo "Source files left as they are: there are edits here." >&2
+  fi
   rm -rf .previous
+}
+
+# launchd never rotates logs, so start afresh past 10 MB.
+trim_log() {
+  if [ "$(stat -f %z "$LOG" 2>/dev/null || echo 0)" -gt 10485760 ]; then : > "$LOG"; fi
 }
 
 port_of_job() {
@@ -40,10 +50,12 @@ port_of_job() {
 }
 
 wait_healthy() {
-  url="http://127.0.0.1:$(port_of_job)/api/health"
+  site="http://127.0.0.1:$(port_of_job)"
+  url="$site/api/health"
   for _ in $(seq 1 30); do
-    if curl -fsS -m 3 "$url" 2>/dev/null | grep -q '"service":"phuket-dashboard"'; then
-      echo "Running at http://127.0.0.1:$(port_of_job)"
+    if curl -fsS -m 3 "$url" 2>/dev/null | grep -q '"service":"phuket-dashboard"' \
+      && curl -fsS -m 10 "$site/" 2>/dev/null | grep -q 'data-surface="phuket-dashboard"'; then
+      echo "Running at $site"
       return 0
     fi
     sleep 1
@@ -55,9 +67,24 @@ wait_healthy() {
 
 case "${1:-}" in
   run)
-    # launchd calls this. It never rotates logs, so start afresh past 10 MB.
-    if [ "$(stat -f %z "$LOG" 2>/dev/null || echo 0)" -gt 10485760 ]; then : > "$LOG"; fi
-    exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$PORT"
+    # launchd calls this. It restarts a server that has died, but not one that hangs,
+    # so ask it once a minute and end it after three silent minutes.
+    trim_log
+    node node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$PORT" &
+    server=$!
+    trap 'kill "$server" 2>/dev/null; wait "$server" 2>/dev/null; exit 0' TERM INT
+    misses=0
+    while kill -0 "$server" 2>/dev/null; do
+      sleep "${CHECK_EVERY:-60}" & wait $! || true
+      trim_log
+      if curl -fsS -m 20 -o /dev/null "http://127.0.0.1:$PORT/api/health" 2>/dev/null; then misses=0; else misses=$((misses + 1)); fi
+      if [ "$misses" -ge 3 ]; then
+        echo "$(date) The server stopped answering. Restarting it."
+        kill -9 "$server" 2>/dev/null || true
+        exit 1
+      fi
+    done
+    wait "$server"
     ;;
   install)
     need_node
@@ -97,7 +124,6 @@ EOF
     ;;
   update)
     need_node
-    git pull --ff-only
     # ponytail: rebuilds in place, so pages can stutter for about a minute.
     # Build in a second checkout and swap if that ever matters.
     if [ -d .previous ]; then echo "The last update was cut short. Restoring that build first."; go_back; fi
@@ -105,7 +131,9 @@ EOF
     mkdir .previous.tmp
     cp -cR .next .previous.tmp/next
     cp -cR node_modules .previous.tmp/node_modules
+    git rev-parse HEAD > .previous.tmp/commit
     mv .previous.tmp .previous
+    git pull --ff-only || { rm -rf .previous; echo "Could not fetch the new version. Nothing changed." >&2; exit 1; }
     if build && launchctl kickstart -k "$JOB" && wait_healthy; then
       rm -rf .previous
     else

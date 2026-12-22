@@ -10,8 +10,10 @@ import {
   LANG_FEEDS, LOCAL_FEEDS, bingNewsUrl, parseRss, toItem, dedupe, rank,
   isRecent, isStockPhoto, isCleanTranslation,
 } from "./news-core.js";
+import { arrivalsDue, toArrivals } from "./arrivals-core.js";
 
 const NEWS_KEY = "news:latest";
+const ARRIVALS_KEY = "arrivals:latest";
 // Prefix doubles as the cache version. Bump it whenever the translation prompt or
 // model changes, otherwise the cache serves output from the old prompt forever.
 // v3 = anti-hallucination prompt (no invented places, no currency conversion).
@@ -252,28 +254,40 @@ async function runNews(env) {
   return payload;
 }
 
+/** Keeps the last board on a failure: it carries its own time, so readers can judge its age. */
+async function runArrivals(env) {
+  if (!env.AIRLABS_API_KEY) return;
+  const res = await fetch(
+    `https://airlabs.co/api/v9/schedules?arr_iata=HKT&api_key=${env.AIRLABS_API_KEY}`,
+    { signal: AbortSignal.timeout(20_000) },
+  ).catch(() => null); // the error text would carry the key
+  if (!res?.ok) return console.error("arrivals", res?.status ?? "no answer");
+  const flights = toArrivals((await res.json()).response);
+  if (!flights.length) return console.error("arrivals: empty board");
+  await env.PHUKET_KV.put(ARRIVALS_KEY, JSON.stringify({ generatedAt: new Date().toISOString(), flights }));
+}
+
 const worker = {
-  async scheduled(_event, env, ctx) {
+  async scheduled(event, env, ctx) {
     ctx.waitUntil(runNews(env));
+    if (arrivalsDue(event.scheduledTime)) ctx.waitUntil(runArrivals(env));
   },
 
-  // Manual trigger + health probe. Handy for `curl .../run?job=news` after a deploy.
-  async fetch(request, env, ctx) {
+  // Read only. There is no public trigger: a run costs model calls and KV writes,
+  // and the cron already runs every 15 minutes.
+  async fetch(request, env) {
     const url = new URL(request.url);
     const cors = {
       "access-control-allow-origin": "*",
       "content-type": "application/json",
       "cache-control": "no-store", // else the edge serves a stale run result
     };
-    if (url.pathname === "/run" && url.searchParams.get("job") === "news") {
-      // A full run outlives the request budget — hand it to waitUntil and let the
-      // caller poll `/`. Same path the cron takes.
-      ctx.waitUntil(runNews(env));
-      return new Response(JSON.stringify({ started: true, poll: "/" }, null, 2), { status: 202, headers: cors });
-    }
     const raw = await env.PHUKET_KV.get(NEWS_KEY);
     if (url.pathname === "/news") {
       return new Response(raw ?? '{"ok":false,"items":[]}', { headers: cors });
+    }
+    if (url.pathname === "/arrivals") {
+      return new Response((await env.PHUKET_KV.get(ARRIVALS_KEY)) ?? '{"flights":[]}', { headers: cors });
     }
     const p = raw ? JSON.parse(raw) : null;
     const lastRun = await env.PHUKET_KV.get("news:lastrun", "json");

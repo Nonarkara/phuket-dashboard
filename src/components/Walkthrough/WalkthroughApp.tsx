@@ -142,8 +142,9 @@ export default function WalkthroughApp() {
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
             href="/"
-            className="flex items-center gap-1 border border-[var(--line)] bg-[var(--bg)] px-2 py-1 font-bold text-[var(--dim)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--ink)]"
+            className="tap-44 flex items-center justify-center gap-1 border border-[var(--line)] bg-[var(--bg)] px-2 py-1 font-bold text-[var(--dim)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--ink)]"
             title="Return to War Room"
+            aria-label="Return to War Room"
           >
             <ArrowLeft size={12} />
             <span className="hidden sm:inline">War Room</span>
@@ -154,9 +155,9 @@ export default function WalkthroughApp() {
               探
             </div>
             <div>
-              <div className="font-bold text-[var(--ink)] leading-none">
+              <h1 className="font-bold text-[var(--ink)] leading-none">
                 Location Scout<span className="hidden sm:inline"> · Phuket 3D</span>
-              </div>
+              </h1>
               <div className="mt-0.5 hidden text-[11px] leading-none text-[var(--dim)] sm:block">
                 Old Town drawn in 3D. Not to scale.
               </div>
@@ -200,6 +201,7 @@ export default function WalkthroughApp() {
             />
             <input
               type="text"
+              aria-label="Search places"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search places or dishes..."
@@ -297,7 +299,9 @@ export default function WalkthroughApp() {
           <button
             type="button"
             onClick={() => setShowInspector((prev) => !prev)}
-            className={`flex items-center gap-1 border px-2 py-1 font-bold text-[11px] transition-colors ${
+            aria-label="Places and radar"
+            aria-pressed={showInspector}
+            className={`tap-44 flex items-center justify-center gap-1 border px-2 py-1 font-bold text-[11px] transition-colors ${
               showInspector
                 ? "border-[var(--cool)] bg-[rgba(15,111,136,0.1)] text-[var(--cool)]"
                 : "border-[var(--line)] text-[var(--dim)] hover:text-[var(--ink)]"
@@ -312,8 +316,9 @@ export default function WalkthroughApp() {
           <button
             type="button"
             onClick={handleShareLink}
-            className="flex items-center gap-1 border border-[var(--line)] bg-[var(--bg)] px-2 py-1 font-bold text-[var(--dim)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--ink)]"
-            title="Share deep link URL"
+            className="tap-44 flex items-center justify-center gap-1 border border-[var(--line)] bg-[var(--bg)] px-2 py-1 font-bold text-[var(--dim)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--ink)]"
+            title="Copy a link to this view"
+            aria-label="Copy a link to this view"
           >
             {copiedLink ? <Check size={11} className="text-emerald-500" /> : <Share2 size={11} />}
             <span className="hidden sm:inline">{copiedLink ? "Copied" : "Share"}</span>

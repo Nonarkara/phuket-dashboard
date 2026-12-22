@@ -8,8 +8,9 @@ import { useMemo } from "react";
 import type {
   CctvFeedResponse,
   LopburiFloodResponse,
-  SocialListeningResponse,
 } from "../../types/lopburi";
+import type { LopburiSocialResponse } from "../../lib/lopburi/social";
+import { POSTURE_COLOR, sentenceCase, STATUS_COLOR } from "./format";
 
 interface TickerItem {
   text: string;
@@ -22,53 +23,57 @@ export default function LopburiTicker({
   cctv,
 }: {
   flood: LopburiFloodResponse | null;
-  social: SocialListeningResponse | null;
+  social: LopburiSocialResponse | null;
   cctv: CctvFeedResponse | null;
 }) {
   const items = useMemo<TickerItem[]>(() => {
     const out: TickerItem[] = [];
 
     if (flood) {
+      const { basinPosture, headline } = flood.summary;
+      const drill = flood.source === "scenario" ? "Drill, modelled: " : "";
       out.push({
-        text: `BASIN ${flood.summary.basinPosture.toUpperCase()} — ${flood.summary.headline}`,
-        color:
-          flood.summary.basinPosture === "severe"
-            ? "#ef4444"
-            : flood.summary.basinPosture === "elevated"
-              ? "#f59e0b"
-              : "var(--ink)",
+        text: `${drill}Basin ${basinPosture}. ${headline}`,
+        color: basinPosture === "normal" ? "var(--ink)" : POSTURE_COLOR[basinPosture],
       });
       if (flood.dam) out.push({
-        text: `PA SAK JOLASID ${flood.dam.storagePct}% (${flood.dam.storageMcm}/${flood.dam.capacityMcm} MCM) · release ${flood.dam.releaseMcm} MCM/d`,
-        color: flood.dam.spillwayOpen ? "#f59e0b" : "var(--ink)",
+        text: `${drill}Pa Sak Jolasid Dam ${flood.dam.storagePct}% full (${flood.dam.storageMcm} of ${flood.dam.capacityMcm} million m³), releasing ${flood.dam.releaseMcm} million m³ a day`,
+        color: flood.dam.spillwayOpen ? "var(--warn)" : "var(--ink)",
       });
       for (const s of flood.stations.filter((x) => x.status === "critical" || x.status === "warning").slice(0, 4)) {
         out.push({
-          text: `${s.status.toUpperCase()} · ${s.name} (${s.district}) ${s.capacityPct !== null ? `${s.capacityPct}% bank` : `${s.rainfall24h}mm/24h`}`,
-          color: s.status === "critical" ? "#ef4444" : "#f59e0b",
+          text: `${drill}${sentenceCase(s.status)} at ${s.name} (${s.district}), ${s.capacityPct !== null ? `channel ${s.capacityPct}% full` : `${s.rainfall24h ?? "n/a"} mm of rain in 24 hours`}`,
+          color: STATUS_COLOR[s.status],
         });
       }
     }
 
-    if (social) {
+    if (social?.source === "unavailable") {
+      out.push({ text: "No news feed is answering", color: "var(--dim)" });
+    } else if (social) {
+      const drill = social.source === "scenario";
+      const { total, negative, positive, alerts } = social.counts;
       out.push({
-        text: `SOCIAL ${social.counts.total} mentions · ${social.counts.negative} neg / ${social.counts.positive} pos · ${social.counts.alerts} alert`,
-        color: social.counts.alerts > 0 ? "#f59e0b" : "var(--ink)",
+        text: `${drill ? `Drill: ${total} modelled news mentions` : `${total} news mentions`}, ${negative} negative, ${positive} positive, ${alerts} on floods or accidents`,
+        color: alerts > 0 ? "var(--warn)" : "var(--ink)",
       });
       for (const m of social.mentions.filter((x) => x.severity === "alert").slice(0, 3)) {
-        out.push({ text: `${m.category} · ${m.title}`, color: "#ef4444" });
+        out.push({ text: `${drill ? "Drill, modelled: " : ""}${m.category}. ${m.title}`, color: "var(--danger)" });
       }
     }
 
     if (cctv) {
       out.push({
-        text: `CCTV ${cctv.liveCount} live / ${cctv.standbyCount} slots awaiting wiring`,
+        text:
+          cctv.liveCount === 0
+            ? `No cameras connected yet (${cctv.slots.length} planned)`
+            : `${cctv.liveCount} cameras live, ${cctv.standbyCount} planned`,
         color: "var(--ink)",
       });
     }
 
     if (out.length === 0) {
-      out.push({ text: "Waiting for basin telemetry…", color: "var(--dim)" });
+      out.push({ text: "No flood, news or camera readings received yet", color: "var(--dim)" });
     }
     return out;
   }, [flood, social, cctv]);
@@ -76,8 +81,8 @@ export default function LopburiTicker({
   const row = (keyPrefix: string) => (
     <div className="flex shrink-0 items-center" aria-hidden={keyPrefix === "b"}>
       {items.map((item, i) => (
-        <span key={`${keyPrefix}-${i}`} className="flex items-center whitespace-nowrap px-6 text-[10px] font-mono uppercase tracking-[0.12em]" style={{ color: item.color }}>
-          <span className="mr-6 text-[var(--line-bright)]">{"///"}</span>
+        <span key={`${keyPrefix}-${i}`} className="flex items-center whitespace-nowrap px-6 text-[11px] wall:text-[16px]" style={{ color: item.color }}>
+          <span aria-hidden="true" className="mr-6 text-[var(--line-bright)]">{"///"}</span>
           {item.text}
         </span>
       ))}
@@ -85,7 +90,7 @@ export default function LopburiTicker({
   );
 
   return (
-    <div className="flex h-[30px] items-center overflow-hidden border-t-0 bg-[var(--bg-surface)]">
+    <div className="flex h-[30px] items-center wall:h-[40px] overflow-hidden border-t-0 bg-[var(--bg-surface)]">
       <div className="flex animate-marquee">
         {row("a")}
         {row("b")}

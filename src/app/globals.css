@@ -17,6 +17,9 @@
 }
 
 :root {
+  --font-source-sans: "Source Sans 3", "Source Sans 3 Fallback";
+  --font-plex-thai: "IBM Plex Sans Thai", "IBM Plex Sans Thai Fallback";
+  --font-ibm-plex-mono: "IBM Plex Mono", "IBM Plex Mono Fallback";
   --font-ui: var(--font-source-sans), var(--font-plex-thai), "Noto Sans Thai", sans-serif;
   --font-display: var(--font-ui);
   --font-mono: var(--font-ibm-plex-mono), var(--font-plex-thai), monospace;
@@ -45,7 +48,8 @@ html {
   overflow-x: hidden;
 }
 
-.phone-glance {
+.phone-glance,
+.phone-layers-button {
   display: none;
 }
 
@@ -57,6 +61,21 @@ html {
   .phone-hide-logos,
   .phone-topbar-version {
     display: none;
+  }
+
+  /* The same panel as the desktop, opened by its own button and never on load. */
+  .phone-layers-button {
+    display: inline-flex;
+  }
+
+  .map-kpi-cover[data-phone-open="true"] {
+    display: block;
+    top: 56px;
+  }
+
+  .map-kpi-cover button,
+  .map-kpi-cover a {
+    min-height: 32px;
   }
 
   .phone-glance {
@@ -156,7 +175,7 @@ body {
 
 .map-overlay-panel {
   border: 1px solid var(--line-bright);
-  background: rgba(248, 246, 240, 0.88);
+  background: var(--panel-strong);
   box-shadow: none;
   backdrop-filter: blur(18px);
 }
@@ -276,10 +295,6 @@ main[data-surface="phuket-dashboard"] [class*="shadow-"] {
   --danger: #ff7b72;
   --warn: #f59e0b;
   --success: #3fb950;
-}
-
-.dark .map-overlay-panel {
-  background: rgba(22, 27, 34, 0.88);
 }
 
 .dark .skip-link {

@@ -37,6 +37,9 @@ import type {
   TourismHotspot,
 } from "../types/dashboard";
 
+/** deck.gl only draws a label's outline from distance-field glyphs. Without them it is a smear. */
+const HALO = { fontSettings: { sdf: true, fontSize: 48, buffer: 8 }, outlineWidth: 0.35 };
+
 interface ProvinceLabel {
   name: string;
   coordinates: [number, number];
@@ -290,9 +293,9 @@ export function createDisasterAlertLayer(alerts: DisasterAlert[]) {
       getPixelOffset: [0, -14],
       fontFamily: "IBM Plex Mono, monospace",
       outlineColor: [15, 23, 42, 210],
-      outlineWidth: 2,
+      ...HALO,
       sizeUnits: "pixels",
-      billboard: false,
+      billboard: true,
       pickable: false,
     }),
   ];
@@ -333,9 +336,9 @@ export function createMaritimeTrafficLayers(vessels: MaritimeVessel[]) {
       fontFamily: "IBM Plex Mono, monospace",
       fontWeight: 700,
       outlineColor: [15, 23, 42, 240],
-      outlineWidth: 3,
+      ...HALO,
       sizeUnits: "pixels" as const,
-      billboard: false,
+      billboard: true,
       pickable: false,
     }),
   ];
@@ -374,9 +377,9 @@ export function createTourismHotspotLayer(hotspots: TourismHotspot[]) {
       getPixelOffset: [8, 4],
       fontFamily: "IBM Plex Mono, monospace",
       outlineColor: [15, 23, 42, 220],
-      outlineWidth: 2,
+      ...HALO,
       sizeUnits: "pixels",
-      billboard: false,
+      billboard: true,
       pickable: false,
     }),
   ];
@@ -648,9 +651,9 @@ export function createProvinceLabelsLayer() {
     fontFamily: "Helvetica Neue, Arial, sans-serif",
     fontWeight: "bold" as unknown as number,
     outlineColor: [10, 15, 26, 200],
-    outlineWidth: 2,
+    ...HALO,
     sizeUnits: "pixels" as const,
-    billboard: false,
+    billboard: true,
     pickable: false,
   });
 }
@@ -757,9 +760,9 @@ export function createPksbBusLayers(buses: PksbBusPosition[]) {
       getPixelOffset: [12, 0],
       fontFamily: "IBM Plex Mono, monospace",
       outlineColor: [15, 23, 42, 220],
-      outlineWidth: 2,
+      ...HALO,
       sizeUnits: "pixels" as const,
-      billboard: false,
+      billboard: true,
       pickable: false,
     }),
   ];
@@ -886,9 +889,9 @@ export function createKilometerGridLayer(scaleKm: GridScale = 1) {
         d.axis === "x" ? [0, -2] : [3, 0],
       fontFamily: "IBM Plex Mono, monospace",
       outlineColor: [248, 250, 252, 220],
-      outlineWidth: 2,
+      ...HALO,
       sizeUnits: "pixels" as const,
-      billboard: false,
+      billboard: true,
       pickable: false,
     }),
   ];
@@ -934,49 +937,46 @@ export function createPublicCameraLayer(cameras: PublicCamera[]) {
 
 /* ─── Flight Layer ─────────────────────────────────────────────── */
 
-const FLIGHT_COUNTRY_COLORS: Record<string, [number, number, number, number]> = {
-  Thailand: [56, 189, 248, 200],  // cyan
-  Myanmar: [245, 158, 11, 200],   // amber
-  Cambodia: [34, 197, 94, 200],   // green
-  Malaysia: [168, 85, 247, 200],  // purple
-};
+const INBOUND: [number, number, number, number] = [13, 17, 23, 255];
+const PASSING: [number, number, number, number] = [100, 116, 139, 230];
 
-function getFlightColor(country: string): [number, number, number, number] {
-  return FLIGHT_COUNTRY_COLORS[country] ?? [148, 163, 184, 160];
-}
-
+/** Triangles point where the aircraft is heading. Only the ones due to land here are named. */
 export function createFlightPathsLayer(flights: FlightData[]) {
   if (!flights || flights.length === 0) return null;
 
   return [
-    new ScatterplotLayer({
+    new TextLayer({
       id: "flight-positions",
       data: flights,
+      characterSet: ["▲"],
       getPosition: (d: FlightData) => [d.longitude, d.latitude, d.altitude],
-      getRadius: 3000,
-      getFillColor: (d: FlightData) => getFlightColor(d.origin_country),
-      radiusMinPixels: 3,
-      radiusMaxPixels: 8,
-      lineWidthMinPixels: 1,
-      stroked: true,
-      getLineColor: [255, 255, 255, 120],
+      getText: () => "▲",
+      getSize: (d: FlightData) => (d.inbound ? 22 : 15),
+      getAngle: (d: FlightData) => -d.heading,
+      getColor: (d: FlightData) => (d.inbound ? INBOUND : PASSING),
+      fontFamily: "sans-serif",
+      ...HALO,
+      outlineColor: [255, 255, 255, 255],
+      sizeUnits: "pixels" as const,
+      billboard: true,
       pickable: true,
     }),
     new TextLayer({
       id: "flight-callsigns",
-      data: flights.filter((d: FlightData) => d.callsign),
-      getPosition: (d: FlightData) => [d.longitude, d.latitude],
-      getText: (d: FlightData) => d.callsign,
-      getSize: 10,
-      getColor: [226, 232, 240, 160],
+      data: flights.filter((d: FlightData) => d.inbound),
+      getPosition: (d: FlightData) => [d.longitude, d.latitude, d.altitude],
+      getText: (d: FlightData) => `${d.callsign} ${d.inbound?.at}`,
+      getSize: 11,
+      getColor: INBOUND,
       getTextAnchor: "start" as const,
-      getAlignmentBaseline: "top" as const,
-      getPixelOffset: [8, 4],
+      getAlignmentBaseline: "center" as const,
+      getPixelOffset: [13, 0],
       fontFamily: "IBM Plex Mono, monospace",
-      outlineColor: [10, 15, 26, 200],
-      outlineWidth: 2,
+      fontWeight: 700,
+      ...HALO,
+      outlineColor: [255, 255, 255, 255],
       sizeUnits: "pixels" as const,
-      billboard: false,
+      billboard: true,
       pickable: false,
     }),
   ];
@@ -1023,9 +1023,9 @@ export function createTrafficEventLayers(events: TrafficEvent[]) {
       getPixelOffset: [10, 0],
       fontFamily: "IBM Plex Mono, monospace",
       fontWeight: 700,
-      outlineWidth: 2,
+      ...HALO,
       sizeUnits: "pixels" as const,
-      billboard: false,
+      billboard: true,
       pickable: false,
     }),
   ];
@@ -1077,9 +1077,9 @@ export function createSeaRoutesLayers(routes: SeaRoute[]) {
       getPixelOffset: [0, 8],
       fontFamily: "IBM Plex Mono, monospace",
       outlineColor: [248, 250, 252, 230],
-      outlineWidth: 2,
+      ...HALO,
       sizeUnits: "pixels" as const,
-      billboard: false,
+      billboard: true,
       pickable: false,
     }),
   ];
@@ -1581,9 +1581,9 @@ export function createAqiFlagLayers(points: AirQualityPoint[]) {
       fontFamily: "IBM Plex Mono, monospace",
       fontWeight: 700,
       outlineColor: [248, 250, 252, 250],
-      outlineWidth: 4,
+      ...HALO,
       sizeUnits: "pixels" as const,
-      billboard: false,
+      billboard: true,
       pickable: false,
     }),
   ];
@@ -1640,7 +1640,7 @@ export function createAqiColumnLayers(points: AirQualityPoint[]) {
       fontFamily: "IBM Plex Mono, monospace",
       fontWeight: 700,
       outlineColor: [15, 23, 42, 220],
-      outlineWidth: 3,
+      ...HALO,
       sizeUnits: "pixels" as const,
       billboard: true,
       pickable: false,
@@ -1749,9 +1749,9 @@ export function createAisShipLayers(ships: AisShip[]) {
       getPixelOffset: [8, 0],
       fontFamily: "IBM Plex Mono, monospace",
       outlineColor: [10, 15, 26, 220],
-      outlineWidth: 2,
+      ...HALO,
       sizeUnits: "pixels" as const,
-      billboard: false,
+      billboard: true,
       pickable: false,
     }),
   ];

@@ -1320,6 +1320,7 @@ async function summarizeWithAi(
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
+      signal: AbortSignal.timeout(20_000),
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
         input: [
@@ -1515,7 +1516,17 @@ async function buildLivePackagePayload(): Promise<IntelligencePackageResponse> {
   };
 }
 
-export async function loadIntelligencePackages(): Promise<IntelligencePackageResponse> {
+/** Many callers, one rebuild: without this every reader started its own sweep of all the feeds. */
+let rebuilding: Promise<IntelligencePackageResponse> | null = null;
+
+export function loadIntelligencePackages(): Promise<IntelligencePackageResponse> {
+  rebuilding ??= loadPackages().finally(() => {
+    rebuilding = null;
+  });
+  return rebuilding;
+}
+
+async function loadPackages(): Promise<IntelligencePackageResponse> {
   const cached = await loadCachedIntelligencePayload(INTELLIGENCE_CACHE_MAX_AGE_MS);
 
   if (cached?.fresh) {

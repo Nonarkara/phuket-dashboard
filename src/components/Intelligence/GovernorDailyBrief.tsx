@@ -6,6 +6,7 @@ import { AlertCircle, CloudLightning, Scale, Check } from "lucide-react";
 import { apiUrl } from "../../lib/asset-path";
 import { phuketSlugLine } from "../../data/phuket-sciti-metrics";
 import { Skeleton } from "../Skeleton";
+import NextDay from "./NextDay";
 import type { CoralWatchData, MarineConditions, AccidentForecast } from "../../types/feeds";
 import {
   PHUKET_TOTALS,
@@ -97,11 +98,11 @@ The province is delivering on its commitment. ${ctx}${src}
 ${head}
 ${ctx}
 
-Recommend lead agencies confirm readiness and resourcing within 4 hours. Brief out before posture window opens.${src}`;
+Recommend lead agencies confirm readiness and resourcing within 4 hours. Report back before then.${src}`;
     case "hold_posture":
-      return `[Operations — posture hold · ${sciti}]
+      return `[Operations — keep watching · ${sciti}]
 
-${head}. ${ctx} Continuing standard monitoring posture; no further action required at this time.${src}`;
+${head}. ${ctx} Normal monitoring continues. No further action is needed now.${src}`;
   }
 }
 
@@ -160,11 +161,13 @@ export default function GovernorDailyBrief({ brief, operations }: Props) {
     return () => { cancelled = true; clearInterval(interval); };
   }, []);
 
-  const fires = computeFires(brief, news, coralWatch, marineConditions);
+  // In a drill the sensors are modelled. Real news and a real sea must not be mixed into it.
+  const drill = Boolean(brief && brief.scenario !== "live");
+  const fires = drill ? computeFires(brief, null) : computeFires(brief, news, coralWatch, marineConditions);
   const wins = computeWins(brief);
-  const risk = computeRisk(operations, marineConditions);
-  const realityChecks = computeRealityChecks(news, operations);
-  const hottestZone = computeHottestZone(news);
+  const risk = computeRisk(operations, drill ? null : marineConditions);
+  const realityChecks = drill ? [] : computeRealityChecks(news, operations);
+  const hottestZone = drill ? null : computeHottestZone(news);
 
   const postureLevel = brief?.posture?.level ?? null;
   const postureColor =
@@ -177,7 +180,7 @@ export default function GovernorDailyBrief({ brief, operations }: Props) {
           : "var(--line)";
   const postureWord =
     postureLevel === "intervene"
-      ? "Intervene"
+      ? "Act"
       : postureLevel === "watch"
         ? "Watch"
         : postureLevel === "stable"
@@ -191,13 +194,13 @@ export default function GovernorDailyBrief({ brief, operations }: Props) {
           <span
             className="h-2.5 w-2.5 rounded-full"
             style={{ background: postureColor }}
-            aria-label={`Posture: ${postureWord}`}
+            aria-label={`Status: ${postureWord}`}
           />
           <div className="min-w-0">
             <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
               Today&apos;s brief
             </div>
-            <div className="text-[13px] font-bold tracking-tight" style={{ color: postureColor }}>
+            <div className="text-[13px] font-bold tracking-tight" style={{ color: postureLevel ? postureColor : "var(--dim)" }}>
               {postureWord}
             </div>
           </div>
@@ -260,6 +263,8 @@ export default function GovernorDailyBrief({ brief, operations }: Props) {
         items={risk ? [risk] : []}
         emptyText={operations ? "No weather or sea warning right now." : "Waiting for the weather feed."}
       />
+
+      {!drill && <NextDay />}
 
       <RoadSafetyBenchmark />
 
@@ -569,8 +574,9 @@ function BriefBlock({
               <div className="mt-0.5 text-[11px] leading-4 text-[var(--muted)]">
                 {item.why}
               </div>
-              <div className="mt-1 flex items-center justify-between gap-2 text-[11px] first-letter:uppercase text-[var(--dim)]">
-                <span className="min-w-0 truncate">
+              <ActionButton accent={accent} item={item} />
+              <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
+                <span>
                   {item.source}
                   {formatRelativeAge(item.publishedAt) && (
                     <span className="ml-1.5 font-mono text-[var(--ink)]">
@@ -578,7 +584,6 @@ function BriefBlock({
                     </span>
                   )}
                 </span>
-                <ActionButton accent={accent} item={item} />
               </div>
             </li>
           ))}
@@ -628,7 +633,7 @@ function computeFires(
       headline: truncate(`${concern.label}: ${concern.metricValue}`, 78),
       why: concern.whyNow || concern.summary,
       source: concern.sources?.[0] ?? "Governor brief",
-      action: concern.action ? truncate(concern.action, 26) : "Intervene now",
+      action: concern.action || "Act today",
       actionType: "intervene",
     });
   }
@@ -710,7 +715,7 @@ function ActionButton({ accent, item }: { accent: string; item: BriefItem }) {
       type="button"
       onClick={handleClick}
       title="Click to copy a draft to clipboard"
-      className="shrink-0 cursor-pointer font-bold first-letter:uppercase transition-opacity hover:opacity-70 focus-visible:outline focus-visible:outline-1"
+      className="block min-h-[28px] cursor-pointer py-1 text-left text-[11px] font-bold leading-4 first-letter:uppercase hover:underline focus-visible:outline focus-visible:outline-1"
       style={{ color: accent }}
     >
       {copied ? "Copied" : item.action}
@@ -817,7 +822,7 @@ const REALITY_TOPICS: TopicSpec[] = [
         : null,
   },
   {
-    name: "Weather posture",
+    name: "Weather",
     pattern: /(storm|rain|flood|thunder|monsoon|พายุ|ฝน|น้ำท่วม)/i,
     measured: (ops) =>
       isMeasured(ops.weatherConstraint)

@@ -19,7 +19,7 @@ export async function GET() {
 
     const res = await fetch(
       `https://api.reliefweb.int/v1/reports?${params}`,
-      { next: { revalidate: 1800 } },
+      { next: { revalidate: 1800 }, signal: AbortSignal.timeout(8000) },
     );
 
     if (!res.ok) {

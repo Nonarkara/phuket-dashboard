@@ -5,27 +5,27 @@ import AnimatedCounter from "../../components/AnimatedCounter";
 import ShowcaseScrollStory from "../../components/Showcase/ShowcaseScrollStory";
 import { buildScenarioUrl } from "../../lib/client-requests";
 import { resolveScenario } from "../../lib/scenario";
-import { loadShowcasePayload } from "../../lib/showcase";
+import { loadShowcasePayload, modeName } from "../../lib/showcase";
 
 export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Phuket Dashboard",
   description:
-    "Award-facing showcase for Phuket Dashboard: a civic operations product that turns corridor pressure, monsoon risk, tourism demand, and resilience signals into one readable story before handing off to the live war room.",
+    "A guide to the Phuket war room: what the map shows, how missing data is marked, and three practice drills you can open.",
   alternates: {
     canonical: "/showcase",
   },
   openGraph: {
-    title: "Phuket Dashboard — Showcase",
+    title: "Phuket Dashboard: showcase",
     description:
-      "A civic operations product that opens with a curated story, then proves it with the live war room.",
+      "What the Phuket war room shows, and three practice drills you can open.",
     url: "/showcase",
   },
   twitter: {
     title: "Phuket Dashboard",
     description:
-      "A civic operations product that opens with a curated story, then proves it with the live war room.",
+      "What the Phuket war room shows, and three practice drills you can open.",
   },
 };
 
@@ -42,8 +42,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     if (requestedScenario) {
       redirect(
         requestedScenario === "live"
-          ? "/war-room"
-          : buildScenarioUrl("/war-room", requestedScenario),
+          ? "/"
+          : buildScenarioUrl("/", requestedScenario),
       );
     }
   }
@@ -63,11 +63,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       priceCurrency: "USD",
     },
     featureList: [
-      "Curated narrative showcase",
       "Live operations war room",
-      "Modeled stress scenarios",
-      "Corridor-based maritime and weather monitoring",
-      "Graceful live-to-fallback resilience",
+      "Three practice drills with modelled numbers",
+      "Sea, weather, flight, bus and road readings on one map",
+      "Missing readings marked as missing",
     ],
   };
 
@@ -97,53 +96,53 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               aria-label="Showcase navigation"
               className="hidden items-center gap-5 text-[13px] text-[var(--muted)] md:flex"
             >
-              <Link href="#story" className="hover:text-[var(--ink)]">
-                Signature moment
+              <Link href="#story" className="inline-flex min-h-[32px] items-center hover:text-[var(--ink)]">
+                Four corridors
               </Link>
-              <Link href="#scenarios" className="hover:text-[var(--ink)]">
-                Scenarios
+              <Link href="#scenarios" className="inline-flex min-h-[32px] items-center hover:text-[var(--ink)]">
+                Drills
               </Link>
-              <Link href="#reliability" className="hover:text-[var(--ink)]">
-                Reliability
+              <Link href="#reliability" className="inline-flex min-h-[32px] items-center hover:text-[var(--ink)]">
+                Missing data
               </Link>
               <Link
                 href={showcase.routes.warRoom}
-                className="border border-[var(--cool)] bg-[var(--cool)] px-3 py-1.5 text-[11px] font-bold first-letter:uppercase text-white transition-colors hover:bg-transparent hover:text-[var(--cool)]"
+                className="inline-flex min-h-[32px] items-center border border-[var(--cool)] bg-[var(--cool)] px-3 text-[13px] font-bold text-white transition-colors hover:bg-transparent hover:text-[var(--cool)]"
               >
-                Open War Room
+                Open the war room
               </Link>
             </nav>
           </div>
         </header>
 
         <section className="relative">
-          <div className="mx-auto grid w-full max-w-7xl gap-10 px-5 py-12 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:px-8 lg:py-20">
+          <div className="mx-auto grid w-full max-w-7xl gap-8 px-5 py-8 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:px-8 lg:py-12">
             <section aria-labelledby="hero-title" className="max-w-3xl">
               <h1
                 id="hero-title"
-                className="mt-5 max-w-[18ch] text-[clamp(2.4rem,5vw,4rem)] font-semibold leading-[0.94] tracking-[-0.02em] text-[var(--ink)]"
+                className="text-[20px] font-bold leading-tight tracking-[-0.02em] text-[var(--ink)]"
               >
                 Policy without product is theater.
               </h1>
-              <p className="mt-5 max-w-[62ch] text-[16px] leading-7 text-[var(--muted)]">
+              <p className="mt-3 max-w-[62ch] text-[16px] leading-7 text-[var(--muted)]">
                 {showcase.hero.summary}
               </p>
-              <p className="mt-3 max-w-[54ch] text-[11px] first-letter:uppercase text-[var(--dim)]">
+              <p className="mt-3 max-w-[62ch] text-[13px] text-[var(--muted)]">
                 {showcase.hero.title}
               </p>
 
-              <div className="mt-8 flex flex-wrap gap-3">
+              <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   href={showcase.routes.warRoom}
-                  className="border border-[var(--cool)] bg-[var(--cool)] px-5 py-2.5 text-[11px] font-bold first-letter:uppercase text-white transition-colors hover:bg-transparent hover:text-[var(--cool)]"
+                  className="inline-flex min-h-[44px] items-center border border-[var(--cool)] bg-[var(--cool)] px-5 text-[13px] font-bold text-white transition-colors hover:bg-transparent hover:text-[var(--cool)]"
                 >
-                  See Live War Room
+                  Open the live war room
                 </Link>
                 <Link
                   href="#story"
-                  className="border border-[var(--line-bright)] px-5 py-2.5 text-[11px] font-bold first-letter:uppercase text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+                  className="inline-flex min-h-[44px] items-center border border-[var(--line-bright)] px-5 text-[13px] font-bold text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
                 >
-                  Watch the signature moment
+                  See the four corridors
                 </Link>
               </div>
             </section>
@@ -160,7 +159,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                     {metric.label}
                   </div>
-                  <div className="mt-2 text-[28px] font-semibold leading-none tracking-[-0.02em] text-[var(--ink)] [font-family:var(--font-mono)]">
+                  <div className="mt-2 text-[20px] font-semibold leading-none tracking-[-0.02em] text-[var(--ink)] [font-family:var(--font-mono)]">
                     <AnimatedCounter value={metric.value} />
                   </div>
                   <p className="mt-2 text-[13px] leading-6 text-[var(--muted)]">
@@ -175,15 +174,15 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         <section
           id="story"
           aria-labelledby="story-title"
-          className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-6 lg:px-8 lg:py-20"
+          className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-6 lg:px-8 lg:py-12"
         >
           <div className="max-w-3xl">
             <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
-              Signature moment
+              Four corridors
             </div>
             <h2
               id="story-title"
-              className="mt-3 text-[clamp(1.8rem,4vw,3rem)] font-semibold leading-[0.96] tracking-[-0.02em] text-[var(--ink)]"
+              className="mt-2 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)]"
             >
               {showcase.signature.title}
             </h2>
@@ -192,7 +191,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             </p>
           </div>
 
-          <div className="mt-10">
+          <div className="mt-6">
             <ShowcaseScrollStory
               corridors={showcase.signature.corridors}
               lenses={showcase.signature.lenses}
@@ -205,20 +204,20 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           aria-labelledby="scenarios-title"
           className="border-y border-[var(--line)] bg-[var(--bg-raised)]"
         >
-          <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-6 lg:px-8 lg:py-20">
+          <div className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-6 lg:px-8 lg:py-12">
             <div className="max-w-3xl">
               <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
-                Deterministic scenario cards
+                Practice drills
               </div>
               <h2
                 id="scenarios-title"
-                className="mt-3 text-[clamp(1.6rem,3.6vw,2.6rem)] font-semibold leading-[0.98] tracking-[-0.02em] text-[var(--ink)]"
+                className="mt-2 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)]"
               >
-                Judges should not need live-data luck to understand the product.
+                Three drills you can open now
               </h2>
             </div>
 
-            <div className="mt-10 grid gap-4 xl:grid-cols-3">
+            <div className="mt-6 grid gap-4 xl:grid-cols-3">
               {showcase.scenarios.map((scenario) => (
                 <article
                   key={scenario.scenario}
@@ -229,7 +228,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                       <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
                         {scenario.kicker}
                       </div>
-                      <h3 className="mt-2 text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
+                      <h3 className="mt-1 text-[16px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
                         {scenario.label}
                       </h3>
                     </div>
@@ -252,9 +251,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   </ul>
                   <Link
                     href={scenario.href}
-                    className="mt-5 inline-flex border border-[var(--cool)] px-4 py-2 text-[11px] font-bold first-letter:uppercase text-[var(--cool)] transition-colors hover:bg-[var(--cool)] hover:text-white"
+                    className="mt-5 inline-flex min-h-[44px] items-center border border-[var(--cool)] px-4 text-[13px] font-bold text-[var(--cool)] transition-colors hover:bg-[var(--cool)] hover:text-white"
                   >
-                    Open this scenario live
+                    Open this drill
                   </Link>
                 </article>
               ))}
@@ -265,16 +264,16 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         <section
           id="reliability"
           aria-labelledby="reliability-title"
-          className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-6 lg:px-8 lg:py-20"
+          className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-6 lg:px-8 lg:py-12"
         >
           <div className="grid gap-4 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
             <section className="dashboard-panel px-5 py-5">
               <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
-                Proof of execution
+                Missing data
               </div>
               <h2
                 id="reliability-title"
-                className="mt-3 text-[clamp(1.6rem,3.4vw,2.4rem)] font-semibold leading-[0.98] tracking-[-0.02em] text-[var(--ink)]"
+                className="mt-2 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)]"
               >
                 {showcase.proof.title}
               </h2>
@@ -304,9 +303,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
             <aside className="dashboard-panel px-5 py-5">
               <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
-                Reliability signals
+                Drill data
               </div>
-              <h3 className="mt-3 text-[28px] font-semibold leading-[0.98] tracking-[-0.02em] text-[var(--ink)]">
+              <h3 className="mt-2 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)]">
                 {showcase.reliability.title}
               </h3>
               <p className="mt-3 text-[13px] leading-7 text-[var(--muted)]">
@@ -324,7 +323,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                         {item.label}
                       </div>
                       <div className="border border-[var(--line-bright)] px-2 py-1 text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
-                        {item.mode}
+                        {modeName(item.mode)}
                       </div>
                     </div>
                     <p className="mt-2 text-[13px] leading-5 text-[var(--muted)]">
@@ -341,21 +340,21 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         </section>
 
         <section className="border-y border-[rgba(17,17,17,0.08)] bg-[rgba(255,250,242,0.52)]">
-          <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-6 lg:px-8 lg:py-24">
+          <div className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-6 lg:px-8 lg:py-12">
             <div className="max-w-3xl">
               <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
-                Design philosophy
+                How to read it
               </div>
-              <h2 className="mt-4 text-[clamp(2.2rem,4.6vw,4.2rem)] font-semibold leading-[0.96] tracking-[-0.02em] text-[var(--ink)] [font-family:var(--font-display)]">
-                Clarity is the feature.
+              <h2 className="mt-2 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)] [font-family:var(--font-display)]">
+                Reading the wall
               </h2>
             </div>
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {[
-                { label: "Zero decoration", detail: "No gradients, no shadows, no rounded corners. Every pixel carries signal." },
-                { label: "Information density", detail: "A governor glances once and reads posture. An operator drills into corridors without switching screens." },
-                { label: "Operational legibility", detail: "Red means intervene. Amber means watch. Teal means stable. The same language everywhere." },
-                { label: "Graceful degradation", detail: "Live, hybrid, modeled, degraded. The system always tells the truth about what it knows and when." },
+                { label: "Plain panels", detail: "No shadows or rounded corners. The space goes to the map and the readings." },
+                { label: "One screen", detail: "On a wide screen the news, the map and the operations panel sit side by side." },
+                { label: "Three colours", detail: "Red means intervene. Amber means watch. Teal or green means steady." },
+                { label: "Marked gaps", detail: "The operations panel says whether its numbers are live, modelled or partly down. A missing reading shows as n/a." },
               ].map((principle) => (
                 <div key={principle.label} className="border border-[rgba(17,17,17,0.08)] bg-[rgba(255,255,255,0.78)] px-5 py-5">
                   <div className="text-[11px] font-bold first-letter:uppercase text-[var(--ink)]">
@@ -370,23 +369,23 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-6 lg:px-8 lg:py-24">
+        <section className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-6 lg:px-8 lg:py-12">
           <div className="max-w-3xl">
             <div className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">
-              For evaluators
+              Getting started
             </div>
-            <h2 className="mt-4 text-[clamp(2rem,4vw,3.4rem)] font-semibold leading-[0.98] tracking-[-0.02em] text-[var(--ink)] [font-family:var(--font-display)]">
-              Three minutes to understand the product.
+            <h2 className="mt-2 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)] [font-family:var(--font-display)]">
+              Try it in three steps
             </h2>
           </div>
-          <div className="mt-10 grid gap-4 lg:grid-cols-3">
+          <div className="mt-6 grid gap-4 lg:grid-cols-3">
             {[
-              { step: "01", title: "Read the showcase", detail: "Scroll this page. The story explains the problem, the corridors, and the stress-test scenarios." },
-              { step: "02", title: "Open a scenario", detail: "Click any scenario card above. The war room loads with deterministic data so you see the product under pressure." },
-              { step: "03", title: "Enter the live wall", detail: "Open the war room without a scenario. Real feeds, real weather, real maritime data. Toggle dark mode for the full operating picture." },
+              { step: "01", title: "Read this page", detail: "It covers four corridors, the drills and how missing data is marked." },
+              { step: "02", title: "Open a drill", detail: "Pick a drill card above. The war room opens with modelled numbers and a drill mark in the top bar." },
+              { step: "03", title: "Open the live war room", detail: "Without a drill, it reads flight, bus, road, weather and sea sources. The top bar has a dark mode button." },
             ].map((item) => (
               <div key={item.step} className="border border-[rgba(17,17,17,0.08)] bg-[rgba(255,255,255,0.72)] px-5 py-5">
-                <div className="text-[28px] font-semibold tracking-[-0.02em] text-[var(--dim)] [font-family:var(--font-display)]">
+                <div className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--dim)] [font-family:var(--font-display)]">
                   {item.step}
                 </div>
                 <h3 className="mt-2 text-[16px] font-semibold text-[var(--ink)]">
@@ -403,36 +402,36 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         <section className="border-t border-[var(--line)] bg-[var(--ink)] text-white">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-5 py-10 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8">
             <div className="max-w-3xl">
-              <div className="text-[11px] font-bold first-letter:uppercase text-white/50">
-                Final handoff
+              <div className="text-[11px] font-bold first-letter:uppercase text-white/60">
+                Next
               </div>
-              <h2 className="mt-3 text-[clamp(1.6rem,3.6vw,2.6rem)] font-semibold leading-[0.96] tracking-[-0.02em]">
-                The showcase explains the system. The war room proves it.
+              <h2 className="mt-2 text-[20px] font-semibold leading-tight tracking-[-0.02em]">
+                Open the war room
               </h2>
               <p className="mt-3 text-[13px] leading-7 text-white/70">
-                Judges land on a controlled story, then step into the actual instrument panel with live, hybrid, and modeled surfaces clearly labeled.
+                Open it live, or start with one of the three drills.
               </p>
             </div>
 
             <div className="flex flex-wrap gap-3">
               <Link
                 href={showcase.routes.warRoom}
-                className="border border-white bg-white px-4 py-2.5 text-[11px] font-bold first-letter:uppercase text-[var(--ink)] transition-colors hover:bg-transparent hover:text-white"
+                className="inline-flex min-h-[44px] items-center border border-white bg-white px-4 text-[13px] font-bold text-[var(--ink)] transition-colors hover:bg-transparent hover:text-white"
               >
-                Enter war room
+                Live war room
               </Link>
               {showcase.routes.scenarioLinks.map((link) => (
                 <Link
                   key={link.scenario}
                   href={link.href}
-                  className="border border-white/20 px-4 py-2.5 text-[11px] font-bold first-letter:uppercase text-white/80 transition-colors hover:border-white hover:text-white"
+                  className="inline-flex min-h-[44px] items-center border border-white/20 px-4 text-[13px] font-bold text-white/80 transition-colors hover:border-white hover:text-white"
                 >
-                  {link.scenario.replaceAll("-", " ")}
+                  {showcase.scenarios.find((card) => card.scenario === link.scenario)?.label ?? link.scenario}
                 </Link>
               ))}
             </div>
 
-            <div className="mt-8 border-t border-white/10 pt-6 text-[11px] text-white/44 lg:mt-0 lg:border-t-0 lg:pt-0">
+            <div className="mt-8 border-t border-white/10 pt-6 text-[11px] text-white/60 lg:mt-0 lg:border-t-0 lg:pt-0">
               Designed and engineered by Dr Non Arkaraprasertkul
             </div>
           </div>

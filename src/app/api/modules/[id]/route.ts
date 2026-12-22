@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cached } from "../../../../lib/cache";
 import { getModuleById, toMetadata } from "../../../../modules/registry";
 
 export async function GET(
@@ -19,7 +20,7 @@ export async function GET(
   const meta = toMetadata(mod);
 
   try {
-    const data = await mod.fetchData();
+    const data = await cached(`module:${id}`, Math.max(60, mod.pollInterval), () => mod.fetchData());
     return NextResponse.json({
       data,
       tier: "live" as const,

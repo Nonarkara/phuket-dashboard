@@ -325,7 +325,6 @@ function WarRoomShell({
       <TopBar
         brief={brief}
         drill={resolveScenario(scenarioId) !== "live"}
-        visitorOrigins={visitorOrigins}
         onOpenManual={openManual}
         onOpenArchitecture={openArchitecture}
         onOpenDataExplorer={openDataExplorer}
@@ -347,7 +346,7 @@ function WarRoomShell({
           aria-label="Regional intelligence stream"
           className="hidden w-[260px] shrink-0 xl:block 2xl:w-[300px] wall:w-[440px]"
         >
-          <NewsSidebar />
+          <NewsSidebar drill={resolveScenario(scenarioId) !== "live"} />
         </aside>
 
         <section
@@ -374,6 +373,7 @@ function WarRoomShell({
           <OperationsPanel
             data={operations}
             brief={brief}
+            visitorOrigins={visitorOrigins}
             unavailable={operationsSettled && (!operations || operations.ok === false)}
           />
         </aside>
@@ -394,12 +394,13 @@ function WarRoomShell({
                   <OperationsPanel
                     data={operations}
                     brief={brief}
+                    visitorOrigins={visitorOrigins}
                     unavailable={operationsSettled && (!operations || operations.ok === false)}
                   />
                 </div>
               </div>
             ) : (
-              <NewsSidebar />
+              <NewsSidebar drill={resolveScenario(scenarioId) !== "live"} />
             )}
           </div>
         ) : null}

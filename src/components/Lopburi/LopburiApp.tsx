@@ -2,7 +2,7 @@
 
 // Lopburi war room shell — same format as the Phuket WarRoomApp:
 //   TopBar
-//   CctvStrip (slot wiring row)
+//   CctvStrip (cameras, or one line when none is connected)
 //   [ SocialSidebar 260px | LopburiMap flex-1 | FloodOpsPanel 360px ]
 //   LopburiTicker
 // Sidebars hidden below xl; mobile stacks map + tabbed panels.
@@ -19,8 +19,8 @@ import type {
   CctvFeedResponse,
   CctvSlot,
   LopburiFloodResponse,
-  SocialListeningResponse,
 } from "../../types/lopburi";
+import type { LopburiSocialResponse } from "../../lib/lopburi/social";
 import SocialSidebar from "./SocialSidebar";
 import FloodOpsPanel from "./FloodOpsPanel";
 import CctvStrip from "./CctvStrip";
@@ -59,7 +59,7 @@ function ScenarioParamBridge({
 function LopburiShell({ scenarioId }: { scenarioId: string | null }) {
   const [isDark, toggleDark] = useDarkMode();
   const [flood, setFlood] = useState<LopburiFloodResponse | null>(null);
-  const [social, setSocial] = useState<SocialListeningResponse | null>(null);
+  const [social, setSocial] = useState<LopburiSocialResponse | null>(null);
   const [cctv, setCctv] = useState<CctvFeedResponse | null>(null);
   const [mobileTab, setMobileTab] = useState<"flood" | "social">("flood");
   const [selectedCorridorId, setSelectedCorridorId] = useState("old-town");
@@ -107,7 +107,7 @@ function LopburiShell({ scenarioId }: { scenarioId: string | null }) {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      const next = await fetchJsonOrNull<SocialListeningResponse>(
+      const next = await fetchJsonOrNull<LopburiSocialResponse>(
         buildScenarioUrl("/api/lopburi/social", scenarioId),
       );
       if (!cancelled && next) setSocial(next);
@@ -148,7 +148,7 @@ function LopburiShell({ scenarioId }: { scenarioId: string | null }) {
 
         <section
           aria-label="Operational map"
-          className="relative h-[44dvh] min-h-[330px] min-w-0 flex-none overflow-hidden sm:h-[48dvh] sm:min-h-[380px] xl:h-auto xl:min-h-0 xl:flex-1"
+          className="relative h-[56dvh] min-h-[400px] w-full min-w-0 flex-none overflow-hidden xl:h-auto xl:w-auto xl:min-h-0 xl:flex-1"
         >
           <LopburiMap
             flood={flood}
@@ -190,7 +190,7 @@ function LopburiShell({ scenarioId }: { scenarioId: string | null }) {
               role="tab"
               aria-selected={mobileTab === tab.id}
               onClick={() => setMobileTab(tab.id)}
-              className={`flex min-h-[44px] flex-1 items-center justify-center gap-2 px-3 text-[10px] font-bold uppercase tracking-[0.18em] transition-colors ${
+              className={`flex min-h-[44px] flex-1 items-center justify-center gap-2 px-3 text-[13px] font-bold transition-colors ${
                 i === 0 ? "border-r border-[var(--line)]" : ""
               } ${
                 mobileTab === tab.id

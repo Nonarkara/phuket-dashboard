@@ -22,6 +22,8 @@ interface SignalTickerProps {
   scroll?: boolean;
 }
 
+const LEVEL_WORD: Record<ExecutiveStatus, string> = { intervene: "act", watch: "watch", stable: "calm" };
+
 function toneFromStatus(status: ExecutiveStatus) {
   if (status === "intervene") return "up";
   if (status === "watch") return "neutral";
@@ -54,14 +56,14 @@ export default function SignalTicker({
   const coreItems = [
     {
       id: "posture",
-      label: "Posture",
+      label: "Status",
       value: brief?.posture.label ?? "Waiting",
-      delta: brief?.posture.level ?? "watch",
-      tone: toneFromStatus(brief?.posture.level ?? "watch"),
+      delta: brief ? LEVEL_WORD[brief.posture.level] : "n/a",
+      tone: brief ? toneFromStatus(brief.posture.level) : ("neutral" as const),
     },
     {
       id: "marine",
-      label: "Marine lead",
+      label: "Sea",
       value: topMarine?.label ?? "n/a",
       delta:
         topMarine?.waveHeightMeters != null
@@ -71,7 +73,7 @@ export default function SignalTicker({
     },
     {
       id: "city-vibe",
-      label: "City vibe",
+      label: "Busiest area",
       value: topVibe?.label ?? "n/a",
       delta:
         topVibe?.pulseIndex != null
@@ -81,7 +83,7 @@ export default function SignalTicker({
     },
     {
       id: "mood",
-      label: "Narrative",
+      label: "In the news",
       value: topMood?.zone ?? "n/a",
       delta: topMood?.kind ?? "n/a",
       tone: toneFromStatus(topMood?.status ?? "watch"),

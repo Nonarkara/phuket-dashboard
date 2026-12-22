@@ -106,11 +106,16 @@ async function stacSearch(params: {
 }
 
 export async function GET(request: NextRequest) {
-  const collection = request.nextUrl.searchParams.get("collection") ?? "sentinel-2-l2a";
-  const days = Number(request.nextUrl.searchParams.get("days") ?? "14");
-  const maxCloud = Number(request.nextUrl.searchParams.get("maxCloud") ?? "30");
+  const number = (name: string, fallback: number, min: number, max: number) => {
+    const value = Number(request.nextUrl.searchParams.get(name) ?? fallback);
+    return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  };
+  const asked = request.nextUrl.searchParams.get("collection") ?? "";
+  const collection = ["all", "landsat-c2-l2"].includes(asked) ? asked : "sentinel-2-l2a";
+  const days = number("days", 14, 1, 90);
+  const maxCloud = number("maxCloud", 30, 0, 100);
   const region = request.nextUrl.searchParams.get("region") ?? "phuket";
-  const limit = Math.min(Number(request.nextUrl.searchParams.get("limit") ?? "10"), 25);
+  const limit = Math.round(number("limit", 10, 1, 25));
 
   const bbox = region === "andaman" ? ANDAMAN_BBOX : PHUKET_BBOX;
 

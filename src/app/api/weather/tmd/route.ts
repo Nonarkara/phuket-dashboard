@@ -30,7 +30,7 @@ export async function GET() {
   try {
     const res = await fetch(
       `https://data.tmd.go.th/api/WeatherWarningNews/V2/?uid=${uid}&ukey=${ukey}&format=json`,
-      { next: { revalidate: 900 } },
+      { next: { revalidate: 900 }, signal: AbortSignal.timeout(8000) },
     );
 
     if (res.ok) {
@@ -52,7 +52,7 @@ export async function GET() {
   try {
     const res = await fetch(
       `https://data.tmd.go.th/api/WeatherForecast7Days/V2/?uid=${uid}&ukey=${ukey}&format=json`,
-      { next: { revalidate: 3600 } },
+      { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) },
     );
 
     if (res.ok) {

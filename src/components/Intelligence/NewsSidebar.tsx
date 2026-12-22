@@ -166,7 +166,7 @@ function NewsItemCard({ item, is4K, rank }: { item: NewsItem; is4K: boolean; ran
   );
 }
 
-export default function NewsSidebar() {
+export default function NewsSidebar({ drill = false }: { drill?: boolean }) {
   const [data, setData] = useState<MultilingualNewsResponse | null>(null);
   const [langFilter, setLangFilter] = useState<LangFilter>("all");
   const [tick, setTick] = useState(0);
@@ -352,6 +352,11 @@ export default function NewsSidebar() {
         )}
 
         {/* Language filter — wraps, because 11 origin markets do not fit one row. */}
+        {drill && (
+          <p className="mt-1 text-[11px] font-bold text-[var(--warn)]">
+            Real news, not part of the drill.
+          </p>
+        )}
         <div className="mt-2 flex flex-wrap gap-1">
           {(["all", ...presentLangs] as LangFilter[]).map((lang) => {
             const active = langFilter === lang;
@@ -363,14 +368,14 @@ export default function NewsSidebar() {
                 onClick={() => setLangFilter(lang)}
                 aria-pressed={active}
                 title={lang === "all" ? "All languages" : LANG_META[lang].name}
-                className={`flex min-h-[28px] items-center gap-1 border px-2 py-0.5 text-[11px] font-bold first-letter:uppercase transition-colors duration-150 ease-out ${
+                className={`flex min-h-[32px] items-center gap-1 border px-2 py-0.5 text-[11px] font-bold first-letter:uppercase transition-colors duration-150 ease-out ${
                   active
                     ? "border-[var(--ink)] bg-[rgba(17,17,17,0.05)] text-[var(--ink)]"
                     : "border-[var(--line)] text-[var(--dim)] hover:text-[var(--ink)]"
                 }`}
               >
                 {lang === "all" ? "All" : `${LANG_META[lang].flag} ${LANG_META[lang].label}`}
-                <span className="font-mono opacity-60">{n}</span>
+                <span className="font-mono">{n}</span>
               </button>
             );
           })}

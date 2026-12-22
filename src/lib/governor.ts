@@ -593,10 +593,10 @@ async function fetchLiveMarineCorridors() {
         summary: missing
           ? `No ${missing} reading for ${point.label} right now.`
           : status === "intervene"
-            ? `${point.label} is pushing rough-sea or warning-driven pressure into Phuket's operating day.`
+            ? `Rough sea or a weather warning at ${point.label}.`
             : status === "watch"
-              ? `${point.label} needs active watch for sea-state, swell, or launch-window discipline.`
-              : `${point.label} is broadly manageable with light watchstanding only.`,
+              ? `Check wind and waves at ${point.label} before boats leave.`
+              : `Sea and wind at ${point.label} are within normal limits.`,
         alertPosture: missing
           ? `No ${missing} reading`
           : status === "intervene"
@@ -1158,6 +1158,11 @@ export async function loadMediaWatch(
   };
 }
 
+/** The press can say look. Only a sensor, an agency or an incident can say act. */
+function pressLevel(status: ExecutiveStatus): ExecutiveStatus {
+  return status === "intervene" ? "watch" : status;
+}
+
 async function loadAirspacePressure(
   options: GovernorDataOptions = {},
 ): Promise<AirspacePressure> {
@@ -1475,7 +1480,7 @@ export async function loadCityVibes(
       derivedStatusInputs.push(seaUnread ? "stable" : leadMarine.status);
     }
     if (leadSignal?.freshness?.isFresh) {
-      derivedStatusInputs.push(leadSignal.status);
+      derivedStatusInputs.push(pressLevel(leadSignal.status));
     }
     if (incidentCount24h >= 2) {
       derivedStatusInputs.push("intervene");
@@ -1505,14 +1510,14 @@ export async function loadCityVibes(
       status,
       summary:
         status === "intervene"
-          ? `${zone.label} is running hot enough to affect the governor story today.`
+          ? `${zone.label} has a problem that needs action today.`
           : status === "watch"
-            ? `${zone.label} is active and worth a closer read before the next field round.`
+            ? `${zone.label} is busier than usual. Look before the next field round.`
             : seaUnread
               ? `Nothing raised in ${zone.label}, but part of the sea reading is missing.`
               : zoneFreshness.isFresh
-              ? `${zone.label} feels broadly manageable with low narrative friction.`
-              : `${zone.label} has incomplete fresh inputs; use raw feeds before calling it stable.`,
+              ? `Nothing unusual reported in ${zone.label}.`
+              : `Some feeds for ${zone.label} are old or missing. Check by phone before calling it calm.`,
       whyNow:
         zone.id === "airport-corridor"
           ? airspace.summary
@@ -1695,7 +1700,9 @@ function buildCorridorPriorities({
         .filter((item) => !isUnread(item))
         .map((item) => ({ status: item.status, weight: 18 })),
       ...tourismNodes.map((item) => ({ status: item.status, weight: 10 })),
-      ...vibeCards.map((item) => ({ status: item.status, weight: 14 })),
+      // An area score already holds the press and sea readings counted above, so on its
+      // own it can ask for a closer look but never for the governor.
+      ...vibeCards.map((item) => ({ status: pressLevel(item.status), weight: 14 })),
     ];
     const noReadings =
       fieldReadings.length + signals.length + corridorIncidents.length === 0;
@@ -1728,10 +1735,10 @@ function buildCorridorPriorities({
         : partBlind
         ? `Nothing raised in ${corridor.label}, but part of the sea reading is missing.`
         : status === "intervene"
-          ? `${corridor.label} needs executive attention today.`
+          ? `${corridor.label} needs a decision today.`
           : status === "watch"
-            ? `${corridor.label} is elevated and worth a governor glance.`
-          : `${corridor.label} is operating inside a stable envelope.`,
+            ? `Something is raised in ${corridor.label}. Take a look.`
+          : `Nothing raised in ${corridor.label}.`,
       whyNow: describeCorridorLead(
         disasterAlerts,
         maritimeContacts,
@@ -1928,12 +1935,10 @@ export async function buildGovernorBrief(
     ...mediaWatch.peopleShare,
   ].filter((signal) => signal.freshness?.isFresh).sort(compareByStatus)[0];
   const roadLead = roadCorridors.sort(compareByStatus)[0] ?? corridorPriorities[0];
-  const roadDisasterLead =
-    disaster.alerts.find((alert) =>
-      /airport|old town|town|road|runoff|flood|khao lak|takua pa/i.test(
-        `${alert.title} ${alert.summary} ${alert.area}`,
-      ),
-    ) ?? topDisaster;
+  // Title and area only: a summary that mentions runoff made a beach alert explain the roads.
+  const roadDisasterLead = disaster.alerts.find((alert) =>
+    /airport|old town|town|road|flood|khao lak|takua pa/i.test(`${alert.title} ${alert.area}`),
+  );
   const monsoonStatus =
     topDisaster && STATUS_PRIORITY[topDisaster.severity] >= STATUS_PRIORITY[topMarine.status]
       ? topDisaster.severity
@@ -2001,7 +2006,7 @@ export async function buildGovernorBrief(
       whyNow:
         topMaritimeContact?.strategicNote ??
         portCorridors[0]?.summary ??
-        "East coast and open-water corridors are inside normal watch.",
+        "Nothing raised on the east coast or in open water.",
       metric: concernMetric(
         "Corridors / vessels",
         !maritimeSecurity.freshness.isFresh && !marine.freshness.isFresh
@@ -2085,7 +2090,7 @@ export async function buildGovernorBrief(
       whyNow:
         topTourismHotspot?.strategicNote ??
         tourismZones[0]?.whyNow ??
-        "Tourism demand is present, but not yet dislocating operations.",
+        "Visitors are arriving and nothing is overloaded.",
       metric: concernMetric(
         "Active hotspots",
         !tourismHotspots.freshness.isFresh && !cityVibes.freshness.isFresh
@@ -2095,7 +2100,7 @@ export async function buildGovernorBrief(
       action:
         actionFromTourismHotspot(topTourismHotspot) ??
         tourismZones[0]?.recommendedAction ??
-        "Coordinate tourism operators before crowding compounds.",
+        "Call the tour operators before crowds build.",
       sources: uniqueStrings([
         ...tourismZones.flatMap((zone) => zone.sources),
         ...tourismHotspots.sources,
@@ -2108,21 +2113,21 @@ export async function buildGovernorBrief(
     {
       id: "public-mood",
       label: "Public mood",
-      status: publicMoodLead?.status ?? "stable",
+      status: pressLevel(publicMoodLead?.status ?? "stable"),
       summary:
         publicMoodLead?.title ??
-        "Public mood is calm and not dominating the governor story.",
+        "Nothing in the press stands out.",
       whyNow: mediaWatch.postureSummary,
       metric: concernMetric(
-        "Narrative heat",
+        "Stories",
         mediaWatch.freshness.isFresh
           ? `${mediaWatch.peopleTalkAbout.length + mediaWatch.peopleShare.length}`
           : "Data unavailable",
       ),
       action:
         publicMoodLead?.status === "intervene" || publicMoodLead?.status === "watch"
-          ? "Calm misinformation early and keep the public line practical."
-          : "Reinforce calm, factual messaging and let field conditions do the talking.",
+          ? "Correct false reports early, with facts people can use."
+          : "No statement needed. Keep to the facts if asked.",
       sources: mediaWatch.sources,
       freshness: mediaWatch.freshness,
     },
@@ -2174,20 +2179,20 @@ export async function buildGovernorBrief(
       level: postureLevel,
       label:
         postureLevel === "intervene"
-          ? "Executive attention needed"
+          ? "Governor must act today"
           : mostlyBlind
             ? "Not enough live data"
           : postureLevel === "watch"
-            ? "Watch with focused interventions"
-            : "Stable island posture",
+            ? "Keep watch"
+            : "Calm",
       summary:
         postureLevel === "intervene"
-          ? `Marine risk, access pressure, or narrative heat is strong enough that the governor should clear issues today rather than simply monitor them.`
+          ? `At least one problem at sea, on the roads or in the resorts needs a decision today.`
           : mostlyBlind
             ? `Only ${measuredConcerns.length} of ${concernSpecs.length} areas are reporting. Check the field by phone before calling the island calm.`
           : postureLevel === "watch"
-            ? `The island is manageable, but one or more corridors need a tighter watch cycle and visible executive intent.`
-            : `The island is broadly stable; use the war room to confirm, not chase, isolated noise.`,
+            ? `The island is running, but one or more areas should be checked more often today.`
+            : `Nothing in the feeds needs a decision today.`,
       updatedAt: checkedAt,
       freshness: summarizeFreshness(
         [

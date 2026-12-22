@@ -67,3 +67,17 @@ export interface AccidentForecast {
   /** Keyed by corridor label: "Patong" | "Old Town" | "Airport north". */
   corridors?: Record<string, CorridorForecast>;
 }
+
+/** A null is an hour the forecast did not give, never a calm one. */
+export interface NextDayHour {
+  time: string;
+  waveM: number | null;
+  windKph: number | null;
+  rainMm: number | null;
+}
+
+export interface NextDayResponse {
+  generatedAt: string;
+  hours: NextDayHour[];
+  source: string;
+}

@@ -23,7 +23,7 @@ export async function GET() {
     try {
       const res = await fetch(
         `https://agriapi.nabc.go.th/api/daily-prices/product?product_name=${encodeURIComponent(product)}`,
-        { next: { revalidate: 3600 } },
+        { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) },
       );
 
       if (res.ok) {

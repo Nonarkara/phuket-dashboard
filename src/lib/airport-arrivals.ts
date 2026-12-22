@@ -1,4 +1,6 @@
+import { cached } from "./cache";
 import { buildFreshness } from "./freshness";
+import { readIngest } from "./ingest";
 import type {
   FeedMode,
   FlightArrival,
@@ -7,7 +9,6 @@ import type {
   SourceSummary,
 } from "../types/dashboard";
 
-const AVIATION_STACK_KEY = process.env.AVIATION_STACK_KEY ?? "";
 const HKT_IATA = "HKT";
 
 const HKT_ROUTES: Omit<
@@ -40,21 +41,32 @@ const HKT_ROUTES: Omit<
   { flightNumber: "KC931", airline: "Air Astana", airlineCode: "KC", origin: "Almaty", originCode: "ALA", originLat: 43.35, originLon: 77.04, country: "Kazakhstan", countryCode: "KZ", aircraft: "A321neo", paxEstimate: 200, distance: 5100 },
 ];
 
-interface AviationStackFlight {
-  arrival?: Record<string, unknown>;
-  departure?: Record<string, unknown>;
-  airline?: Record<string, unknown>;
-  flight?: Record<string, unknown>;
-  flight_status?: string;
+/** One flight on the board workers/ingest publishes (AirLabs, codeshares already removed). */
+export interface BoardFlight {
+  flight: string;
+  callsign: string | null;
+  airline: string | null;
+  from: string | null;
+  scheduled: string;
+  expected: string;
+  landed: boolean;
+  cancelled: boolean;
+  aircraft: string | null;
+}
+
+interface ArrivalsBoard {
+  generatedAt?: string;
+  flights: BoardFlight[];
 }
 
 function buildSourceSummary(
   mode: FeedMode,
   source: FlightArrivalsResponse["source"],
   generatedAt: string,
+  observedAt: string | null,
 ): SourceSummary {
   const copy = {
-    live: { label: "AviationStack arrivals", note: "Live arrival board is active." },
+    live: { label: "AirLabs arrivals board", note: "Real flights. The free board looks about 50 minutes ahead and refreshes every 45." },
     simulation: { label: "Modeled HKT arrival banks", note: "Drill schedule, not real flights." },
     unavailable: { label: "Arrivals unavailable", note: "No live arrival provider is answering." },
   }[source];
@@ -65,7 +77,7 @@ function buildSourceSummary(
     sources: source === "unavailable" ? [] : [copy.label],
     freshness: buildFreshness({
       checkedAt: generatedAt,
-      observedAt: source === "unavailable" ? null : generatedAt,
+      observedAt: source === "unavailable" ? null : observedAt,
       fallbackTier: source === "live" ? "live" : source === "simulation" ? "scenario" : "unavailable",
       sourceIds: [copy.label],
     }),
@@ -157,7 +169,7 @@ function applyArrivalScenario(
             : arrival.status;
       return {
         ...arrival,
-        paxEstimate: Math.round(arrival.paxEstimate * 1.24),
+        paxEstimate: Math.round((arrival.paxEstimate ?? 0) * 1.24),
         estimatedTime:
           arrival.status === "landed"
             ? arrival.estimatedTime
@@ -177,7 +189,7 @@ function applyArrivalScenario(
         arrival.status === "landed" ? "landed" : "delayed";
       return {
         ...arrival,
-        paxEstimate: Math.round(arrival.paxEstimate * 0.86),
+        paxEstimate: Math.round((arrival.paxEstimate ?? 0) * 0.86),
         estimatedTime:
           arrival.status === "landed"
             ? arrival.estimatedTime
@@ -193,35 +205,42 @@ function applyArrivalScenario(
 
     return {
       ...arrival,
-      paxEstimate: Math.round(arrival.paxEstimate * 0.94),
+      paxEstimate: Math.round((arrival.paxEstimate ?? 0) * 0.94),
     };
   });
 }
 
-function normalizeLiveFlight(payload: AviationStackFlight): FlightArrival {
-  const arrival = payload.arrival ?? {};
-  const departure = payload.departure ?? {};
-  const airline = payload.airline ?? {};
-  const flight = payload.flight ?? {};
+const bangkokClock = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 
+/** Exported for the test. Unknown stays empty: the board has no passenger count. */
+export function fromBoard(flight: BoardFlight): FlightArrival {
+  const route = HKT_ROUTES.find((item) => item.originCode === flight.from);
+  const lateMinutes = (Date.parse(flight.expected) - Date.parse(flight.scheduled)) / 60_000;
   return {
-    flightNumber: String(flight.iata ?? flight.icao ?? ""),
-    airline: String(airline.name ?? ""),
-    airlineCode: String(airline.iata ?? ""),
-    origin: String(departure.airport ?? ""),
-    originCode: String(departure.iata ?? ""),
-    originLat: 0,
-    originLon: 0,
-    scheduledTime: String(arrival.scheduled ?? "").slice(11, 16),
-    estimatedTime: String(arrival.estimated ?? arrival.scheduled ?? "").slice(11, 16),
-    status: String(payload.flight_status ?? "scheduled") as FlightArrival["status"],
-    gate: String(arrival.gate ?? ""),
-    terminal: String(arrival.terminal ?? ""),
-    country: "",
-    countryCode: "",
-    paxEstimate: 200,
-    distance: 0,
+    flightNumber: flight.flight,
+    callsign: flight.callsign ?? undefined,
+    airline: HKT_ROUTES.find((item) => item.airlineCode === flight.airline)?.airline ?? flight.airline ?? "",
+    airlineCode: flight.airline ?? "",
+    origin: route?.origin ?? flight.from ?? "",
+    originCode: flight.from ?? "",
+    originLat: route?.originLat ?? 0,
+    originLon: route?.originLon ?? 0,
+    scheduledTime: bangkokClock(flight.scheduled),
+    estimatedTime: bangkokClock(flight.expected),
+    status: flight.landed ? "landed" : lateMinutes >= 15 ? "delayed" : "en-route",
+    aircraft: flight.aircraft ?? undefined,
+    country: route?.country ?? "",
+    countryCode: route?.countryCode ?? "",
+    paxEstimate: null,
+    distance: route?.distance ?? 0,
   };
+}
+
+/** How many minutes ahead a board still reaches. Zero when it is old or used up. */
+export function boardReach(flights: BoardFlight[], now: number): number {
+  const last = Math.max(0, ...flights.map((flight) => Date.parse(flight.expected)));
+  return Math.max(0, Math.round((last - now) / 60_000));
 }
 
 export async function loadFlightArrivals(options?: {
@@ -232,31 +251,29 @@ export async function loadFlightArrivals(options?: {
   let source: FlightArrivalsResponse["source"] = options?.scenario && options.scenario !== "live" ? "simulation" : "unavailable";
   const scenario = options?.scenario ?? "live";
 
-  if (scenario === "live" && AVIATION_STACK_KEY) {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
-      const url = `http://api.aviationstack.com/v1/flights?access_key=${AVIATION_STACK_KEY}&arr_iata=${HKT_IATA}&flight_status=active,scheduled,landed&limit=30`;
-      const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
-      clearTimeout(timeout);
+  let observedAt: string | null = null;
+  let coversMinutes: number | null = null;
 
-      if (response.ok) {
-        const data = (await response.json()) as { data?: AviationStackFlight[] };
-        if (Array.isArray(data.data) && data.data.length > 0) {
-          arrivals = data.data.map(normalizeLiveFlight);
-          source = "live";
-        }
-      }
-    } catch {
-      // Provider down: stays unavailable.
+  if (scenario === "live") {
+    const board = await cached("hkt-board", 120, async () =>
+      (await readIngest<ArrivalsBoard>("arrivals:latest", "/arrivals")).data,
+    ).catch(() => null);
+    const flights = (board?.flights ?? []).filter((flight) => !flight.cancelled);
+    const reach = boardReach(flights, Date.now());
+    if (board?.generatedAt && reach > 0) {
+      arrivals = flights.map(fromBoard);
+      source = "live";
+      observedAt = board.generatedAt;
+      coversMinutes = reach;
     }
-  } else if (scenario !== "live") {
+  } else {
     arrivals = generateDailySchedule();
   }
 
   arrivals = applyArrivalScenario(arrivals, scenario);
 
   const generatedAt = new Date().toISOString();
+  if (source === "simulation") observedAt = generatedAt;
   const byCountry: Record<string, number> = {};
   for (const arrival of arrivals) {
     const key = arrival.country || arrival.countryCode || "Unknown";
@@ -271,10 +288,11 @@ export async function loadFlightArrivals(options?: {
     timezone: "Asia/Bangkok",
     generatedAt,
     totalFlights: arrivals.length,
+    coversMinutes,
     arrivals,
     byCountry,
     mode,
     source,
-    sourceSummary: buildSourceSummary(mode, source, generatedAt),
+    sourceSummary: buildSourceSummary(mode, source, generatedAt, observedAt),
   };
 }

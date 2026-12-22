@@ -12,7 +12,7 @@ export async function GET() {
   try {
     const res = await fetch(
       "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ,FL,TC,VO,DR&alertlevel=Green;Orange;Red&limit=50",
-      { next: { revalidate: 600 } },
+      { next: { revalidate: 600 }, signal: AbortSignal.timeout(8000) },
     );
 
     if (!res.ok) {

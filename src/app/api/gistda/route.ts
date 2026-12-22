@@ -21,7 +21,7 @@ export async function GET() {
     try {
       const res = await fetch(
         `https://api-gateway.gistda.or.th/api/2.0/resources/features/flood/${period}`,
-        { next: { revalidate: 1800 } },
+        { next: { revalidate: 1800 }, signal: AbortSignal.timeout(8000) },
       );
 
       if (res.ok) {
@@ -60,7 +60,7 @@ export async function GET() {
     try {
       const res = await fetch(
         `https://api.sphere.gistda.or.th/services/info/disaster-hotspot?lat=7.886&lon=98.334&radius=100&key=${sphereKey}`,
-        { next: { revalidate: 1800 } },
+        { next: { revalidate: 1800 }, signal: AbortSignal.timeout(8000) },
       );
 
       if (res.ok) {

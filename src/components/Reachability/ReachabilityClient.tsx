@@ -57,6 +57,8 @@ export default function ReachabilityClient() {
   const [mode, setMode]       = useState<"car" | "pedestrian">("car");
   const [loading, setLoading] = useState<"iso" | "route" | null>(null);
   const [tool, setTool]       = useState<"iso" | "route">("iso");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [drawn, setDrawn]     = useState(false);
 
   // Initialise map
   useEffect(() => {
@@ -91,6 +93,9 @@ export default function ReachabilityClient() {
     mapRef.current = map;
     // Resize on first paint — handles late layout transitions
     setTimeout(() => map.resize(), 100);
+
+    // "load" fires even when no tile arrived.
+    map.on("sourcedata", (event) => { if (event.sourceId === "carto" && event.tile) setDrawn(true); });
 
     map.on("load", () => {
       // Iso source + 3 fill layers
@@ -137,7 +142,7 @@ export default function ReachabilityClient() {
         id: "route-line",
         type: "line",
         source: "route",
-        paint: { "line-color": "#f59e0b", "line-width": 3 },
+        paint: { "line-color": "#f59e0b", "line-width": 3, "line-dasharray": [2, 2] },
       });
     });
 
@@ -147,6 +152,7 @@ export default function ReachabilityClient() {
   // Fetch isochrone
   const fetchIso = useCallback(async (lat: number, lng: number) => {
     setLoading("iso");
+    setProblem(null);
     setRoute(null);
     setDest(null);
     if (destMarker.current) { destMarker.current.remove(); destMarker.current = null; }
@@ -156,6 +162,7 @@ export default function ReachabilityClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ lat, lng, minutes: [15, 30, 60], mode }),
       });
+      if (!r.ok) throw new Error(await problemText(r));
       const data: IsoResponse = await r.json();
       setBands(data.isochrones || []);
 
@@ -185,7 +192,8 @@ export default function ReachabilityClient() {
         }
       }
     } catch (err) {
-      console.error("Isochrone fetch failed", err);
+      setBands([]);
+      setProblem(err instanceof Error ? err.message : "No answer. Try again.");
     } finally {
       setLoading(null);
     }
@@ -194,12 +202,14 @@ export default function ReachabilityClient() {
   // Fetch route between origin and destination
   const fetchRoute = useCallback(async (from: { lat: number; lng: number }, to: { lat: number; lng: number }) => {
     setLoading("route");
+    setProblem(null);
     try {
       const r = await fetch(apiUrl("/api/unl/route"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ waypoints: [{ lat: from.lat, lng: from.lng }, { lat: to.lat, lng: to.lng }] }),
       });
+      if (!r.ok) throw new Error(await problemText(r));
       const data: RouteResponse = await r.json();
       setRoute(data);
 
@@ -219,7 +229,8 @@ export default function ReachabilityClient() {
         }],
       });
     } catch (err) {
-      console.error("Route fetch failed", err);
+      setRoute(null);
+      setProblem(err instanceof Error ? err.message : "No answer. Try again.");
     } finally {
       setLoading(null);
     }
@@ -280,9 +291,9 @@ export default function ReachabilityClient() {
           zIndex: 10,
         }}
       >
-        <div style={{ fontSize: 11, color: "#a5aeb8", marginBottom: 10 }}>
+        <h1 style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>
           Reachability, Phuket
-        </div>
+        </h1>
         <div style={{ fontSize: 13, marginBottom: 10, lineHeight: 1.4 }}>
           See how far you can get in <span style={{ color: "#f59e0b" }}>15 / 30 / 60 min</span> by road.
         </div>
@@ -348,6 +359,8 @@ export default function ReachabilityClient() {
            bands.length        ? "Reachable area" :
            "Click the map to start"}
         </div>
+        {problem && <div role="alert" style={{ color: "#ff7b72", marginBottom: 8 }}>{problem}</div>}
+        {!drawn && <div style={{ marginBottom: 8 }}>Background map not loaded yet</div>}
         {bands.length > 0 && !route && (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {bands.map((b, i) => (
@@ -367,7 +380,7 @@ export default function ReachabilityClient() {
               {route.totals.durationMin} <span style={{ fontSize: 11, color: "#a5aeb8" }}>min</span>
             </div>
             <div style={{ fontSize: 11, color: "#a5aeb8", marginTop: 6 }}>
-              {route.segments.length} segments, GrabMaps
+              By road. The dashed line only joins the two points, it is not the road.
             </div>
           </div>
         )}
@@ -377,6 +390,11 @@ export default function ReachabilityClient() {
       </div>
     </>
   );
+}
+
+async function problemText(res: Response): Promise<string> {
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  return body?.error ?? "The routing service did not answer. Try again.";
 }
 
 // Extract all [lng,lat] coords from any GeoJSON feature for fitBounds

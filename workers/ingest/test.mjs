@@ -8,6 +8,7 @@ import {
   isRelevant, dedupKey, dedupe, rank, toItem, bingNewsUrl, unwrapLink, hashId, LANG_FEEDS,
   isRecent, isStockPhoto, isCleanTranslation,
 } from "./src/news-core.js";
+import { toArrivals, arrivalsDue } from "./src/arrivals-core.js";
 
 const RSS = `<rss><channel>
 <item><title>Russian tourist dies in Patong crash - The Phuket News</title>
@@ -140,4 +141,19 @@ assert.equal(isCleanTranslation("Earthquake near Phuket felt", "en"), true);
 assert.equal(isCleanTranslation("แผ่นดินไหวใกล้ภูเก็ต", "th"), true);
 assert.equal(isCleanTranslation("Earthquake", "th"), false);
 
-console.log("news-core: all checks passed");
+// A link in a feed is opened by whoever clicks it, so only web addresses pass.
+assert.equal(toItem({ ...raw[0], link: "javascript:alert(1)" }, { lang: "en", scoped: true }), null, "no script links");
+
+// One aircraft sold under three codes is one flight, and unknown times stay out.
+const board = toArrivals([
+  { flight_iata: "SQ736", flight_icao: "SIA736", airline_iata: "SQ", dep_iata: "SIN", arr_time_utc: "2026-12-22 12:00", arr_estimated_utc: "2026-12-22 12:20", status: "active" },
+  { flight_iata: "UA8123", cs_flight_iata: "SQ736", dep_iata: "SIN", arr_time_utc: "2026-12-22 12:00", status: "active" },
+  { flight_iata: "PG273", dep_iata: "BKK", arr_time_utc: "2026-12-22 11:00", arr_actual_utc: "2026-12-22 10:50", status: "landed" },
+  { flight_iata: "XX1", dep_iata: "BKK", status: "scheduled" },
+]);
+assert.deepEqual(board.map((f) => [f.flight, f.expected, f.landed]), [["PG273", "2026-12-22T10:50:00Z", true], ["SQ736", "2026-12-22T12:20:00Z", false]]);
+assert.deepEqual(toArrivals({ error: "quota" }), []);
+const ticks = Array.from({ length: 31 * 96 }, (_, i) => Date.UTC(2026, 11, 1) + i * 900_000).filter(arrivalsDue);
+assert.ok(ticks.length <= 1000, `a 31-day month spends ${ticks.length} of 1,000 calls`);
+
+console.log("ingest: all checks passed");

@@ -207,7 +207,7 @@ export function rank(items) {
 export function toItem(raw, { lang, source, trust, scoped }) {
   const { title, publisher } = splitPublisher(raw.title);
   const haystack = `${title} ${raw.description}`;
-  if (!title || !isRelevant(haystack, { scoped })) return null;
+  if (!title || !/^https?:\/\//i.test(raw.link ?? "") || !isRelevant(haystack, { scoped })) return null;
   const iso = Date.parse(raw.publishedAt);
   return {
     id: `${lang}-${hashId(`${title}|${raw.link}`)}`,

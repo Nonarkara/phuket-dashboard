@@ -10,10 +10,12 @@ import { useWarRoomScale } from "../../hooks/useWarRoomScale";
 import type {
   CctvFeedResponse,
   LopburiFloodResponse,
-  SocialListeningResponse,
 } from "../../types/lopburi";
+import { normalizeLopburiScenario } from "../../lib/lopburi/config";
+import type { LopburiSocialResponse } from "../../lib/lopburi/social";
+import { POSTURE_COLOR, sentenceCase } from "./format";
 
-function Clock({ is4K }: { is4K: boolean }) {
+function Clock() {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const update = () => setNow(new Date());
@@ -25,11 +27,11 @@ function Clock({ is4K }: { is4K: boolean }) {
     };
   }, []);
   return (
-    <div className={`font-mono tabular-nums text-[var(--ink)] ${is4K ? "text-[20px]" : "text-[13px]"}`}>
+    <div className="whitespace-nowrap font-mono text-[13px] tabular-nums text-[var(--ink)] wall:text-[20px]">
       {now
         ? now.toLocaleTimeString("en-GB", { hour12: false, timeZone: "Asia/Bangkok" })
         : "--:--:--"}
-      <span className={`ml-1.5 uppercase tracking-[0.14em] text-[var(--dim)] ${is4K ? "text-[10px]" : "text-[7px]"}`}>ICT</span>
+      <span className="ml-1.5 text-[11px] text-[var(--dim)] wall:text-[13px]">ICT</span>
     </div>
   );
 }
@@ -38,17 +40,15 @@ function Chip({
   label,
   value,
   color,
-  is4K,
 }: {
   label: string;
   value: string;
   color?: string;
-  is4K: boolean;
 }) {
   return (
-    <div className={`hidden shrink-0 flex-col justify-center border-l border-[var(--line)] px-3 md:flex ${is4K ? "min-w-[140px]" : ""}`}>
-      <span className={`uppercase tracking-[0.16em] text-[var(--dim)] ${is4K ? "text-[9px]" : "text-[6px]"}`}>{label}</span>
-      <span className={`font-mono font-bold ${is4K ? "text-[15px]" : "text-[10px]"}`} style={{ color: color ?? "var(--ink)" }}>
+    <div className="flex shrink-0 flex-col justify-center border-l border-[var(--line)] px-3 py-1 first:border-l-0 lg:first:border-l">
+      <span className="text-[11px] text-[var(--dim)] wall:text-[13px]">{label}</span>
+      <span className="text-[13px] font-bold wall:text-[20px]" style={{ color: color ?? "var(--ink)" }}>
         {value}
       </span>
     </div>
@@ -64,7 +64,7 @@ export default function LopburiTopBar({
   onToggleDark,
 }: {
   flood: LopburiFloodResponse | null;
-  social: SocialListeningResponse | null;
+  social: LopburiSocialResponse | null;
   cctv: CctvFeedResponse | null;
   scenarioId: string | null;
   isDark: boolean;
@@ -72,52 +72,55 @@ export default function LopburiTopBar({
 }) {
   const is4K = useWarRoomScale();
   const posture = flood?.summary.basinPosture ?? null;
-  const postureColor =
-    posture === "severe" ? "#ef4444" : posture === "elevated" ? "#f59e0b" : posture === "normal" ? "#22c55e" : "var(--dim)";
+  const isDrill = normalizeLopburiScenario(scenarioId) !== null;
+  const mentions = !social
+    ? "—"
+    : social.source === "unavailable"
+      ? "No feed answering"
+      : social.source === "scenario"
+        ? `${social.counts.total} (drill)`
+        : `${social.counts.total}`;
 
   return (
-    <header className="flex items-stretch border-b border-[var(--line)] bg-[var(--bg-surface)]">
+    <header className="flex flex-wrap items-stretch border-b border-[var(--line)] bg-[var(--bg-surface)]">
       {/* Identity */}
-      <div className={`flex min-w-0 flex-col justify-center px-3 py-2 ${is4K ? "pr-6" : ""}`}>
-        <span className={`uppercase tracking-[0.22em] text-[var(--dim)] ${is4K ? "text-[11px]" : "text-[7px]"} font-bold`}>
-          Lopburi province · central plains command
+      <div className="flex min-w-0 flex-1 flex-col justify-center px-3 py-1.5">
+        <span className="truncate text-[11px] font-bold text-[var(--dim)] wall:text-[13px]">
+          Lopburi province<span className="hidden sm:inline"> · central plains command</span>
         </span>
-        <h1 className={`truncate font-bold tracking-[-0.02em] text-[var(--ink)] ${is4K ? "text-[26px]" : "text-[16px]"}`}>
+        <h1 className="truncate text-[13px] font-bold text-[var(--ink)] sm:text-[16px] wall:text-[28px]">
           Lopburi Operations War Room
         </h1>
       </div>
 
-      <div className="min-w-0 flex-1" />
-
-      {/* Posture chips */}
-      <Chip
-        label="Basin posture"
-        value={posture ? posture.toUpperCase() : "—"}
-        color={posture ? postureColor : undefined}
-        is4K={is4K}
-      />
-      <Chip
-        label="Stations warn+"
-        value={flood?.stations.length ? `${flood.summary.stationsWarning}/${flood.summary.stationsReporting}` : "—"}
-        color={flood && flood.summary.stationsWarning > 0 ? "#ef4444" : undefined}
-        is4K={is4K}
-      />
-      <Chip label="Pa Sak storage" value={flood?.dam ? `${flood.dam.storagePct}%` : "—"} is4K={is4K} />
-      <Chip
-        label="Mentions"
-        value={social ? `${social.counts.total}` : "—"}
-        color={social && social.counts.alerts > 0 ? "#f59e0b" : undefined}
-        is4K={is4K}
-      />
-      <Chip label="CCTV" value={cctv ? `${cctv.liveCount}/${cctv.slots.length}` : "—"} is4K={is4K} />
+      {/* Posture chips: a second row on tablets, in line from lg */}
+      <div className="order-last hidden w-full border-t border-[var(--line)] md:flex lg:order-none lg:w-auto lg:border-t-0">
+        <Chip
+          label="Basin"
+          value={posture ? sentenceCase(posture) : "—"}
+          color={posture ? POSTURE_COLOR[posture] : undefined}
+        />
+        <Chip
+          label="Gauges at warning"
+          value={flood?.stations.length ? `${flood.summary.stationsWarning} of ${flood.summary.stationsReporting}` : "—"}
+          color={flood && flood.summary.stationsWarning > 0 ? "var(--danger)" : undefined}
+        />
+        <Chip label="Pa Sak Dam" value={flood?.dam ? `${flood.dam.storagePct}% full` : "—"} />
+        <Chip
+          label="News mentions"
+          value={mentions}
+          color={social && social.counts.alerts > 0 ? "var(--warn)" : undefined}
+        />
+        <Chip label="Cameras live" value={cctv ? `${cctv.liveCount} of ${cctv.slots.length}` : "—"} />
+      </div>
 
       {/* Clock + scenario + dark toggle */}
-      <div className="flex items-center gap-3 border-l border-[var(--line)] px-3">
+      <div className="flex items-center gap-3 border-l border-[var(--line)] px-3 py-1">
         <div className="flex flex-col items-end">
-          <Clock is4K={is4K} />
-          {scenarioId && (
-            <span className={`border border-[var(--cool)] px-1 py-px font-bold uppercase tracking-[0.12em] text-[var(--cool)] ${is4K ? "text-[9px]" : "text-[6px]"}`}>
-              scenario: {scenarioId}
+          <Clock />
+          {isDrill && (
+            <span className="border border-[var(--warn)] px-1 text-[11px] font-bold text-[var(--warn)] wall:text-[13px]">
+              Drill<span className="hidden sm:inline">: modelled data</span>
             </span>
           )}
         </div>
@@ -125,9 +128,9 @@ export default function LopburiTopBar({
           type="button"
           onClick={onToggleDark}
           aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-          className="flex h-8 w-8 items-center justify-center border border-[var(--line)] text-[var(--dim)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--ink)]"
+          className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--line)] text-[var(--dim)] transition-colors hover:border-[var(--line-bright)] hover:text-[var(--ink)]"
         >
-          {isDark ? <Sun size={is4K ? 18 : 13} /> : <Moon size={is4K ? 18 : 13} />}
+          {isDark ? <Sun size={is4K ? 20 : 16} /> : <Moon size={is4K ? 20 : 16} />}
         </button>
       </div>
     </header>
