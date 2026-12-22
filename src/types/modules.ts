@@ -80,7 +80,7 @@ export interface ModuleCatalogResponse {
   generatedAt: string;
 }
 
-/** Client-side data state from useModuleData hook */
+/** Client-side data state for one module */
 export interface ModuleDataState<TData = unknown> {
   data: TData | null;
   loading: boolean;

@@ -172,9 +172,6 @@ const MapboxMap = dynamic(() => import("react-map-gl/maplibre"), { ssr: false })
 const MAPBOX_TOKEN = getUsableMapboxToken(
   process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN,
 );
-const DEBUG_INGEST_ENABLED =
-  process.env.NODE_ENV === "development" &&
-  process.env.NEXT_PUBLIC_ENABLE_DEBUG_INGEST === "true";
 
 const globalLuma = globalThis as typeof globalThis & {
   __phuketDashboardLumaRegistered?: boolean;
@@ -370,26 +367,6 @@ function interpolateMotionFrame<
           : item.heading,
     };
   });
-}
-
-function debugLog(
-  hypothesisId: string,
-  location: string,
-  message: string,
-  data: Record<string, unknown> = {},
-  runId: string = "ui",
-) {
-  if (!DEBUG_INGEST_ENABLED) {
-    return;
-  }
-
-  // #region agent log
-  fetch(apiUrl("/api/debug/ingest"), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ runId, hypothesisId, location, message, data }),
-  }).catch(() => {});
-  // #endregion
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -1498,13 +1475,6 @@ export default function BorderMap({
       notifyLumaReady();
     }
   }, [mounted]);
-
-  useEffect(() => {
-    debugLog("H1", "BorderMap.tsx:useEffect", "mounted effect ran", {
-      hasMapboxToken: MAPBOX_TOKEN.length > 0,
-      hasWebgl: webglSupported,
-    });
-  }, [webglSupported]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {

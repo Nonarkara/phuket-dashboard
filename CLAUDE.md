@@ -123,7 +123,6 @@ Defines corridors (Airport->Patong, Old Town, Chalong/Rassada, etc.), marine poi
 ### Hooks
 - `useDarkMode()` — dark mode toggle + localStorage
 - `useWarRoomScale()` — returns `true` at 3000px+ for 4K-specific layout
-- `useModuleData<T>(moduleId)` — fetch + poll any module with abort handling
 
 ---
 

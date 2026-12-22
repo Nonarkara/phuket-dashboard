@@ -52,3 +52,7 @@ next-env.d.ts
 .open-next
 
 .wrangler/
+
+# Agent leftovers. settings.local.json records commands with keys in them.
+.claude/settings.local.json
+.cursor/

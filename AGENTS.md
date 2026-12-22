@@ -38,9 +38,8 @@ The entire UI is a single client-rendered page (`src/app/page.tsx`, `"use client
 
 Key component groups:
 - **`components/Map/BorderMap.tsx`** — The central deck.gl/Mapbox map. Fetches all data layers client-side from API routes. Manages raster overlay toggles, satellite imagery, and vector layers. Uses `next/dynamic` for SSR-disabled imports of `@deck.gl/react` and `react-map-gl/mapbox`.
-- **`components/Intelligence/`** — TopBar, SignalTicker, NewsDesk, BriefingPanel, SourceStack, LiveTVPanel, and modal dialogs (architecture viewer, manual, database explorer).
-- **`components/Analytics/`** — EconomicMonitor, ConflictTrends, TrendingKeywords, ProvinceDashboard (modal overlay for province deep-dive).
-- **`components/Sidebar/`** — Sidebar nav, AseanEconomicsPanel, ConvergenceAlerts.
+- **`components/Intelligence/`** — TopBar, SignalTicker, GovernorDailyBrief, news feed, and modal dialogs (architecture viewer, manual, database explorer).
+- **`components/Analytics/`** — ProvinceDashboard.
 
 ### Map Layers (`services/map-engine.ts`)
 

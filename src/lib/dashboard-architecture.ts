@@ -111,10 +111,10 @@ export const dashboardSurfaces: DashboardSurface[] = [
       "Governor posture, executive concern tiles, visitor origins, and entry points for the manual, architecture view, and database explorer.",
   },
   {
-    id: "sidebar",
-    title: "Sidebar",
+    id: "news",
+    title: "News Feed",
     summary:
-      "Governor concerns, intervention queue, and island command context.",
+      "Phuket news in eleven languages, with English and Thai titles.",
   },
   {
     id: "map",
@@ -123,16 +123,16 @@ export const dashboardSurfaces: DashboardSurface[] = [
       "DeckGL and raster overlays for Phuket corridors, disaster alerts, AIS traffic, tourism hotspots, satellite imagery, flights, rainfall, AQI, and PM2.5.",
   },
   {
-    id: "bottom-strip",
-    title: "Bottom Analytics Strip",
+    id: "ticker",
+    title: "Signal Ticker",
     summary:
-      "Markets, local trends, trending keywords, and source health for rapid cross-checking.",
+      "One line of live readings along the bottom: posture, sea, cameras, and alerts.",
   },
   {
-    id: "intel-rail",
-    title: "Intelligence Rail",
+    id: "brief",
+    title: "Daily Brief",
     summary:
-      "Briefing packages, live regional TV embeds, and curated news extracted from the intelligence fusion layer.",
+      "What to act on today, weather and sea, road safety, and airport, bus, and pier operations.",
   },
   {
     id: "modal-layer",
@@ -150,7 +150,7 @@ export const architectureLayers: ArchitectureLayer[] = [
     summary:
       "React client components render the map, sidebars, charts, ticker, and modal overlays.",
     bullets: [
-      "TopBar, map surface, Sidebar, BriefingPanel, NewsDesk, EconomicMonitor, ConflictTrends, TrendingKeywords, SignalTicker.",
+      "TopBar, map surface, news feed, daily brief, operations panel, SignalTicker.",
       "The browser only talks to internal `/api/*` routes and local static assets.",
       "Modal documentation lives in the same app shell so operators do not leave the dashboard.",
     ],
@@ -290,7 +290,7 @@ export const internalApiCatalog: InternalApiDescriptor[] = [
     category: "System",
     purpose:
       "Builds the source-health view for upstream feeds and satellite toolkit providers.",
-    consumers: ["SourceStack"],
+    consumers: ["API clients"],
     upstreams: ["`buildEnhancedSourceCatalog()`", "satellite toolkit registry", "intelligence feed health checks"],
     fallback: "Returns `fallbackSources` if source inspection fails.",
   },
@@ -329,7 +329,7 @@ export const internalApiCatalog: InternalApiDescriptor[] = [
     category: "Mapping",
     purpose:
       "Exposes the overlay catalog, default basemap choice, and overlay metadata used by operator controls.",
-    consumers: ["SourceStack", "API clients"],
+    consumers: ["API clients"],
     upstreams: ["`buildMapOverlayCatalog()`"],
     fallback: "Deterministic local generation, no remote dependency required.",
   },
@@ -347,7 +347,7 @@ export const internalApiCatalog: InternalApiDescriptor[] = [
     category: "Intelligence",
     purpose:
       "Builds the governor-facing island posture, top concerns, corridor priorities, and next-action list.",
-    consumers: ["TopBar", "Sidebar", "BriefingPanel", "SignalTicker"],
+    consumers: ["TopBar", "SignalTicker"],
     upstreams: [
       "Marine status",
       "Disaster brief",
@@ -404,7 +404,7 @@ export const internalApiCatalog: InternalApiDescriptor[] = [
     category: "Operations",
     purpose:
       "Delivers geocoded incident features for the map, sidebar, and incident-driven intelligence.",
-    consumers: ["Map surface", "Sidebar", "convergence scoring"],
+    consumers: ["Map surface", "convergence scoring"],
     upstreams: ["Postgres `events` via `loadThailandIncidents()`"],
     fallback: "Returns `fallbackIncidents` when the event store is unavailable.",
   },
@@ -480,7 +480,7 @@ export const internalApiCatalog: InternalApiDescriptor[] = [
     category: "Analytics",
     purpose:
       "Builds the by-area and fatality trend panels from recent event history.",
-    consumers: ["ConflictTrends"],
+    consumers: ["API clients"],
     upstreams: ["Postgres `events`"],
     fallback: "Returns a packaged regional trend snapshot if queries fail.",
   },
@@ -489,7 +489,7 @@ export const internalApiCatalog: InternalApiDescriptor[] = [
     category: "Analytics",
     purpose:
       "Tracks conflict-related Google Trends signals across Thailand, Cambodia, and Myanmar.",
-    consumers: ["TrendingKeywords"],
+    consumers: ["API clients"],
     upstreams: ["Google Trends RSS", "curated conflict terms"],
     fallback: "Returns the curated term set if RSS fetches fail.",
   },
@@ -498,7 +498,7 @@ export const internalApiCatalog: InternalApiDescriptor[] = [
     category: "Analytics",
     purpose:
       "Scores Patong, Old Town, the airport corridor, ports, Ao Nang, and Khao Lak using cameras, narrative, marine, and access cues.",
-    consumers: ["TrendingKeywords", "Governor briefing"],
+    consumers: ["Governor briefing"],
     upstreams: ["Public cameras", "Media watch", "Marine status", "OpenSky posture", "local incidents"],
     fallback:
       "Returns blended city-vibe scoring from the governor heuristics even when one or more upstream feeds degrade.",
@@ -508,7 +508,7 @@ export const internalApiCatalog: InternalApiDescriptor[] = [
     category: "Analytics",
     purpose:
       "Returns the market radar payload used by the economic monitor panel.",
-    consumers: ["EconomicMonitor"],
+    consumers: ["API clients"],
     upstreams: [
       "Satellite toolkit registry",
       "ER API FX rates",
@@ -553,7 +553,7 @@ export const internalApiCatalog: InternalApiDescriptor[] = [
     category: "Intelligence",
     purpose:
       "Builds the package-level intelligence view that powers briefing panels and downstream derived products.",
-    consumers: ["BriefingPanel", "convergence scoring", "API clients"],
+    consumers: ["convergence scoring", "API clients"],
     upstreams: ["RSS and JSON feeds", "direct market feeds", "Postgres incidents/weather/movement/fire", "intelligence cache"],
     fallback: "Serves cache-backed or synthesized stale payloads rather than dropping the briefing surface.",
   },
@@ -562,7 +562,7 @@ export const internalApiCatalog: InternalApiDescriptor[] = [
     category: "Intelligence",
     purpose:
       "Builds the curated important-news stream derived from scored intelligence packages.",
-    consumers: ["NewsDesk"],
+    consumers: ["API clients"],
     upstreams: ["Intelligence packages"],
     fallback: "Returns `fallbackNews` if curation fails.",
   },
@@ -580,7 +580,7 @@ export const internalApiCatalog: InternalApiDescriptor[] = [
     category: "Intelligence",
     purpose:
       "Fuses Google Trends, GDELT, and the TV wall into public-talk, public-share, and broadcast-watch signals.",
-    consumers: ["NewsDesk", "TrendingKeywords", "Governor briefing"],
+    consumers: ["Governor briefing"],
     upstreams: ["Google Trends RSS TH", "GDELT DOC 2", "live TV channel roster"],
     fallback:
       "Returns scenario-safe or curated talk/share/broadcast signals if live narrative sources fail.",
@@ -599,7 +599,7 @@ export const internalApiCatalog: InternalApiDescriptor[] = [
     category: "Intelligence",
     purpose:
       "Scores area-level convergence and returns posture, alerts, evidence, and data gaps.",
-    consumers: ["ConvergenceAlerts", "API clients"],
+    consumers: ["API clients"],
     upstreams: ["Incidents", "intelligence packages", "markets", "rainfall", "fires", "movements", "convergence cache"],
     fallback: "Serves cached or monitor-state snapshots when fresh corroboration is weak or delayed.",
   },
