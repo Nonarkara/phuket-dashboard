@@ -124,7 +124,7 @@ export const fallbackSources: ApiSourceResponse = {
     {
       id: "source-08",
       label: "TMD / NDWC alerts",
-      url: "https://data.tmd.go.th/api/WeatherWarningNews/v1/?uid=api&ukey=api12345",
+      url: "https://data.tmd.go.th/api/WeatherWarningNews/v2/?uid=api&ukey=api12345",
       kind: "external",
       target: "TMD / NDWC",
       classification: "reference",

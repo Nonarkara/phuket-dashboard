@@ -36,6 +36,7 @@ export { loadPublicCameraFeed } from "./src/lib/public-cameras";
 export { loadOperationalWeather } from "./src/lib/weather-ops";
 export { loadOperationsDashboard } from "./src/lib/operations-dashboard";
 export { buildGovernorBrief, corridorPosture } from "./src/lib/governor";
+export { andamanSide, loadTmdWarnings } from "./src/lib/tmd-warnings";
 export { loadLopburiFlood } from "./src/lib/lopburi/flood";
 export { invalidateCache, cached } from "./src/lib/cache";
 export { openMeteo } from "./src/lib/open-meteo";
@@ -202,14 +203,57 @@ try {
   assert.equal(alarm.status, "intervene");
   assert.match(alarm.summary, /^Gusts of 40 km\/h at .+ No wave reading\.$/);
 
-  // "report" and "airport" are not a port; an Andaman-wide warning covers every pier; calm is not raised.
-  const withWarning = async (text, hours, wind = true) => {
-    Date.now = () => clock() + hours * 3_600_000;
+  // Weather office notices: [text, sea, land]. The first is the real notice of 23 December 2026.
+  for (const [text, sea, land] of [
+    ["อากาศหนาวเย็นบริเวณประเทศไทยตอนบน และคลื่นลมแรงบริเวณอ่าวไทย (มีผลกระทบจนถึงวันที่ 24 ธันวาคม 2569)", "stable", "stable"],
+    ["คลื่นลมแรงบริเวณอ่าวไทยและทะเลอันดามัน", "intervene", "stable"],
+    ["คลื่นลมบริเวณทะเลอันดามันมีกำลังแรง", "intervene", "stable"],
+    ["ภูเก็ต พังงา กระบี่ คลื่นสูง 3 เมตร เรือเล็กควรงดออกจากฝั่ง", "intervene", "stable"],
+    ["ทะเลอันดามันมีคลื่นสูงประมาณ 1 เมตร", "stable", "stable"],
+    ["อ่าวไทยมีคลื่นสูง 2-3 เมตร เรือเล็กควรงดออกจากฝั่ง ส่วนทะเลอันดามันมีคลื่นสูงประมาณ 1 เมตร", "stable", "stable"],
+    ["ฝนตกหนักถึงหนักมากบริเวณภาคใต้ฝั่งตะวันออก", "stable", "stable"],
+    ["ฝนตกหนักบริเวณภาคใต้ฝั่งตะวันตก", "stable", "watch"],
+    ["Scattered rain in Phuket and along the Andaman coast through Friday", "stable", "stable"],
+    ["Small boats in the Gulf should stay ashore. Andaman waves about 1 meter.", "stable", "stable"],
+    ["Wind waves in the Andaman Sea about 2-3 meters", "intervene", "stable"],
+    ["Waves in the Andaman Sea 1.5 m.", "watch", "stable"],
+    ["Strong monsoon over the Andaman Sea. Small boats should stay ashore.", "intervene", "stable"],
+    ["Heavy rain in Phuket. Flooding near the airport road, says this report.", "stable", "watch"],
+    ["Flash flood warning for Phuket", "stable", "intervene"],
+    ["ทะเลอันดามันตอนบนมีคลื่นสูง 2-4 เมตร ขอให้เรือเล็กงดออกจากฝั่ง", "intervene", "stable"],
+    ["Waves 3-4 meters high are likely in the upper Andaman Sea. All small boats keep ashore.", "intervene", "stable"],
+    ["ขอให้ชาวเรือบริเวณทะเลอันดามันงดการเดินเรือ", "intervene", "stable"],
+    ["จังหวัดระนอง ตรัง และสตูล มีคลื่นสูง 3 เมตร เรือเล็กควรงดออกจากฝั่ง", "intervene", "stable"],
+    ["Typhoon over the South China Sea is moving toward Vietnam. It has no direct effect on Thailand.", "stable", "stable"],
+    ["ภาคใต้มีฝนฟ้าคะนองบางแห่ง พายุไต้ฝุ่นบริเวณทะเลจีนใต้จะเคลื่อนขึ้นฝั่งประเทศเวียดนาม", "stable", "stable"],
+    ["Earthquake in the Andaman Sea. No tsunami threat to Thailand.", "stable", "stable"],
+    ["เกิดแผ่นดินไหวบริเวณทะเลอันดามัน ไม่มีผลกระทบทำให้เกิดสึนามิ", "stable", "stable"],
+    ["เกิดสึนามิบริเวณทะเลอันดามัน", "intervene", "intervene"],
+    ["Tsunami warning for the Andaman coast", "intervene", "intervene"],
+    ["ประเทศไทยตอนบนมีอากาศหนาว สำหรับคลื่นลมบริเวณอ่าวไทยตอนล่างมีกำลังค่อนข้างแรง โดยมีคลื่นสูง 2-3 เมตร บริเวณที่มีฝนฟ้าคะนองคลื่นสูงมากกว่า 3 เมตร เนื่องจากมรสุมตะวันออกเฉียงเหนือกำลังค่อนข้างแรงพัดปกคลุมอ่าวไทยและภาคใต้ ชาวเรือบริเวณอ่าวไทยและทะเลอันดามัน ควรตรวจสอบเส้นทางและเดินเรือด้วยความระมัดระวัง ส่วนเรือเล็กบริเวณอ่าวไทยตอนล่างควรงดออกจากฝั่ง สำหรับประชาชนที่อาศัยบริเวณภาคใต้ฝั่งอ่าวไทยตอนล่างควรระวังอันตรายจากคลื่นที่ซัดเข้าหาฝั่ง", "watch", "stable"],
+    ["The rather strong northeast monsoon prevails over the Gulf and the South. The rather strong wind force the waves in the lower Gulf up to be 2-3 meters high and above 3 meters high in thundershowers. All ships in the lower Gulf and the Andaman Sea should proceed with caution and keep off thundershowers, small boats in the lower Gulf keep ashore.", "watch", "stable"],
+    ["อ่าวไทยมีคลื่นสูง 2-3 เมตร และทะเลอันดามันมีคลื่นสูงประมาณ 1 เมตร", "stable", "stable"],
+    ["ภาคใต้มีฝนตกหนัก คลื่นลมบริเวณอ่าวไทยมีกำลังแรง", "stable", "watch"],
+    ["คลื่นลมบริเวณทะเลอันดามันจะไม่แรง", "stable", "stable"],
+    ["เรือเล็กบริเวณทะเลอันดามันห้ามออกจากฝั่ง", "intervene", "stable"],
+    ["Small boats in the Andaman Sea should not leave port.", "intervene", "stable"],
+    ["คลื่นสูง 2 - 4 ม. บริเวณทะเลอันดามัน", "intervene", "stable"],
+    ["Tropical storm in the Andaman Sea moves toward Phuket.", "intervene", "intervene"],
+    ["พายุไซโคลนบริเวณทะเลอันดามันจะเคลื่อนขึ้นฝั่ง", "intervene", "intervene"],
+  ]) assert.deepEqual({ text, ...m.andamanSide(text) }, { text, sea, land });
+
+  const thaiTime = (ms) => new Date(ms + 7 * 3_600_000).toISOString().slice(0, 19).replace("T", " ");
+  const withNotice = async (title, hours, { issuedHoursAgo = 2, wind = true, sea = true } = {}) => {
+    const now = clock() + hours * 3_600_000;
+    Date.now = () => now;
+    const issued = now - issuedHoursAgo * 3_600_000;
     globalThis.fetch = async (url) => {
       const u = String(url);
-      if (u.includes("marine-api")) return Response.json({ current: { wave_height: 0.4 } });
-      if (u.includes("open-meteo") && wind) return Response.json({ current: { wind_speed_10m: 8, wind_gusts_10m: 12 } });
-      if (u.includes("data.tmd.go.th")) return new Response(JSON.stringify({ w: [text] }));
+      if (u.includes("marine-api") && sea) return Response.json({ current: { wave_height: 0.4 } });
+      if (u.includes("api.open-meteo") && wind) return Response.json({ current: { wind_speed_10m: 8, wind_gusts_10m: 12 } });
+      if (u.includes("data.tmd.go.th")) return new Response(
+        `<status>200 OK</status><Warning><AnnounceDate>${thaiTime(issued)}</AnnounceDate><EffectEndDate>${thaiTime(issued + 12 * 3_600_000)}</EffectEndDate><TitleThai>Notice</TitleThai><DescriptionThai>${[...title].map((c) => `&#x${c.codePointAt(0).toString(16)};`).join("")}</DescriptionThai></Warning>`,
+      );
       throw new Error("offline");
     };
     const brief = await m.buildGovernorBrief({ scenario: "live" });
@@ -217,14 +261,20 @@ try {
     Date.now = clock;
     return Object.fromEntries(brief.topConcerns.map((c) => [c.id, c]));
   };
-  const inland = await withWarning("Heavy rain in Phuket. Flooding near the airport road, says this report.", 3);
-  assert.equal(inland["marine-route-status"].status, "stable", "a rain warning is not a pier warning");
-  assert.doesNotMatch(JSON.stringify(inland), /busiest|busier/i, "no crowd count, no crowd claim");
-  const andaman = await withWarning("Strong wind and waves 2-3 m in the Andaman Sea, small ships stay ashore.", 5);
-  assert.equal(andaman["monsoon-risk"].status, "intervene");
-  assert.match(andaman["monsoon-risk"].summary, /^A weather office warning covers /);
-  const noWind = await withWarning("Nothing.", 7, false);
-  assert.match(noWind["marine-route-status"].metricValue, /^0 of \d+ areas raised, \d+ not reporting/);
+  const danger = "คลื่นลมแรงบริเวณทะเลอันดามัน";
+  const storm = await withNotice(danger, 3);
+  assert.equal(storm["monsoon-risk"].status, "intervene");
+  assert.match(storm["marine-route-status"].metricValue, /^6 of 6 areas raised/);
+  assert.equal((await withNotice(danger, 6, { wind: false, sea: false }))["monsoon-risk"].status, "intervene", "a warning stands without readings");
+  const old = await withNotice(danger, 9, { issuedHoursAgo: 4 * 365 * 24 });
+  assert.equal(old["monsoon-risk"].status, "stable", "a storm from 2022 is not today's warning");
+  const gulf = await withNotice("คลื่นลมแรงบริเวณอ่าวไทย", 12);
+  assert.equal(gulf["marine-route-status"].status, "stable");
+  assert.match(gulf["monsoon-risk"].metricValue, /warnings 0$/, "the office answered, so none means none");
+  assert.doesNotMatch(JSON.stringify(gulf), /busiest|busier/i, "no crowd count, no crowd claim");
+  const noWind = await withNotice("-", 15, { wind: false });
+  assert.match(noWind["marine-route-status"].metricValue, /^0 of 6 areas raised, 6 not reporting/);
+  m.invalidateCache("tmd-warnings");
 
   // One request per reading, however many panels ask, and a failure is retried later.
   const offline = globalThis.fetch;

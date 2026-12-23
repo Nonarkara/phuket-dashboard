@@ -854,8 +854,9 @@ function computeRealityChecks(
   news: MultilingualNewsResponse | null,
   operations: OperationsDashboardResponse | null,
 ): RealityCheck[] {
-  if (!operations) return [];
   const allNews = news?.items ?? [];
+  // Without any news there is nothing to compare; silence is not "0 stories".
+  if (!operations || allNews.length === 0) return [];
 
   return REALITY_TOPICS.flatMap((topic) => {
     const measured = topic.measured(operations);

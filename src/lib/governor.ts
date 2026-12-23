@@ -5,6 +5,7 @@ import {
   MARINE_POINTS,
   textMatchesAliases,
 } from "./governor-config";
+import { loadTmdWarnings } from "./tmd-warnings";
 import {
   GOVERNOR_MAX_AGE_MINUTES,
   buildFreshness,
@@ -46,8 +47,6 @@ import type {
 const GOOGLE_TRENDS_RSS_TH = "https://trends.google.com/trending/rss?geo=TH";
 const GDELT_QUERY =
   '("Phuket" OR "Patong" OR "Kata" OR "Karon" OR "Krabi" OR "Phang Nga" OR "Khao Lak" OR "Andaman")';
-const TMD_WARNING_URL =
-  "https://data.tmd.go.th/api/WeatherWarningNews/v1/?uid=api&ukey=api12345";
 const OPENSKY_PHUKET_URL =
   "https://opensky-network.org/api/states/all?lamin=7.45&lomin=98.05&lamax=8.28&lomax=98.58";
 
@@ -223,17 +222,12 @@ export function marineReason({
     (gust ?? 0) >= 30 && `gusts of ${Math.round(gust!)} km/h`,
   ].filter(Boolean).join(" and ");
   return [
-    alerts.length > 0 && `A weather office warning covers ${label}.`,
+    alerts.length > 0 && "A weather office notice covers the Andaman Sea.",
     measured && `${measured.charAt(0).toUpperCase()}${measured.slice(1)} at ${label}.`,
     wave === null && "No wave reading.",
-    wind === null && "No wind reading.",
+    wind === null ? "No wind reading." : gust === null && "No gust reading.",
   ].filter(Boolean).join(" ");
 }
-
-/** An Andaman-wide danger warning covers every sea area here, though it names none of them. */
-const isAndamanSeaWarning = (warning: string) =>
-  /andaman|อันดามัน/i.test(warning) &&
-  /ashore|small (boat|craft|ship)|strong wind|rough|waves? (above|over|higher|[2-9])|เรือเล็ก|งดออก|คลื่นสูง|ลมแรง|คลื่นลมแรง/i.test(warning);
 
 /** Waves without wind, or wind without waves, cannot be called calm. */
 const isUnread = (corridor: MarineCorridorStatus) => /^(No |Data unavailable)/.test(corridor.alertPosture);
@@ -310,63 +304,6 @@ async function fetchTextWithTimeout(url: string, timeoutMs = 8000) {
   } catch {
     return null;
   }
-}
-
-function flattenWarningEntries(value: unknown): string[] {
-  if (typeof value === "string") {
-    const text = stripHtml(value);
-    return text.length >= 24 ? [text] : [];
-  }
-
-  if (Array.isArray(value)) {
-    return value.flatMap(flattenWarningEntries);
-  }
-
-  if (!value || typeof value !== "object") {
-    return [];
-  }
-
-  return Object.values(value).flatMap(flattenWarningEntries);
-}
-
-async function fetchTmdWarnings() {
-  const checkedAt = new Date().toISOString();
-  const payloadText = await fetchTextWithTimeout(TMD_WARNING_URL);
-
-  if (!payloadText) {
-    return {
-      entries: [] as string[],
-      source: "TMD Open Data",
-      freshness: buildFreshness({
-        checkedAt,
-        observedAt: null,
-        fallbackTier: "unavailable",
-        sourceIds: ["TMD Open Data"],
-      }),
-    };
-  }
-
-  const jsonPayload = safeJsonParse(payloadText);
-  const entries = uniqueStrings(
-    flattenWarningEntries(jsonPayload ?? payloadText)
-      .filter((entry) =>
-        /phuket|krabi|phang nga|andaman|ranong|ao nang|khao lak|ทะเลอันดามัน|ภูเก็ต|กระบี่|พังงา/i.test(
-          entry,
-        ),
-      )
-      .map((entry) => entry.slice(0, 220)),
-  ).slice(0, 8);
-
-  return {
-    entries,
-    source: "TMD Open Data",
-    freshness: buildFreshness({
-      checkedAt,
-      observedAt: entries.length > 0 ? checkedAt : null,
-      fallbackTier: entries.length > 0 ? "live" : "unavailable",
-      sourceIds: ["TMD Open Data"],
-    }),
-  };
 }
 
 function buildDefaultMarineCorridors(updatedAt = new Date().toISOString()) {
@@ -543,8 +480,10 @@ function applyMarineScenario(
 }
 
 async function fetchLiveMarineCorridors() {
-  const tmd = await fetchTmdWarnings();
-  const tmdWarnings = tmd.entries;
+  const notices = await loadTmdWarnings();
+  const seaWarnings = notices?.filter((notice) => notice.sea !== "stable") ?? [];
+  const alerts = seaWarnings.map((notice) => notice.title);
+  const warningLevel = topStatus(seaWarnings.map((notice) => notice.sea));
 
   const liveCorridors: MarineCorridorStatus[] = await Promise.all(
     MARINE_POINTS.map(async (point) => {
@@ -577,31 +516,27 @@ async function fetchLiveMarineCorridors() {
       const windSpeedKph = weatherPayload?.current?.wind_speed_10m ?? null;
       const gustSpeedKph = weatherPayload?.current?.wind_gusts_10m ?? null;
       const rainfallMm = weatherPayload?.current?.precipitation ?? null;
-      const alerts = tmdWarnings.filter(
-        (warning) => isAndamanSeaWarning(warning) || matchAny(warning, point.aliases),
-      );
       const checkedAt = new Date().toISOString();
 
       if (
         waveHeightMeters === null &&
         swellHeightMeters === null &&
         windSpeedKph === null &&
-        gustSpeedKph === null
+        gustSpeedKph === null &&
+        alerts.length === 0
       ) {
         return {
           ...buildUnavailableMarineCorridors(checkedAt).find(
             (corridor) => corridor.id === point.id,
           )!,
-          sources: uniqueStrings(["Open-Meteo Marine", "Open-Meteo forecast", tmd.source]),
+          sources: uniqueStrings(["Open-Meteo Marine", "Open-Meteo forecast", "TMD Open Data"]),
         };
       }
 
-      const measured = inferMarineStatus({
-        waveHeightMeters,
-        windSpeedKph,
-        gustSpeedKph,
-        alerts,
-      });
+      const measured = topStatus([
+        warningLevel,
+        inferMarineStatus({ waveHeightMeters, windSpeedKph, gustSpeedKph, alerts: [] }),
+      ]);
       const missing =
         measured !== "stable"
           ? null
@@ -640,7 +575,7 @@ async function fetchLiveMarineCorridors() {
         rainfallMm,
         alerts,
         recommendedAction: point.defaultAction,
-        sources: uniqueStrings(["Open-Meteo Marine", "Open-Meteo forecast", tmd.source]),
+        sources: uniqueStrings(["Open-Meteo Marine", "Open-Meteo forecast", "TMD Open Data"]),
         updatedAt: checkedAt,
         formula:
           "Intervene if alert or wave>=2.5m or wind>=30kph or gust>=40kph; watch if wave>=1.5m or wind>=20kph or gust>=30kph.",
@@ -690,7 +625,12 @@ async function fetchLiveMarineCorridors() {
               fallbackTier: weatherPayload?.current ? "live" : "unavailable",
               sourceIds: ["Open-Meteo forecast"],
             }),
-            tmd.freshness,
+            buildFreshness({
+              checkedAt,
+              observedAt: checkedAt,
+              fallbackTier: notices ? "live" : "unavailable",
+              sourceIds: ["TMD Open Data"],
+            }),
           ],
           checkedAt,
         ),
@@ -1946,7 +1886,7 @@ export async function buildGovernorBrief(
     ["Chalong / Rassada / Ao Po", "Phi Phi corridor", "Ao Nang", "Khao Lak"].includes(
       corridor.focusArea,
     ),
-  ).filter((corridor) => corridor.freshness?.isFresh);
+  );
   const roadCorridors = corridorPriorities.filter((corridor) =>
     ["airport-patong", "old-town"].includes(corridor.id),
   );
@@ -1973,12 +1913,19 @@ export async function buildGovernorBrief(
       ? topDisaster.severity
       : topMarine.status;
 
-  const raisedPorts = portCorridors.filter((item) => item.status !== "stable");
+  // A silent area still counts in the total: "0 of 1" must never hide five that did not answer.
+  const raisedPorts = portCorridors.filter((item) => item.status !== "stable" && !isUnread(item));
   const unreadPorts = portCorridors.filter(isUnread).length;
-  const portsRaised = `${raisedPorts.length - raisedPorts.filter(isUnread).length} of ${portCorridors.length}`;
+  const portsRaised = `${raisedPorts.length} of ${portCorridors.length}`;
   const portsSilent = unreadPorts > 0 ? `, ${unreadPorts} not reporting` : "";
   const marineRouteUnread =
-    maritimeSecurity.posture === "stable" && raisedPorts.length > 0 && raisedPorts.every(isUnread);
+    maritimeSecurity.posture === "stable" && raisedPorts.length === 0 && unreadPorts > 0;
+
+  // "No weather warning" says nothing about the roads, so it does not count as a road reading.
+  const roadFreshness = summarizeFreshness(
+    [cameraFeed.freshness, roadLead?.freshness, roadDisasterLead?.freshness],
+    checkedAt,
+  );
 
   const concernSpecs: Array<{
     id: string;
@@ -2039,7 +1986,7 @@ export async function buildGovernorBrief(
           : `Sea areas on alert: ${portsRaised}${portsSilent}.`,
       whyNow:
         topMaritimeContact?.strategicNote ??
-        portCorridors[0]?.summary ??
+        (portCorridors.find((item) => !isUnread(item)) ?? portCorridors[0])?.summary ??
         "Nothing raised on the east coast or in open water.",
       metric: concernMetric(
         "Corridors / vessels",
@@ -2094,7 +2041,7 @@ export async function buildGovernorBrief(
       whyNow: roadDisasterLead?.summary ?? roadLead.whyNow,
       metric: concernMetric(
         "Road corridors",
-        !roadLead?.freshness?.isFresh && !disaster.freshness.isFresh
+        !roadFreshness.isFresh
           ? "Data unavailable"
           : `${roadCorridors.filter((item) => item.status !== "stable").length} of ${roadCorridors.length} roads raised`,
       ),
@@ -2106,11 +2053,12 @@ export async function buildGovernorBrief(
         "Governor corridor model",
         ...disaster.sources,
       ]),
-      freshness: summarizeFreshness([cameraFeed.freshness, disaster.freshness], checkedAt),
+      freshness: roadFreshness,
     },
     {
       id: "tourism-pulse",
       label: "Tourism pulse",
+      unread: !topTourismHotspot && tourismZones.length === 0,
       status:
         activeTourismHotspots.some((hotspot) => hotspot.status === "intervene") ||
         tourismZones.some((zone) => zone.status === "intervene")
@@ -2127,7 +2075,7 @@ export async function buildGovernorBrief(
       whyNow:
         topTourismHotspot?.strategicNote ??
         tourismZones[0]?.whyNow ??
-        "Visitors are arriving and nothing is overloaded.",
+        "The resort feeds are not reporting.",
       metric: concernMetric(
         "Active hotspots",
         tourismHotspots.hotspots.length === 0

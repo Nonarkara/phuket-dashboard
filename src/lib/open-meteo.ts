@@ -10,7 +10,7 @@ export async function openMeteo<T>(url: string): Promise<T | null> {
   try {
     const { data } = await cached<{ data: T | null }>(key, 900, async () => {
       const response = await fetch(url, {
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(15_000),
         headers: { Accept: "application/json" },
         cache: "no-store",
       });

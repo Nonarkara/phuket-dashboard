@@ -213,3 +213,13 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** the score mixes cameras, press, aircraft, weather and incidents. The screen called it "Busiest area" and "busier than usual".
 - **Correct behaviour:** name a score after its inputs. It is now "Area to watch".
 - **How to recognise:** read the formula next to the label.
+
+## 2026-12-23 · The storm-warning feed was four years old
+- **What went wrong:** four places read `WeatherWarningNews/v1`. It answers 200 with one notice from October 2022, in encoded XML nobody decoded, and the code stamped it with today's time. Real warnings never reached the screen.
+- **Correct behaviour:** `src/lib/tmd-warnings.ts` is the only reader. It uses v2 in XML (the JSON form leaves out the Thai text), checks the issue and end times, and reads the Thai text clause by clause so a Gulf warning is not raised for the Andaman side.
+- **How to recognise:** a feed that is "live" but whose own date you have never printed. Print it.
+
+## 2026-12-23 · Node gives up on a connection after a quarter of a second
+- **What went wrong:** with internet that takes about a second to connect, all nine sea-wave requests failed at 0.4 s while curl worked. An earlier test cleared this setting because it did not include the host that failed.
+- **Correct behaviour:** `ops/studio.sh` sets `--network-family-autoselection-attempt-timeout=5000`. Test the failing address, not a similar one.
+- **How to recognise:** `ETIMEDOUT` in under half a second, often with an IPv6 `EHOSTUNREACH` beside it.

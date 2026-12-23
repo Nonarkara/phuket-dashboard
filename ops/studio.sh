@@ -70,6 +70,8 @@ case "${1:-}" in
     # launchd calls this. It restarts a server that has died, but not one that hangs,
     # so ask it once a minute and end it after three silent minutes.
     trim_log
+    # Node drops a connection after 0.25 s. On a slow line that emptied the sea and weather feeds.
+    export NODE_OPTIONS="--network-family-autoselection-attempt-timeout=5000 ${NODE_OPTIONS:-}"
     node node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$PORT" &
     server=$!
     trap 'kill "$server" 2>/dev/null; wait "$server" 2>/dev/null; exit 0' TERM INT

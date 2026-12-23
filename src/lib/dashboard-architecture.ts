@@ -716,7 +716,7 @@ export const externalProviderCatalog: ExternalProviderDescriptor[] = [
       "Thai warning feeds used for rough-sea, heavy-rain, and tsunami-linked alert posture.",
     surfaces: ["Disaster brief", "marine corridor posture", "source health"],
     endpoints: [
-      "https://data.tmd.go.th/api/WeatherWarningNews/v1/?uid=api&ukey=api12345",
+      "https://data.tmd.go.th/api/WeatherWarningNews/v2/?uid=api&ukey=api12345",
     ],
   },
   {

@@ -40,9 +40,25 @@ export default function SignalTicker({
   scroll = false,
 }: SignalTickerProps) {
   const is4K = useWarRoomScale();
-  // A place is named only when something was read there.
-  const topMarine = marine?.corridors.find((c) => c.waveHeightMeters != null || c.gustSpeedKph != null);
-  const topVibe = cityVibes?.zones.find((zone) => zone.pulseIndex != null);
+  // A place is named only when something was read there, beside the reading that matters.
+  const topMarine = marine?.corridors.find(
+    (c) => c.alerts.length > 0 || c.waveHeightMeters != null || c.gustSpeedKph != null || c.windSpeedKph != null,
+  );
+  const wave = topMarine?.waveHeightMeters;
+  const gust = topMarine?.gustSpeedKph;
+  const wind = topMarine?.windSpeedKph;
+  const waveText = wave != null && `waves ${wave.toFixed(1)} m`;
+  const gustText = gust != null && `gusts ${Math.round(gust)} km/h`;
+  const windText = wind != null && `wind ${Math.round(wind)} km/h`;
+  const seaReading =
+    (topMarine?.alerts.length && "sea notice") ||
+    ((wave ?? 0) >= 1.5 && waveText) ||
+    ((gust ?? 0) >= 30 && gustText) ||
+    ((wind ?? 0) >= 20 && windText) ||
+    waveText || gustText || windText || "n/a";
+  // "None" needs an answer from every area.
+  const readZone = cityVibes?.zones.every((zone) => zone.pulseIndex != null) ? cityVibes.zones[0] : undefined;
+  const topVibe = cityVibes?.zones.find((zone) => zone.pulseIndex != null && zone.status !== "stable");
   const readZones = cityVibes?.zones.filter((zone) => zone.pulseIndex != null).length ?? 0;
   const topMood = mediaWatch
     ? [...mediaWatch.peopleTalkAbout, ...mediaWatch.peopleShare].sort((left, right) => {
@@ -67,24 +83,19 @@ export default function SignalTicker({
       id: "marine",
       label: "Sea",
       value: topMarine?.label ?? "n/a",
-      delta:
-        topMarine?.waveHeightMeters != null
-          ? `waves ${topMarine.waveHeightMeters.toFixed(1)} m`
-          : topMarine?.gustSpeedKph != null
-            ? `gusts ${Math.round(topMarine.gustSpeedKph)} km/h`
-            : "n/a",
+      delta: seaReading,
       tone: toneFromStatus(topMarine?.status ?? "watch"),
     },
     {
       id: "city-vibe",
       // Cameras, press, aircraft, weather and incidents. It holds no crowd count, so it is not "busiest".
       label: "Area to watch",
-      value: topVibe?.label ?? "n/a",
+      value: topVibe?.label ?? (readZone ? "None" : "n/a"),
       delta:
         topVibe?.pulseIndex != null
           ? `score ${topVibe.pulseIndex}`
-          : "n/a",
-      tone: toneFromStatus(topVibe?.status ?? "watch"),
+          : readZone ? LEVEL_WORD.stable : "n/a",
+      tone: toneFromStatus((topVibe ?? readZone)?.status ?? "watch"),
     },
     {
       id: "mood",

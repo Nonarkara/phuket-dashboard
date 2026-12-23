@@ -278,6 +278,6 @@ export function textMatchesAliases(value: string, aliases: string[]) {
   // Whole words: "port" is not in "airport" or "report".
   const text = normalizeText(value);
   return aliases.some((alias) =>
-    new RegExp(`\\b${alias.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?\\b`).test(text),
+    new RegExp(`\\b${alias.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(e?s)?\\b`).test(text),
   );
 }

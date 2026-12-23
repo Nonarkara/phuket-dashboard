@@ -1,52 +1,37 @@
 import { NextResponse } from "next/server";
+import { loadTmdWarnings } from "../../../../lib/tmd-warnings";
 
 /**
  * TMD Weather Data Proxy
  *
  * Proxies Thai Meteorological Department data.
- * Requires TMD_UID and TMD_UKEY environment variables.
+ * Warnings need no key. The 7-day forecast needs TMD_UID and TMD_UKEY.
  */
 
 export async function GET() {
   const uid = process.env.TMD_UID;
   const ukey = process.env.TMD_UKEY;
 
+  const notices = await loadTmdWarnings();
+  const warnings = (notices ?? []).map((notice) => ({
+    title: notice.title,
+    description: "",
+    date: notice.issuedAt,
+  }));
+
   if (!uid || !ukey) {
     return NextResponse.json({
       generatedAt: new Date().toISOString(),
       provider: "Thai Meteorological Department",
-      status: "no_credentials",
-      note: "Set TMD_UID and TMD_UKEY env vars to enable TMD data",
-      warnings: [],
+      status: notices ? "warnings_only" : "unavailable",
+      note: "Set TMD_UID and TMD_UKEY to add the 7-day forecast",
+      warnings,
       forecast: null,
       sources: ["https://data.tmd.go.th/api/"],
     });
   }
 
-  const warnings: Array<{ title: string; description: string; date: string }> = [];
   let forecast: unknown = null;
-
-  // Weather warnings
-  try {
-    const res = await fetch(
-      `https://data.tmd.go.th/api/WeatherWarningNews/V2/?uid=${uid}&ukey=${ukey}&format=json`,
-      { next: { revalidate: 900 }, signal: AbortSignal.timeout(8000) },
-    );
-
-    if (res.ok) {
-      const data = await res.json();
-      const items = data?.Warnings?.Warning ?? [];
-      for (const w of Array.isArray(items) ? items : []) {
-        warnings.push({
-          title: w?.Title ?? "Warning",
-          description: w?.Description ?? "",
-          date: w?.DateTimeOfIssue ?? "",
-        });
-      }
-    }
-  } catch {
-    // TMD may be intermittent
-  }
 
   // 7-day forecast for Phuket region
   try {
@@ -65,7 +50,7 @@ export async function GET() {
   return NextResponse.json({
     generatedAt: new Date().toISOString(),
     provider: "Thai Meteorological Department",
-    status: "ok",
+    status: notices ? "ok" : "unavailable",
     warnings,
     forecast,
     sources: [

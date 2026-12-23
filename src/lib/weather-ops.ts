@@ -1,3 +1,4 @@
+import { loadTmdWarnings } from "./tmd-warnings";
 import { buildFreshness } from "./freshness";
 import { loadMarineStatus } from "./governor";
 import { openMeteo } from "./open-meteo";
@@ -30,17 +31,17 @@ function weatherCodeLabel(code: number | null) {
 function deriveStatus({
   rainfallMm,
   windKph,
-  warningCount,
+  warningLevel,
 }: {
   rainfallMm: number | null;
   windKph: number | null;
-  warningCount: number;
+  warningLevel: ExecutiveStatus;
 }): ExecutiveStatus {
-  if (warningCount > 0 || (rainfallMm ?? 0) >= 45 || (windKph ?? 0) >= 35) {
+  if (warningLevel === "intervene" || (rainfallMm ?? 0) >= 45 || (windKph ?? 0) >= 35) {
     return "intervene";
   }
 
-  if ((rainfallMm ?? 0) >= 20 || (windKph ?? 0) >= 20) {
+  if (warningLevel === "watch" || (rainfallMm ?? 0) >= 20 || (windKph ?? 0) >= 20) {
     return "watch";
   }
 
@@ -80,36 +81,9 @@ async function fetchOpenMeteoWeather() {
   return payload?.current ?? null;
 }
 
-async function fetchTmdWarningCount() {
-  const uid = process.env.TMD_UID;
-  const ukey = process.env.TMD_UKEY;
-
-  if (!uid || !ukey) {
-    return 0;
-  }
-
-  try {
-    const response = await fetch(
-      `https://data.tmd.go.th/api/WeatherWarningNews/V2/?uid=${uid}&ukey=${ukey}&format=json`,
-      {
-        signal: AbortSignal.timeout(8000),
-        cache: "no-store",
-      },
-    );
-
-    if (!response.ok) {
-      return 0;
-    }
-
-    const payload = (await response.json()) as {
-      Warnings?: { Warning?: Array<Record<string, unknown>> };
-    };
-    return Array.isArray(payload.Warnings?.Warning)
-      ? payload.Warnings.Warning.length
-      : 0;
-  } catch {
-    return 0;
-  }
+async function loadWarningLevel(): Promise<ExecutiveStatus> {
+  const levels = ((await loadTmdWarnings()) ?? []).flatMap((notice) => [notice.sea, notice.land]);
+  return levels.includes("intervene") ? "intervene" : levels.includes("watch") ? "watch" : "stable";
 }
 
 function localRainfallPeak(rainfall: RainfallPoint[]) {
@@ -125,7 +99,7 @@ function localRainfallPeak(rainfall: RainfallPoint[]) {
 function buildSourceSummary(
   mode: OperationalWeatherResponse["mode"],
   freshness: OperationalWeatherResponse["freshness"],
-  warningCount: number,
+  warningLevel: ExecutiveStatus,
   scenario: GovernorScenarioId,
 ): SourceSummary {
   const scenarioMode = scenario !== "live";
@@ -140,7 +114,7 @@ function buildSourceSummary(
     mode,
     sources: scenarioMode
       ? [`${scenario} weather drill`, "Rainfall cache", "Marine corridor status"]
-      : warningCount > 0
+      : warningLevel !== "stable"
         ? ["Open-Meteo forecast", "Marine corridor status", "TMD warnings"]
         : ["Open-Meteo forecast", "Marine corridor status"],
     note:
@@ -148,7 +122,7 @@ function buildSourceSummary(
         ? "Weather pressure is being forced into a deterministic drill mode."
         : mode === "degraded"
           ? "No record from Open-Meteo weather right now."
-          : warningCount > 0
+          : warningLevel !== "stable"
             ? "Live TMD warnings are layered into the weather picture."
             : "Weather picture is built from Open-Meteo plus marine posture.",
     freshness,
@@ -162,13 +136,13 @@ export async function loadOperationalWeather(options?: {
 }): Promise<OperationalWeatherResponse> {
   const scenario = options?.scenario ?? "live";
   const scenarioMode = scenario !== "live";
-  const [currentWeather, rainfall, marine, warningCount] = await Promise.all([
+  const [currentWeather, rainfall, marine, warningLevel] = await Promise.all([
     scenarioMode ? Promise.resolve(null) : fetchOpenMeteoWeather(),
     options?.rainfall ? Promise.resolve(options.rainfall) : loadRainfallPoints(),
     options?.marine
       ? Promise.resolve(options.marine)
       : loadMarineStatus({ scenario }),
-    scenarioMode ? Promise.resolve(0) : fetchTmdWarningCount(),
+    scenarioMode ? Promise.resolve("stable" as const) : loadWarningLevel(),
   ]);
 
   const generatedAt = new Date().toISOString();
@@ -204,7 +178,7 @@ export async function loadOperationalWeather(options?: {
   const measured = deriveStatus({
     rainfallMm,
     windKph,
-    warningCount: scenarioMode ? 0 : warningCount,
+    warningLevel,
   });
   const status = noReading && measured === "stable" ? "watch" : measured;
   const seaState = summarizeSeaState(marine);
@@ -247,8 +221,8 @@ export async function loadOperationalWeather(options?: {
     status,
     condition,
     summary: noReading
-      ? warningCount > 0
-        ? "The Met Department has a warning out. No record from Open-Meteo weather right now."
+      ? warningLevel !== "stable"
+        ? "The weather office has a warning out. No record from Open-Meteo weather right now."
         : "No record from Open-Meteo weather right now."
       : status === "intervene"
         ? "The weather is bad enough to delay roads and boat departures."
@@ -260,7 +234,7 @@ export async function loadOperationalWeather(options?: {
     rainfallMm,
     windKph,
     seaState,
-    sourceSummary: buildSourceSummary(mode, freshness, warningCount, scenario),
+    sourceSummary: buildSourceSummary(mode, freshness, warningLevel, scenario),
     freshness,
     evidence,
   };

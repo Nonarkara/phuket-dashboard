@@ -1642,7 +1642,8 @@ export default function BorderMap({
     // ── Foundation layers (always on) ──
     ...(gridScale !== null ? createKilometerGridLayer(gridScale) : []),
     ...createSeaRoutesLayers(PHUKET_SEA_ROUTES),
-    ...createDisasterAlertLayer(disasterAlerts),
+    // A weather office notice covers the whole coast, so it has no point on the map.
+    ...createDisasterAlertLayer(disasterAlerts.filter((alert) => alert.area !== "Andaman side")),
     createRainfallLayer(rainfall),
     createIncidentLayer(incidents),
     createFireLayer(fires),

@@ -4,6 +4,7 @@ import {
   MARINE_POINTS,
   textMatchesAliases,
 } from "./governor-config";
+import { loadTmdWarnings, TMD_WARNING_URL } from "./tmd-warnings";
 import { buildFreshness, summarizeFreshness } from "./freshness";
 import type {
   ApiSourceEntry,
@@ -26,8 +27,6 @@ interface WarRoomOptions {
   scenario?: GovernorScenarioId | null;
 }
 
-const TMD_WARNING_URL =
-  "https://data.tmd.go.th/api/WeatherWarningNews/v1/?uid=api&ukey=api12345";
 const DEFAULT_GISTDA_PORTAL_URL = "https://disaster.gistda.or.th/services/open-api";
 const DEFAULT_GISTDA_NSDC_URL = "https://nsdc.gistda.or.th";
 const DEFAULT_GDELT_URL = "https://api.gdeltproject.org/api/v2/doc/doc";
@@ -187,23 +186,6 @@ async function probeSourceHealth(url: string, timeoutMs = 8000) {
       observedAt: null,
     };
   }
-}
-
-function flattenTextEntries(value: unknown): string[] {
-  if (typeof value === "string") {
-    const text = stripHtml(value);
-    return text.length >= 16 ? [text] : [];
-  }
-
-  if (Array.isArray(value)) {
-    return value.flatMap(flattenTextEntries);
-  }
-
-  if (!value || typeof value !== "object") {
-    return [];
-  }
-
-  return Object.values(value).flatMap(flattenTextEntries);
 }
 
 function parseNumber(value: unknown) {
@@ -504,51 +486,37 @@ async function fetchTmdDisasterAlerts(): Promise<{
   alerts: DisasterAlert[];
   health: PackageStatus;
 }> {
-  const checkedAt = new Date().toISOString();
-  const payloadText = await fetchTextWithTimeout(TMD_WARNING_URL);
-
-  if (!payloadText) {
-    return { alerts: [], health: "offline" };
-  }
-
-  const payload = safeJsonParse(payloadText) ?? payloadText;
-  const entries = uniqueStrings(
-    flattenTextEntries(payload)
-      .filter((entry) =>
-        /phuket|patong|kata|karon|ao nang|krabi|phang nga|khao lak|airport|andaman|ภูเก็ต|กระบี่|พังงา/i.test(
-          entry,
-        ),
-      )
-      .map((entry) => entry.slice(0, 220)),
-  ).slice(0, 6);
-
-  if (entries.length === 0) {
-    return { alerts: [], health: "stale" };
-  }
+  const notices = await loadTmdWarnings();
+  if (!notices) return { alerts: [], health: "offline" };
 
   return {
-    alerts: entries.map((entry, index) => {
-    const area = findAreaMatch(entry);
-
-    return {
-      id: `tmd-alert-${index + 1}`,
-      title: entry.split(".")[0] || "TMD warning",
-      severity: statusFromWeatherText(entry),
-      area: area.label,
-      summary: entry,
-      lat: area.center[1],
-      lng: area.center[0],
-      issuedAt: checkedAt,
-      source: "TMD Open Data",
-      freshness: buildFreshness({
-        checkedAt,
-        observedAt: checkedAt,
-        fallbackTier: "live",
-        sourceIds: ["TMD Open Data"],
-      }),
-    } satisfies DisasterAlert;
-    }),
     health: "live",
+    alerts: notices.flatMap((notice, index) => {
+      const severity = topStatus([notice.sea, notice.land]);
+      if (severity === "stable") return [];
+      return [{
+        id: `tmd-alert-${index + 1}`,
+        title: notice.title,
+        severity,
+        area: "Andaman side",
+        summary: `${notice.title} (issued ${new Date(notice.issuedAt).toLocaleString("en-GB", {
+          timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+        })})`,
+        lat: PHUKET_CENTER[1],
+        lng: PHUKET_CENTER[0],
+        issuedAt: notice.issuedAt,
+        source: "TMD Open Data",
+        url: notice.url,
+        freshness: buildFreshness({
+          checkedAt: new Date().toISOString(),
+          observedAt: notice.issuedAt,
+          // A notice in force is current, however long ago it was issued.
+          maxAgeMinutes: 7 * 24 * 60,
+          fallbackTier: "live",
+          sourceIds: ["TMD Open Data"],
+        }),
+      } satisfies DisasterAlert];
+    }),
   };
 }
 
@@ -705,11 +673,13 @@ export async function loadDisasterFeed(
     posture,
     summary:
       alerts.length === 0
-        ? "Disaster sources are missing fresh Phuket-area warnings right now. Keep layers available, but do not infer a quiet posture from missing data."
+        ? tmdHealth === "live"
+          ? "The weather office has no notice in force that names the Andaman side."
+          : "The weather office is not answering. That is not an all-clear."
         : posture === "intervene"
-        ? `Disaster posture is elevated across Phuket-linked corridors with ${alerts.filter((alert) => alert.severity !== "stable").length} active warnings to clear today.`
+        ? "A serious warning is out for the Andaman side. Decide today on boats, beaches and roads."
         : posture === "watch"
-          ? `A weather warning is out for the area. Check beaches, piers and the road north.`
+          ? "A weather office notice names the Andaman side. Check beaches, piers and the road north."
           : `Disaster posture is broadly steady with only light warning pressure in the Phuket-Andaman operating area.`,
     alerts,
     layers: configuredLayers,
@@ -728,8 +698,9 @@ export async function loadDisasterFeed(
         ...alerts.map((alert) => alert.freshness),
         buildFreshness({
           checkedAt,
-          observedAt: alerts[0]?.issuedAt ?? null,
-          fallbackTier: alerts.length > 0 ? "live" : "unavailable",
+          // "No warning" is an answer, as long as the weather office gave it.
+          observedAt: tmdHealth === "live" ? checkedAt : alerts[0]?.issuedAt ?? null,
+          fallbackTier: tmdHealth === "live" || alerts.length > 0 ? "live" : "unavailable",
           sourceIds: ["GISTDA Disaster API", "TMD Open Data"],
         }),
       ],
