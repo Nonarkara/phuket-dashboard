@@ -18,7 +18,7 @@ const LEGEND_ITEMS: LegendItem[] = [
   { label: "Rivers and canals", colors: ["#1d4ed8", "#06b6d4", "#fb923c"], shape: "line", description: "River, canal, drain." },
   { label: "Aircraft", colors: ["#0d1117", "#64748b"], shape: "plane", description: "Black is due to land here. Grey is passing. It points where it is heading." },
   { label: "Ships", colors: ["#38bdf8"], shape: "circle", description: "Ships sending an AIS signal." },
-  { label: "Smart Bus", colors: ["#16b8b0"], shape: "circle", description: "Coloured by route. PKSB." },
+  { label: "Smart Bus", colors: ["#16b8b0"], shape: "circle", description: "Coloured by route, grey when parked. PKSB." },
   { label: "Selected area", colors: ["#38bdf8"], shape: "box", description: "The municipality or district you picked." },
 ];
 

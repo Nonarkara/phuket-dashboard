@@ -36,6 +36,8 @@ export { loadPublicCameraFeed } from "./src/lib/public-cameras";
 export { loadOperationalWeather } from "./src/lib/weather-ops";
 export { loadOperationsDashboard } from "./src/lib/operations-dashboard";
 export { buildGovernorBrief, corridorPosture } from "./src/lib/governor";
+export { PRESS_TOPICS } from "./src/lib/press-topics";
+export { parseLiveBuses } from "./src/lib/pksb-live";
 export { andamanSide, loadTmdWarnings } from "./src/lib/tmd-warnings";
 export { loadLopburiFlood } from "./src/lib/lopburi/flood";
 export { invalidateCache, cached } from "./src/lib/cache";
@@ -173,6 +175,46 @@ try {
   assert.equal(m.toStations([], [{ station: at, rain_24h: 17 }])[0].capacity, null);
   assert.deepEqual([gauges.stations[0].capacityPct, gauges.summary.basinPosture], [21, "elevated"]);
 
+  // A bus is where it was seen in the last ten minutes. A parked one's old position is not on the map.
+  const seen = (id, minutesAgo, speedKph, routeId) => ({ id, plate: id, lat: 7.9, lng: 98.3, speedKph, routeId, updatedAt: new Date(Date.now() - minutesAgo * 60_000).toISOString() });
+  const fleet = m.parseLiveBuses({ status: "live", vehicles: [
+    seen("a", 1, 30, null), seen("b", 1, 0, "dragon-line"), seen("c", 1, 0, null), seen("d", 11, 30, null), { id: "e" }, null,
+  ] });
+  assert.deepEqual(fleet.map((bus) => [bus.id, bus.status]), [["a", "moving"], ["b", "dwelling"], ["c", "unknown"]]);
+  assert.equal(m.parseLiveBuses({ status: "upstream_error", vehicles: [] }), null, "a silent tracker is not zero buses");
+  assert.equal(m.parseLiveBuses({ status: "live", vehicles: [seen("a", 180, 30, null)] }), null, "a frozen tracker is not zero buses");
+
+  // Every danger said about our sea is heard; the same danger said about the Gulf alone is not ours.
+  const missed = [];
+  for (const [ours, gulf, monsoon, dangers] of [
+    [["ทะเลอันดามัน", "ทะเลอันดามันตอนบน", "ภูเก็ต", "จังหวัดพังงาและกระบี่"], "อ่าวไทย", "มรสุมกำลังแรงพัดปกคลุม", [
+      "มีคลื่นสูง 2-4 เมตร", "มีคลื่นสูงมากกว่า 3 เมตร", "คลื่นลมมีกำลังแรง", "ทำให้คลื่นลมมีกำลังค่อนข้างแรง",
+      "เรือเล็กควรงดออกจากฝั่ง", "ขอให้เรือเล็กงดออกจากฝั่ง", "ห้ามเรือเล็กออกจากฝั่ง", "ขอให้ชาวเรืองดการเดินเรือ", "มีพายุไซโคลน", "อาจเกิดสึนามิ"]],
+    [["the Andaman Sea", "the upper Andaman Sea", "Phuket", "Phang Nga and Krabi"], "the Gulf", "The strong monsoon prevails over ", [
+      "waves 3-4 meters high", "waves above 3 m", "rough seas are expected", "small boats keep ashore", "small boats should stay ashore",
+      "small boats should not leave port", "small boats should not go out to sea", "a cyclone is approaching", "strong winds and waves"]],
+  ]) {
+    const thai = gulf === "อ่าวไทย";
+    for (const danger of dangers) {
+      for (const place of ours) for (const text of thai
+        ? [`บริเวณ${place} ${danger}`, `${danger}บริเวณ${place}`, `${monsoon}${place} ประเทศไทย และอ่าวไทย ${danger}`, `${monsoon}${place}และภาคใต้ ${danger}`, `${monsoon}อ่าวไทย ประเทศไทย และ${place} ${danger}`, `${danger}บริเวณอ่าวไทย ภาคใต้ และ${place}`]
+        : [`In ${place}, ${danger}.`, `${danger} in ${place}.`, `${monsoon}${place}, Thailand and the Gulf. ${danger}.`, `${monsoon}the Gulf, Thailand and ${place}. ${danger}.`, `${danger} in the Gulf, the South, and ${place}.`]
+      ) if (m.andamanSide(text).sea === "stable") missed.push(text);
+      const theirs = thai ? `บริเวณอ่าวไทย ${danger}` : `In the Gulf, ${danger}.`;
+      if (m.andamanSide(theirs).sea !== "stable") missed.push(`not ours: ${theirs}`);
+    }
+  }
+  assert.deepEqual(missed, []);
+
+  // A word inside another word is not a topic.
+  for (const [topic, yes, no] of [
+    ["weather", ["Rain floods Patong", "Heavy rainfall", "ฝนตกหนัก", "หมอกฝน"], ["Scottish fitness trainer in coma", "Train to Phuket", "Brainstorming", "ฝึกฝน"]],
+    ["marine", ["Tour boat crew held", "Ferries stop", "Rough sea", "Speedboat capsizes off Phuket", "เรือนักท่องเที่ยวล่มที่ภูเก็ต", "เรือน้ำมันอับปาง", "เรือนำเที่ยวล่ม", "เรือจม", "ขึ้นเรือ", "คลื่นทะเล"], ["Chelsea fans", "ทะเลาะกัน", "เรือนจำภูเก็ต", "โจมตี", "จมูก", "บ้านเรือนเสียหาย"]],
+  ]) {
+    for (const text of yes) assert.ok(m.PRESS_TOPICS[topic].test(text), text);
+    for (const text of no) assert.ok(!m.PRESS_TOPICS[topic].test(text), text);
+  }
+
   // Half a reading is not calm: waves answer, wind and everything else is silent.
   const clock = Date.now;
   Date.now = () => clock() + 120_000; // past the one-minute memory of a failure
@@ -229,6 +271,39 @@ try {
     ["Earthquake in the Andaman Sea. No tsunami threat to Thailand.", "stable", "stable"],
     ["เกิดแผ่นดินไหวบริเวณทะเลอันดามัน ไม่มีผลกระทบทำให้เกิดสึนามิ", "stable", "stable"],
     ["เกิดสึนามิบริเวณทะเลอันดามัน", "intervene", "intervene"],
+    ["มรสุมตะวันตกเฉียงใต้กำลังแรงพัดปกคลุมทะเลอันดามัน ประเทศไทย และอ่าวไทย ทำให้คลื่นลมมีกำลังแรง โดยมีคลื่นสูง 3-4 เมตร เรือเล็กควรงดออกจากฝั่ง", "intervene", "stable"],
+    ["มรสุมตะวันตกเฉียงใต้พัดปกคลุมทะเลอันดามัน ประเทศไทย และอ่าวไทยทำให้คลื่นลมมีกำลังแรง", "intervene", "stable"],
+    ["The strong southwest monsoon prevails over the Andaman Sea, Thailand and the Gulf. Waves 3-4 meters high.", "intervene", "stable"],
+    ["มรสุมพัดปกคลุมทะเลอันดามัน ประเทศไทย และอ่าวไทย ทำให้คลื่นลมบริเวณอ่าวไทยมีกำลังแรง", "watch", "stable"],
+    ["คลื่นลมแรงบริเวณอ่าวไทย ภาคใต้ และทะเลอันดามัน", "intervene", "stable"],
+    ["Waves 3 meters high in the lower Gulf, the upper Gulf, and the Andaman Sea.", "intervene", "stable"],
+    ["ฝนตกหนักถึงหนักมากบริเวณภาคกลาง ภาคตะวันออก และภาคใต้ฝั่งตะวันตก", "stable", "intervene"],
+    ["ฝนตกหนักถึงหนักมาก บริเวณจังหวัดจันทบุรี ตราด ระนอง และพังงา", "stable", "intervene"],
+    ["Waves in the Andaman Sea will be strengthening, 2-3 meters high.", "intervene", "stable"],
+    ["Small boats in the lower Gulf keep ashore. The northeast monsoon prevails over the Gulf, the South and the Andaman Sea.", "watch", "stable"],
+    ["เรือเล็กบริเวณอ่าวไทยควรงดออกจากฝั่ง ทะเลอันดามัน คลื่นสูงประมาณ 1 เมตร", "stable", "stable"],
+    ["A depression over the lower Andaman Sea is likely to intensify into a cyclonic storm and move toward Myanmar.", "intervene", "intervene"],
+    ["Over the Andaman Sea and the Gulf, winds will strengthen, with seas 2-4 meters high.", "intervene", "stable"],
+    ["คลื่นลมแรงบริเวณอ่าวไทย ทะเลอันดามันปกติ", "stable", "stable"],
+    ["ลมแรงและคลื่นสูง 3 เมตรในอ่าวไทย ตั้งแต่จังหวัดสุราษฎร์ธานีลงไป ฝั่งอันดามันปกติ", "stable", "stable"],
+    ["พายุไต้ฝุ่นบริเวณทะเลฟิลิปปินส์ ไม่ส่งผลกระทบต่อภาคใต้และทะเลอันดามัน", "stable", "stable"],
+    ["ภูเก็ต พังงา และกระบี่ มีเมฆบางส่วน ฝนเล็กน้อยบางแห่ง ทะเลมีคลื่นสูงต่ำกว่า 1 เมตร", "stable", "stable"],
+    ["ฝนตกหนักถึงหนักมากบริเวณประเทศไทย", "stable", "watch"],
+    ["ฝนตกหนักถึงหนักมากทั่วทุกภาคของประเทศไทย", "stable", "watch"],
+    ["Very heavy rain and flash floods across Thailand.", "stable", "watch"],
+    ["Very heavy rain in upper Thailand.", "stable", "stable"],
+    ["Rough seas in the Gulf of Thailand.", "stable", "stable"],
+    ["Tsunami warning issued. The Andaman coast will be affected.", "intervene", "intervene"],
+    ["คลื่นลมแรง เรือเล็กควรงดออกจากฝั่ง จังหวัดที่ได้รับผลกระทบ ได้แก่ ระนอง พังงา ภูเก็ต", "intervene", "stable"],
+    ["น้ำท่วมฉับพลัน จังหวัดที่จะได้รับผลกระทบ ภูเก็ต พังงา", "stable", "intervene"],
+    ["ทะเลอันดามันมีคลื่นสูงกว่าปกติ", "watch", "stable"],
+    ["Waves in the Andaman Sea are higher than normal.", "watch", "stable"],
+    ["Rough seas, above normal, in the Andaman Sea.", "intervene", "stable"],
+    ["Rough seas in the Gulf. The Andaman coast will not be affected.", "stable", "stable"],
+    ["Waves in the Gulf 3 meters high, while waves in the Andaman Sea are about 1 meter.", "stable", "stable"],
+    ["ห้ามเรือเล็กออกจากฝั่งบริเวณภูเก็ต", "intervene", "stable"],
+    ["Small boats in the Andaman Sea should not go out to sea", "intervene", "stable"],
+    ["Small boats off Phuket should not go out to sea during the storm.", "intervene", "stable"],
     ["Tsunami warning for the Andaman coast", "intervene", "intervene"],
     ["ประเทศไทยตอนบนมีอากาศหนาว สำหรับคลื่นลมบริเวณอ่าวไทยตอนล่างมีกำลังค่อนข้างแรง โดยมีคลื่นสูง 2-3 เมตร บริเวณที่มีฝนฟ้าคะนองคลื่นสูงมากกว่า 3 เมตร เนื่องจากมรสุมตะวันออกเฉียงเหนือกำลังค่อนข้างแรงพัดปกคลุมอ่าวไทยและภาคใต้ ชาวเรือบริเวณอ่าวไทยและทะเลอันดามัน ควรตรวจสอบเส้นทางและเดินเรือด้วยความระมัดระวัง ส่วนเรือเล็กบริเวณอ่าวไทยตอนล่างควรงดออกจากฝั่ง สำหรับประชาชนที่อาศัยบริเวณภาคใต้ฝั่งอ่าวไทยตอนล่างควรระวังอันตรายจากคลื่นที่ซัดเข้าหาฝั่ง", "watch", "stable"],
     ["The rather strong northeast monsoon prevails over the Gulf and the South. The rather strong wind force the waves in the lower Gulf up to be 2-3 meters high and above 3 meters high in thundershowers. All ships in the lower Gulf and the Andaman Sea should proceed with caution and keep off thundershowers, small boats in the lower Gulf keep ashore.", "watch", "stable"],

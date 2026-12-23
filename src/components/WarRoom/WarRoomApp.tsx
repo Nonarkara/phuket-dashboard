@@ -17,7 +17,6 @@ import { useDarkMode } from "../../hooks/useDarkMode";
 import {
   buildScenarioUrl,
   fetchJsonOrNull,
-  isAbortError,
 } from "../../lib/client-requests";
 import {
   glanceLangFromParam,
@@ -117,63 +116,26 @@ function WarRoomShell({
   const tierTwoControllerRef = useRef<AbortController | null>(null);
   const tierTwoRequestIdRef = useRef(0);
 
+  // Each feed shows as soon as it answers. Waiting for all of them let one slow camera list hide the province's status.
   const loadTierOne = useEffectEvent(async () => {
     const requestId = ++tierOneRequestIdRef.current;
     tierOneControllerRef.current?.abort();
     const controller = new AbortController();
     tierOneControllerRef.current = controller;
+    const show = async <T,>(url: string, set: (next: T) => void) => {
+      const next = await fetchJsonOrNull<T>(url, { signal: controller.signal });
+      if (next && !controller.signal.aborted && requestId === tierOneRequestIdRef.current) set(next);
+    };
 
-    try {
-      const [
-        nextBrief,
-        nextMarine,
-        nextTourismHotspots,
-        nextCityVibes,
-        nextMediaWatch,
-        nextCameras,
-        nextVisitorOrigins,
-      ] = await Promise.all([
-        fetchJsonOrNull<GovernorBrief>(
-          buildScenarioUrl("/api/governor/brief", scenarioId),
-          { signal: controller.signal },
-        ),
-        fetchJsonOrNull<MarineStatusResponse>(
-          buildScenarioUrl("/api/marine", scenarioId),
-          { signal: controller.signal },
-        ),
-        fetchJsonOrNull<TourismHotspotsResponse>(
-          buildScenarioUrl("/api/tourism/hotspots", scenarioId),
-          { signal: controller.signal },
-        ),
-        fetchJsonOrNull<CityVibesResponse>(
-          buildScenarioUrl("/api/city-vibes", scenarioId),
-          { signal: controller.signal },
-        ),
-        fetchJsonOrNull<MediaWatchResponse>(
-          buildScenarioUrl("/api/media-watch", scenarioId),
-          { signal: controller.signal },
-        ),
-        fetchJsonOrNull<PublicCameraResponse>("/api/public-cameras", {
-          signal: controller.signal,
-        }),
-        fetchJsonOrNull<PhuketVisitorOriginsResponse>("/api/visitor-origins", {
-          signal: controller.signal,
-        }),
-      ]);
-      if (controller.signal.aborted || requestId !== tierOneRequestIdRef.current) {
-        return;
-      }
-
-      if (nextBrief) setBrief(nextBrief);
-      if (nextMarine) setMarine(nextMarine);
-      if (nextTourismHotspots) setTourismHotspots(nextTourismHotspots);
-      if (nextCityVibes) setCityVibes(nextCityVibes);
-      if (nextMediaWatch) setMediaWatch(nextMediaWatch);
-      if (nextCameras) setCameraPayload(nextCameras);
-      if (nextVisitorOrigins) setVisitorOrigins(nextVisitorOrigins);
-    } catch (error) {
-      if (isAbortError(error)) return;
-    }
+    await Promise.allSettled([
+      show<GovernorBrief>(buildScenarioUrl("/api/governor/brief", scenarioId), setBrief),
+      show<MarineStatusResponse>(buildScenarioUrl("/api/marine", scenarioId), setMarine),
+      show<TourismHotspotsResponse>(buildScenarioUrl("/api/tourism/hotspots", scenarioId), setTourismHotspots),
+      show<CityVibesResponse>(buildScenarioUrl("/api/city-vibes", scenarioId), setCityVibes),
+      show<MediaWatchResponse>(buildScenarioUrl("/api/media-watch", scenarioId), setMediaWatch),
+      show<PublicCameraResponse>("/api/public-cameras", setCameraPayload),
+      show<PhuketVisitorOriginsResponse>("/api/visitor-origins", setVisitorOrigins),
+    ]);
   });
 
   const loadTierTwo = useEffectEvent(async () => {
@@ -181,34 +143,18 @@ function WarRoomShell({
     tierTwoControllerRef.current?.abort();
     const controller = new AbortController();
     tierTwoControllerRef.current = controller;
+    const current = () => !controller.signal.aborted && requestId === tierTwoRequestIdRef.current;
+    const show = async <T,>(url: string, set: (next: T) => void) => {
+      const next = await fetchJsonOrNull<T>(url, { signal: controller.signal });
+      if (next && current()) set(next);
+    };
 
-    try {
-      const [nextDisaster, nextMaritimeSecurity, nextOperations] = await Promise.all([
-        fetchJsonOrNull<DisasterFeedResponse>(
-          buildScenarioUrl("/api/disaster/brief", scenarioId),
-          { signal: controller.signal },
-        ),
-        fetchJsonOrNull<MaritimeSecurityResponse>(
-          buildScenarioUrl("/api/maritime/security", scenarioId),
-          { signal: controller.signal },
-        ),
-        fetchJsonOrNull<OperationsDashboardResponse>(
-          buildScenarioUrl("/api/operations/dashboard", scenarioId),
-          { signal: controller.signal },
-        ),
-      ]);
-      if (controller.signal.aborted || requestId !== tierTwoRequestIdRef.current) {
-        return;
-      }
-
-      if (nextDisaster) setDisaster(nextDisaster);
-      if (nextMaritimeSecurity) setMaritimeSecurity(nextMaritimeSecurity);
-      if (nextOperations) setOperations(nextOperations);
-      setOperationsSettled(true);
-    } catch (error) {
-      if (isAbortError(error)) return;
-      setOperationsSettled(true);
-    }
+    await Promise.allSettled([
+      show<DisasterFeedResponse>(buildScenarioUrl("/api/disaster/brief", scenarioId), setDisaster),
+      show<MaritimeSecurityResponse>(buildScenarioUrl("/api/maritime/security", scenarioId), setMaritimeSecurity),
+      show<OperationsDashboardResponse>(buildScenarioUrl("/api/operations/dashboard", scenarioId), setOperations)
+        .finally(() => { if (current()) setOperationsSettled(true); }),
+    ]);
   });
 
   useEffect(() => {

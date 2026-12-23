@@ -246,8 +246,8 @@ const NEGATIVE_KEYWORDS = [
 const NEGATIVE_KEYWORD_PENALTY = -30;
 
 function containsSportsOrEntertainment(text: string): boolean {
-  const lower = text.toLowerCase();
-  return NEGATIVE_KEYWORDS.some((kw) => lower.includes(kw));
+  // Whole words: "mma" is inside "summary".
+  return new RegExp(`\\b(${NEGATIVE_KEYWORDS.join("|")})s?\\b`, "i").test(text);
 }
 
 const FEED_SOURCES: FeedSource[] = [
@@ -537,7 +537,7 @@ function isPriorityNewsRelevant(item: SeedItem) {
     return true;
   }
 
-  return /phuket|phang nga|krabi|patong|kathu|kamala|kata|rawai|andaman|tourism|hotel|airport|arrivals|occupancy|ferry|pier|marine|monsoon|rain|flood|road|traffic|crash|aqi|pm2\.?5|diesel|baht/i.test(
+  return /\b(phuket|phang nga|krabi|patong|kathu|kamala|kata|rawai|andaman|tourism|hotel|airport|arrivals|occupancy|ferry|pier|marine|monsoon|rain|flood|road|traffic|crash|aqi|pm2\.?5|diesel|baht)/i.test(
     `${item.title} ${item.summary} ${item.source}`,
   );
 }
@@ -592,7 +592,7 @@ function readKeywordSignals(text: string, focusTags: string[] = []) {
   let score = 0;
 
   for (const group of KEYWORD_GROUPS) {
-    const hits = group.terms.filter((term) => lowerText.includes(term));
+    const hits = group.terms.filter((term) => new RegExp(`\\b${term}`).test(lowerText));
 
     if (hits.length === 0) {
       continue;

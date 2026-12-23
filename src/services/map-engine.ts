@@ -746,7 +746,7 @@ export function createPksbBusLayers(buses: PksbBusPosition[], named: boolean) {
       data: buses,
       getPosition: (bus: PksbBusPosition) => [bus.lng, bus.lat],
       getFillColor: (bus: PksbBusPosition) =>
-        PKSB_BUS_ROUTE_COLORS[bus.routeId] ?? [22, 184, 176, 230],
+        PKSB_BUS_ROUTE_COLORS[bus.routeId] ?? (bus.status === "unknown" ? [139, 148, 158, 160] : [22, 184, 176, 230]),
       getRadius: 600,
       radiusUnits: "meters",
       radiusMinPixels: 6,

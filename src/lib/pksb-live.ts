@@ -1,3 +1,4 @@
+import { cached } from "./cache";
 import { simulateBusPositions } from "./pksb-simulation";
 import { buildFreshness } from "./freshness";
 import { recordSourceHealth } from "./source-health";
@@ -9,22 +10,10 @@ import type {
   SourceSummary,
 } from "../types/dashboard";
 
-interface SmartBusVehicle {
-  id: string;
-  routeId: string;
-  licensePlate: string;
-  vehicleId: string;
-  coordinates: [number, number];
-  heading: number;
-  speedKph: number;
-  status: "moving" | "dwelling" | "unknown";
-  updatedAt: string;
-}
-
-interface SmartBusAllResponse {
-  vehicles?: SmartBusVehicle[];
-  updatedAt?: string;
-}
+// The Smart Bus system relays the operator's tracker here, refreshed every 10 seconds.
+const LIVE_BUS_URL = "https://bus.nonarkara.org/api/live-buses";
+// The tracker keeps a parked bus's last position for months. An old one is not where the bus is.
+const MAX_FIX_AGE_MS = 10 * 60_000;
 
 function buildSourceSummary(
   mode: FeedMode,
@@ -66,49 +55,39 @@ function buildSourceSummary(
           : ["PKSB scenario model", "Public timetable example"],
     note:
       mode === "live"
-        ? "Vehicle locations are coming from the PKSB live feed."
+        ? "Buses the operator's tracker has seen in the last ten minutes."
         : mode === "degraded"
           ? "No record from Phuket Smart Bus right now."
-          : `Bus motion is running on the ${scenario} scenario clock so the transfer drill stays deterministic.`,
+          : "Example buses, placed where the public timetable puts them at this hour.",
     freshness,
   };
 }
 
-function normalizeLiveBuses(vehicles: unknown): PksbBusPosition[] {
-  if (!Array.isArray(vehicles)) {
-    return [];
-  }
+/** Buses seen in the last ten minutes. Null when there are none: a frozen tracker looks the same as an empty road. */
+export function parseLiveBuses(payload: unknown, now = Date.now()): PksbBusPosition[] | null {
+  const feed = payload as { status?: unknown; vehicles?: unknown } | null;
+  if (feed?.status !== "live" || !Array.isArray(feed.vehicles)) return null;
 
-  return vehicles
-    .filter((vehicle): vehicle is SmartBusVehicle => {
-      if (!vehicle || typeof vehicle !== "object") return false;
-      const coords = (vehicle as SmartBusVehicle).coordinates;
-      return (
-        Array.isArray(coords) &&
-        coords.length >= 2 &&
-        typeof coords[0] === "number" &&
-        typeof coords[1] === "number" &&
-        Number.isFinite(coords[0]) &&
-        Number.isFinite(coords[1])
-      );
-    })
-    .map((vehicle) => ({
-      id: String(vehicle.id ?? vehicle.vehicleId ?? ""),
-      routeId: String(vehicle.routeId ?? "unknown"),
-      licensePlate: String(vehicle.licensePlate ?? ""),
-      vehicleId: String(vehicle.vehicleId ?? ""),
-      lng: vehicle.coordinates[1],
-      lat: vehicle.coordinates[0],
-      heading: typeof vehicle.heading === "number" ? vehicle.heading : 0,
-      speedKph: typeof vehicle.speedKph === "number" ? vehicle.speedKph : 0,
-      status:
-        vehicle.status === "moving" ||
-        vehicle.status === "dwelling" ||
-        vehicle.status === "unknown"
-          ? vehicle.status
-          : "unknown",
-      updatedAt: vehicle.updatedAt ?? new Date().toISOString(),
-    }));
+  const fresh = feed.vehicles.flatMap((bus): PksbBusPosition[] => {
+    const age = now - Date.parse(bus?.updatedAt);
+    if (!(age <= MAX_FIX_AGE_MS) || !Number.isFinite(bus.lat) || !Number.isFinite(bus.lng)) return [];
+    const routeId = typeof bus.routeId === "string" ? bus.routeId : "unknown";
+    const speedKph = Number.isFinite(bus.speedKph) ? bus.speedKph : 0;
+    return [{
+      id: String(bus.id),
+      routeId,
+      licensePlate: String(bus.plate ?? bus.id),
+      vehicleId: String(bus.vehicleId ?? bus.id),
+      lng: bus.lng,
+      lat: bus.lat,
+      heading: Number.isFinite(bus.heading) ? bus.heading : 0,
+      speedKph,
+      // Standing still with no line given is most likely the depot, so it does not count as running.
+      status: speedKph > 0 ? "moving" : routeId === "unknown" ? "unknown" : "dwelling",
+      updatedAt: bus.updatedAt,
+    }];
+  });
+  return fresh.length > 0 ? fresh : null;
 }
 
 function applyBusScenario(
@@ -170,13 +149,11 @@ export function buildUnavailablePksbBusResponse(
 
 export async function loadPksbBusPositions(options?: {
   scenario?: GovernorScenarioId | null;
-  apiUrl?: string | null;
-  fetchImpl?: typeof fetch;
 }): Promise<PksbBusPositionResponse> {
   const scenario = options?.scenario ?? "live";
   const generatedAt = new Date().toISOString();
 
-  // Explicit operator drill scenarios stay deterministic and labeled as modeled example data.
+  // Drills are labelled as modelled example data. They follow the timetable, so the fleet thins out at night.
   if (scenario !== "live") {
     const simulated = applyBusScenario(
       simulateBusPositions(),
@@ -196,31 +173,15 @@ export async function loadPksbBusPositions(options?: {
     };
   }
 
-  // Live mode: never fabricate buses. Return an honest empty state if upstream is unavailable.
-  const apiBase = options?.apiUrl !== undefined ? options.apiUrl : process.env.PKSB_API_URL;
-  if (!apiBase) {
-    recordSourceHealth("pksb-buses", "unavailable");
-    return buildUnavailablePksbBusResponse("upstream_unavailable");
-  }
-
-  const fetchFn = options?.fetchImpl ?? fetch;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-
+  // Live mode: never fabricate buses. Return an honest empty state if the tracker is silent.
   try {
-    const response = await fetchFn(`${apiBase.replace(/\/$/, "")}/api/vehicles/all`, {
-      signal: controller.signal,
-      cache: "no-store",
+    const buses = await cached("pksb-live-buses", 10, async () => {
+      const response = await fetch(LIVE_BUS_URL, { signal: AbortSignal.timeout(8_000), cache: "no-store" });
+      const parsed = response.ok ? parseLiveBuses(await response.json()) : null;
+      if (!parsed) throw new Error("Smart Bus tracker is not answering");
+      return parsed;
     });
-
-    if (!response.ok) {
-      recordSourceHealth("pksb-buses", "unavailable");
-      return buildUnavailablePksbBusResponse("upstream_unavailable");
-    }
-
-    const payload = (await response.json()) as SmartBusAllResponse;
-    const buses = normalizeLiveBuses(payload?.vehicles);
-    const observedAt = payload?.updatedAt ?? buses[0]?.updatedAt ?? generatedAt;
+    const observedAt = buses.map((bus) => bus.updatedAt).sort().at(-1) ?? generatedAt;
 
     recordSourceHealth("pksb-buses", "ok", observedAt);
     const sourceSummary = buildSourceSummary("live", generatedAt, observedAt, "live");
@@ -238,7 +199,5 @@ export async function loadPksbBusPositions(options?: {
   } catch {
     recordSourceHealth("pksb-buses", "unavailable");
     return buildUnavailablePksbBusResponse("upstream_unavailable");
-  } finally {
-    clearTimeout(timer);
   }
 }

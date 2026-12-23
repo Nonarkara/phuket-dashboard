@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { AlertCircle, CloudLightning, Scale, Check } from "lucide-react";
 import { apiUrl } from "../../lib/asset-path";
+import { PRESS_TOPICS } from "../../lib/press-topics";
 import { phuketSlugLine } from "../../data/phuket-sciti-metrics";
 import { Skeleton } from "../Skeleton";
 import NextDay from "./NextDay";
@@ -816,7 +817,7 @@ const isMeasured = (c: { sourceSummary?: { mode?: string } } | null | undefined)
 const REALITY_TOPICS: TopicSpec[] = [
   {
     name: "Marine safety",
-    pattern: /(marine|ferry|boat|drown|wave|jellyfish|sea\b|ทะเล|เรือ|จม)/i,
+    pattern: PRESS_TOPICS.marine,
     measured: (ops) =>
       isMeasured(ops.marineConstraint)
         ? {
@@ -827,7 +828,7 @@ const REALITY_TOPICS: TopicSpec[] = [
   },
   {
     name: "Weather",
-    pattern: /(storm|rain|flood|thunder|monsoon|พายุ|ฝน|น้ำท่วม)/i,
+    pattern: PRESS_TOPICS.weather,
     measured: (ops) =>
       isMeasured(ops.weatherConstraint)
         ? {
@@ -838,8 +839,7 @@ const REALITY_TOPICS: TopicSpec[] = [
   },
   {
     name: "Tourism flow",
-    pattern:
-      /(tourist|hotel|overstay|scam|visitor|airport|นักท่องเที่ยว|โรงแรม|หลอก)/i,
+    pattern: PRESS_TOPICS.tourism,
     measured: (ops) =>
       isMeasured(ops.airportDemand)
         ? {

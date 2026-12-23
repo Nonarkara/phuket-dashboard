@@ -148,10 +148,13 @@ async function verifyApiScenarios() {
     fail("Unavailable live bus feed must not fabricate buses.");
   }
 
+  // The drill follows the public timetable, so the fleet is only full by day.
+  const bangkokHour = (new Date().getUTCHours() + 7) % 24;
+  const serviceHours = bangkokHour >= 9 && bangkokHour < 19;
   if (
     surgeBuses.mode !== "modeled" ||
     !Array.isArray(surgeBuses.buses) ||
-    surgeBuses.buses.length < 8
+    (serviceHours && surgeBuses.buses.length < 8)
   ) {
     fail("Tourism surge weekend should expose a populated modeled bus fleet.");
   }
@@ -267,12 +270,28 @@ async function verifyShowcase(browser) {
   await page.close();
 }
 
+/** One feed that never answers must not hide the province's status. */
+async function verifySlowFeedDoesNotHideStatus(browser) {
+  logStep("Verifying the status shows while the camera feed hangs");
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  await page.route("**/api/public-cameras*", () => {});
+  await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+  await page
+    .waitForFunction(() => {
+      const label = document.querySelector("header [role='status']")?.textContent?.trim() ?? "";
+      return label !== "" && label !== "Waiting";
+    }, null, { timeout: 40000 })
+    .catch(() => fail("The status waits for the camera feed."));
+  await ctx.close();
+}
+
 async function verifyPhoneGlance(browser) {
   logStep("Verifying phone glance shows four counts at 11px");
   const cases = [
     {
       lang: "en",
-      phrases: ["Flights due to land", "Buses moving", "Road events", "Boat contacts"],
+      phrases: ["Flights due to land", "Buses running", "Road events", "Boat contacts"],
       stress: ["Flights 888", "Buses 888", "Roads 888", "Boats 888"],
     },
     {
@@ -452,7 +471,7 @@ async function verifyPhoneGlance(browser) {
   await desktop.waitForFunction(() => {
     const status = document.querySelector("header [role='status']");
     const label = status?.textContent?.trim() ?? "";
-    return label.length > 12 && label !== "Loading";
+    return label !== "" && label !== "Waiting";
   });
   const desk = await desktop.evaluate(() => {
     const status = document.querySelector("header [role='status']");
@@ -588,7 +607,7 @@ const browser = await chromium.launch(
 
 try {
   await verifyBaseUrl();
-  await verifyPhoneGlance(browser);
+  await Promise.all([verifyPhoneGlance(browser), verifySlowFeedDoesNotHideStatus(browser)]);
   await verifyApiScenarios();
   await verifyShowcase(browser);
 

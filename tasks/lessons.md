@@ -223,3 +223,18 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** with internet that takes about a second to connect, all nine sea-wave requests failed at 0.4 s while curl worked. An earlier test cleared this setting because it did not include the host that failed.
 - **Correct behaviour:** `ops/studio.sh` sets `--network-family-autoselection-attempt-timeout=5000`. Test the failing address, not a similar one.
 - **How to recognise:** `ETIMEDOUT` in under half a second, often with an IPv6 `EHOSTUNREACH` beside it.
+
+## 2026-12-23 · One stuck feed hid the province's status
+- **What went wrong:** the war room put the governor brief and six slower feeds in one `Promise.all` and drew nothing until the last one answered. A camera list that hung for 45 seconds left the status on "Waiting".
+- **Correct behaviour:** each feed sets its own state when it answers. `test-ui.mjs` now hangs the camera feed on purpose and still expects a status.
+- **How to recognise:** several unrelated panels fill in at the same instant.
+
+## 2026-12-23 · Two columns, two counts of the same flights
+- **What went wrong:** the brief read OpenSky, the operations column read the arrivals board, and the map counted that board differently. One screen said "no record", 14 and 9.
+- **Correct behaviour:** one source and one rule. A flight past its expected time is no longer due.
+- **How to recognise:** compare every place that shows the same quantity on one screenshot.
+
+## 2026-12-23 · Reading warnings by keywords needs a hostile reader
+- **What went wrong:** the notice reader passed its own tests, then an independent reviewer found real danger wordings read as calm, five times in a row. Two of those came from the fix before.
+- **Correct behaviour:** the test now crosses every danger phrase with every way of naming the place, in Thai and English. Any new word that reassures ("normal", "affected") needs its opposite tested too.
+- **How to recognise:** a test list where every sentence was written by the person who wrote the pattern.

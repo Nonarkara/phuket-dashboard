@@ -567,7 +567,9 @@ function getTooltipText(object: unknown): string | null {
   }
 
   if (isPksbBusPosition(object)) {
-    return `Bus ${object.licensePlate} • ${object.routeId} • ${object.status}`;
+    const line = object.routeId === "unknown" ? "line not given" : object.routeId.replaceAll("-", " ");
+    const state = { moving: `${Math.round(object.speedKph)} km/h`, dwelling: "stopped", unknown: "parked" }[object.status];
+    return `Bus ${object.licensePlate} • ${line} • ${state}`;
   }
 
   if (isPksbStopFeature(object)) {
@@ -1233,7 +1235,7 @@ export default function BorderMap({
   const animatedPksbBuses = interpolateMotionFrame(
     previousPksbBuses,
     pksbBuses,
-    (animationNow - busFrameStartedAt) / 5000,
+    (animationNow - busFrameStartedAt) / 10000,
   );
   const animatedMaritimeVessels = interpolateMotionFrame(
     previousMaritimeVessels,
@@ -1309,58 +1311,29 @@ export default function BorderMap({
     const controller = new AbortController();
     slowMapControllerRef.current = controller;
 
-    try {
-      const [
-        incidentData,
-        fireData,
-        refugeeData,
-        rainfallData,
-        airQualityData,
-        pksbTransitData,
-        trafficData,
-      ] = await Promise.all([
-        fetchJsonOrFallback<IncidentFeature[]>("/api/incidents", [], {
-          signal: controller.signal,
-        }),
-        fetchJsonOrFallback<FireEvent[]>("/api/fires", [], {
-          signal: controller.signal,
-        }),
-        fetchJsonOrFallback<RefugeeMovement[]>("/api/movements", [], {
-          signal: controller.signal,
-        }),
-        fetchJsonOrFallback<RainfallPoint[]>("/api/rainfall", [], {
-          signal: controller.signal,
-        }),
-        fetchJsonOrFallback<AirQualityPoint[]>("/api/air-quality", [], {
-          signal: controller.signal,
-        }),
-        fetchJsonOrFallback<PksbTransitResponse>(
-          buildScenarioUrl("/api/transit/pksb", scenarioId),
-          EMPTY_PKSB_TRANSIT_RESPONSE,
-          { signal: controller.signal },
-        ),
-        fetchJsonOrFallback<TrafficResponse>(
-          buildScenarioUrl("/api/traffic", scenarioId),
-          EMPTY_TRAFFIC_RESPONSE,
-          { signal: controller.signal },
-        ),
-      ]);
-      if (controller.signal.aborted || requestId !== slowMapRequestIdRef.current) {
-        return;
-      }
+    // Each layer draws when its own feed answers, so one slow source does not hold back the rest.
+    const show = async <T,>(url: string, fallback: T, set: (next: T) => void) => {
+      const next = await fetchJsonOrFallback<T>(url, fallback, { signal: controller.signal });
+      if (!controller.signal.aborted && requestId === slowMapRequestIdRef.current) set(next);
+    };
+    const list = <T,>(url: string, set: (next: T[]) => void) =>
+      show<T[]>(url, [], (next) => set(Array.isArray(next) ? next : []));
 
-      setIncidents(Array.isArray(incidentData) ? incidentData : []);
-      setFires(Array.isArray(fireData) ? fireData : []);
-      setRefugees(Array.isArray(refugeeData) ? refugeeData : []);
-      setRainfall(Array.isArray(rainfallData) ? rainfallData : []);
-      setAirQuality(Array.isArray(airQualityData) ? airQualityData : []);
-      setPksbRoutes(pksbTransitData.routes);
-      setPksbStops(pksbTransitData.stops);
-      setTrafficEvents(Array.isArray(trafficData.events) ? trafficData.events : []);
-      setTrafficStatus(typeof trafficData.status === "string" ? trafficData.status : "");
-    } catch (error) {
-      if (isAbortError(error)) return;
-    }
+    await Promise.allSettled([
+      list("/api/incidents", setIncidents),
+      list("/api/fires", setFires),
+      list("/api/movements", setRefugees),
+      list("/api/rainfall", setRainfall),
+      list("/api/air-quality", setAirQuality),
+      show<PksbTransitResponse>(buildScenarioUrl("/api/transit/pksb", scenarioId), EMPTY_PKSB_TRANSIT_RESPONSE, (next) => {
+        setPksbRoutes(next.routes);
+        setPksbStops(next.stops);
+      }),
+      show<TrafficResponse>(buildScenarioUrl("/api/traffic", scenarioId), EMPTY_TRAFFIC_RESPONSE, (next) => {
+        setTrafficEvents(Array.isArray(next.events) ? next.events : []);
+        setTrafficStatus(typeof next.status === "string" ? next.status : "");
+      }),
+    ]);
   });
 
   const loadFlights = useEffectEvent(async () => {
@@ -1369,27 +1342,14 @@ export default function BorderMap({
     const controller = new AbortController();
     flightControllerRef.current = controller;
 
-    try {
-      const [flightData, arrivalsData] = await Promise.all([
-        fetchJsonOrFallback<FlightData[]>(
-          buildScenarioUrl("/api/flights", scenarioId),
-          [],
-          { signal: controller.signal },
-        ),
-        fetchJsonOrNull<FlightArrivalsResponse>(
-          buildScenarioUrl("/api/flights/arrivals", scenarioId),
-          { signal: controller.signal },
-        ),
-      ]);
-      if (controller.signal.aborted || requestId !== flightRequestIdRef.current) {
-        return;
-      }
+    const current = () => !controller.signal.aborted && requestId === flightRequestIdRef.current;
 
-      setFlights(Array.isArray(flightData) ? flightData : []);
-      if (arrivalsData) setArrivalsResp(arrivalsData);
-    } catch (error) {
-      if (isAbortError(error)) return;
-    }
+    await Promise.allSettled([
+      fetchJsonOrFallback<FlightData[]>(buildScenarioUrl("/api/flights", scenarioId), [], { signal: controller.signal })
+        .then((next) => { if (current()) setFlights(Array.isArray(next) ? next : []); }),
+      fetchJsonOrNull<FlightArrivalsResponse>(buildScenarioUrl("/api/flights/arrivals", scenarioId), { signal: controller.signal })
+        .then((next) => { if (next && current()) setArrivalsResp(next); }),
+    ]);
   });
 
   const loadShips = useEffectEvent(async () => {
@@ -1497,7 +1457,7 @@ export default function BorderMap({
   useEffect(() => {
     // Redraw only while a bus or ship is still sliding to its new position.
     const until = Math.max(
-      pksbBuses.length > 0 ? busFrameStartedAt + 5000 : 0,
+      pksbBuses.length > 0 ? busFrameStartedAt + 10000 : 0,
       maritimeVessels.length > 0 ? maritimeFrameStartedAt + 30000 : 0,
     );
     if (Date.now() > until) return;
@@ -1558,7 +1518,7 @@ export default function BorderMap({
 
   useEffect(() => {
     void loadPksbBuses();
-    const interval = window.setInterval(() => void loadPksbBuses(), 5000);
+    const interval = window.setInterval(() => void loadPksbBuses(), 10000);
 
     return () => {
       busRequestIdRef.current += 1;
@@ -1932,7 +1892,7 @@ export default function BorderMap({
                   : "Arrivals feed has not answered yet",
               },
               {
-                label: "Buses moving",
+                label: "Buses running",
                 short: "Buses",
                 value: movingBusCount,
                 mode: pksbBusesMode ?? "unavailable",

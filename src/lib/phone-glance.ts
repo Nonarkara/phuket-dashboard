@@ -28,10 +28,10 @@ const COPY = {
     roads: (n: string) => `Roads ${n}`,
     boats: (n: string) => `Boats ${n}`,
     aria: (g: ShownGlance) =>
-      `${g.corridor}. Flights due to land: ${g.arrivals}. Buses moving: ${g.buses}. Road events: ${g.roads}. Boat contacts: ${g.boats}.`,
+      `${g.corridor}. Flights due to land: ${g.arrivals}. Buses running: ${g.buses}. Road events: ${g.roads}. Boat contacts: ${g.boats}.`,
     brief: [
       ["Flights due to land", "arrivals"],
-      ["Buses moving", "buses"],
+      ["Buses running", "buses"],
       ["Road events", "roads"],
       ["Boat contacts", "boats"],
     ] as const,

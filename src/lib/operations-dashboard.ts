@@ -139,7 +139,7 @@ function liveAirportSnapshot(
 const passengersPerHour = (snapshot: DemandSupplySnapshot) =>
   snapshot.unit === "pax/hour" ? snapshot.demandRate : null;
 
-function buildAirportDemandSnapshot(input: {
+export function buildAirportDemandSnapshot(input: {
   arrivals: Awaited<ReturnType<typeof loadFlightArrivals>>;
   nowMinutes: number;
 }): DemandSupplySnapshot {
@@ -153,7 +153,11 @@ function buildAirportDemandSnapshot(input: {
   });
   // The live board counts flights, not people, and only as far ahead as it reaches.
   const reach = input.arrivals.coversMinutes ?? null;
-  if (reach !== null) return liveAirportSnapshot(input.arrivals, activeFlights, reach);
+  // A flight past its expected time has landed or is about to, so it is no longer coming. The map counts the same way.
+  if (reach !== null) {
+    const coming = activeFlights.filter((flight) => (minutesUntilClock(flight.estimatedTime, input.nowMinutes) ?? -1) >= 0);
+    return liveAirportSnapshot(input.arrivals, coming, reach);
+  }
   const unavailable = input.arrivals.mode === "degraded";
   const demandPax = activeFlights.reduce(
     (sum, flight) => sum + (flight.paxEstimate ?? 0),
@@ -240,7 +244,7 @@ function buildCityTransferSnapshot(input: {
       isUnavailable
         ? "No record from Phuket Smart Bus right now."
         : input.buses.mode === "live"
-          ? "City lift is being estimated from active PKSB vehicles plus a fixed road-transfer buffer."
+          ? "Buses moving or stopped on a line, from the operator's tracker."
           : "City lift is being estimated from scenario PKSB service plus a fixed road-transfer buffer.",
     ),
     updatedAt: input.buses.generatedAt,
@@ -297,9 +301,14 @@ function buildMarineConstraint(input: {
   const status =
     leadMarine?.status === "intervene" || input.maritime.posture === "intervene"
       ? "intervene"
-      : leadMarine?.status === "watch" || input.maritime.posture === "watch"
+      : !leadMarine || leadMarine.status === "watch" || input.maritime.posture === "watch"
         ? "watch"
         : "stable";
+
+  const seaRead = input.marine.corridors.some(
+    (corridor) =>
+      corridor.freshness?.isFresh && corridor.waveHeightMeters != null && corridor.windSpeedKph != null,
+  );
 
   return {
     id: "marine-constraint",
@@ -323,10 +332,17 @@ function buildMarineConstraint(input: {
         value: input.maritime.mode === "degraded" ? "n/a" : String(input.maritime.vessels.length),
       },
     ],
-    sourceSummary: sourceSummaryWithMode(
-      input.maritime.sourceSummary,
-      input.maritime.mode,
-    ),
+    // Waves and wind can answer without a boat tracker, so its silence does not make the sea unread.
+    sourceSummary:
+      input.maritime.mode === "degraded" && seaRead
+        ? {
+            label: "Waves and wind",
+            mode: "live",
+            sources: input.marine.sources,
+            note: "Boat positions are not reporting.",
+            freshness: input.marine.freshness,
+          }
+        : sourceSummaryWithMode(input.maritime.sourceSummary, input.maritime.mode),
     updatedAt: input.maritime.generatedAt,
     evidence: leadMarine?.evidence,
   };
@@ -347,7 +363,8 @@ function buildTouchpoints(input: {
     const supplyRate = Math.round(
       (60 / config.departureIntervalMinutes) * config.capacityPerDeparture,
     );
-    const candidateBuses = input.buses
+    // The live feed gives positions, not arrival times. A straight-line guess belongs to the drills.
+    const candidateBuses = (input.busesSource.mode === "live" ? [] : input.buses)
       .filter((bus) =>
         config.busRouteHints.includes(bus.routeId) &&
         (bus.status === "moving" || bus.status === "dwelling"),
@@ -421,7 +438,7 @@ function buildTouchpoints(input: {
           ? "No more boats on today's timetable."
           : slackMinutes === null
             ? input.busesReporting
-              ? "No bus on this route is reporting, so there is no transfer time to check."
+              ? "The tracker shows where buses are, not when one reaches this pier, so there is no transfer time to check."
               : "No record from Phuket Smart Bus right now."
           : slackMinutes < 8
           ? "Bus lift is arriving too close to the departure window. This touchpoint needs active handoff discipline."

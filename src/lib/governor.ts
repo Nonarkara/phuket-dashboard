@@ -6,6 +6,9 @@ import {
   textMatchesAliases,
 } from "./governor-config";
 import { loadTmdWarnings } from "./tmd-warnings";
+import { loadFlightArrivals } from "./airport-arrivals";
+import { buildAirportDemandSnapshot } from "./operations-dashboard";
+import { currentBangkokMinuteOfDay } from "./operations-model";
 import {
   GOVERNOR_MAX_AGE_MINUTES,
   buildFreshness,
@@ -47,8 +50,6 @@ import type {
 const GOOGLE_TRENDS_RSS_TH = "https://trends.google.com/trending/rss?geo=TH";
 const GDELT_QUERY =
   '("Phuket" OR "Patong" OR "Kata" OR "Karon" OR "Krabi" OR "Phang Nga" OR "Khao Lak" OR "Andaman")';
-const OPENSKY_PHUKET_URL =
-  "https://opensky-network.org/api/states/all?lamin=7.45&lomin=98.05&lamax=8.28&lomax=98.58";
 
 interface GovernorDataOptions {
   scenario?: GovernorScenarioId | null;
@@ -1186,41 +1187,22 @@ async function loadAirspacePressure(
     };
   }
 
-  const payload = await fetchJsonWithTimeout<{ states?: unknown[] }>(OPENSKY_PHUKET_URL);
-  const count = payload?.states?.length ?? 0;
-
-  if (count === 0) {
-    return {
-      count: null,
-      status: "stable",
-      summary: "OpenSky is unavailable, so airport pressure is not being quantified right now.",
-      updatedAt: generatedAt,
-      sources: ["OpenSky"],
-      freshness: buildFreshness({
-        checkedAt: generatedAt,
-        observedAt: null,
-        fallbackTier: "unavailable",
-        sourceIds: ["OpenSky"],
-      }),
-    };
-  }
-
+  // The same board the operations column reads, so the two can never disagree.
+  const demand = buildAirportDemandSnapshot({
+    arrivals: await loadFlightArrivals({ scenario }),
+    nowMinutes: currentBangkokMinuteOfDay(),
+  });
   return {
-    count,
-    status: count >= 28 ? "intervene" : count >= 14 ? "watch" : "stable",
-    summary:
-      count >= 28
-        ? "Flight density suggests the airport-transfer corridor could tighten quickly."
-        : count >= 14
-          ? "The sky posture points to a busier-than-routine airport corridor."
-          : "Flight density is modest and should stay manageable.",
-    updatedAt: generatedAt,
-    sources: ["OpenSky"],
-    freshness: buildFreshness({
+    count: demand.demandRate,
+    status: demand.status,
+    summary: demand.summary,
+    updatedAt: demand.updatedAt,
+    sources: demand.sourceSummary.sources,
+    freshness: demand.sourceSummary.freshness ?? buildFreshness({
       checkedAt: generatedAt,
-      observedAt: generatedAt,
-      fallbackTier: "live",
-      sourceIds: ["OpenSky"],
+      observedAt: null,
+      fallbackTier: "unavailable",
+      sourceIds: demand.sourceSummary.sources,
     }),
   };
 }
@@ -1368,10 +1350,10 @@ export async function loadCityVibes(
           id: `${zone.id}-mobility`,
           label: "Mobility load",
           value: airspace.count,
-          displayValue: airspace.count === null ? "Data unavailable" : `${airspace.count} aircraft`,
-          source: airspace.sources[0] ?? "OpenSky",
+          displayValue: airspace.count === null ? "Data unavailable" : `${airspace.count} flights due`,
+          source: airspace.sources[0] ?? "Phuket Airport arrivals",
           observedAt: airspace.updatedAt,
-          formula: "min(1, aircraftCount / 30)",
+          formula: "min(1, flightsDue / 30)",
           freshness: airspace.freshness,
         }),
       });
@@ -1505,7 +1487,7 @@ export async function loadCityVibes(
         zone.id === "airport-corridor"
           ? airspace.count === null || !airspace.freshness.isFresh
             ? "Data unavailable"
-            : `${airspace.count} aircraft`
+            : `${airspace.count} flights due`
           : "Data unavailable",
       weatherExposure:
         leadMarine && leadMarine.freshness?.isFresh
@@ -2013,15 +1995,17 @@ export async function buildGovernorBrief(
       status: airspace.status,
       summary: airspace.summary,
       whyNow:
-        corridorPriorities.find((item) => item.id === "airport-patong")?.whyNow ??
-        airspace.summary,
+        airspace.status === "stable"
+          ? "This turns to watch when five or more flights are late."
+          : airspace.summary,
       metric: concernMetric(
-        "Aircraft",
+        "Flights due",
         airspace.count === null || !airspace.freshness.isFresh ? "Data unavailable" : `${airspace.count}`,
       ),
       action:
-        corridorPriorities.find((item) => item.id === "airport-patong")?.action ??
-        "Clear airport road access and watch transfer queues.",
+        airspace.status === "stable"
+          ? "Keep airport buses on their normal schedule."
+          : "Clear airport road access and watch transfer queues.",
       sources: airspace.sources,
       freshness: airspace.freshness,
     },
