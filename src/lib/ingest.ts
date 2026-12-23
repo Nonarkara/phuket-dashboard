@@ -13,15 +13,16 @@ type KvReader = { get(key: string, type: "json"): Promise<unknown> };
 async function readFromKv<T>(key: string): Promise<{ data: T | null; note: string }> {
   try {
     const { getCloudflareContext } = await import("@opennextjs/cloudflare");
-    // The async form is the one that works from a route handler; the sync form
-    // throws when the context has not been initialised for this execution path.
-    const ctx = await getCloudflareContext({ async: true });
+    // Never the async form: off Cloudflare it starts wrangler and two workerd processes inside
+    // this server, and wrangler replaces the fetch dispatcher for every feed. This form throws.
+    const ctx = getCloudflareContext();
     const kv = (ctx.env as unknown as Record<string, unknown>).PHUKET_KV as KvReader | undefined;
     if (!kv) return { data: null, note: "no-binding" };
     const data = (await kv.get(key, "json")) as T | null;
     return { data, note: data ? "kv" : "kv-empty" };
   } catch (e) {
-    return { data: null, note: `kv-error:${String((e as Error)?.message ?? e).slice(0, 60)}` };
+    const message = String((e as Error)?.message ?? e).trim();
+    return { data: null, note: message.includes("getCloudflareContext") ? "url" : `kv-error:${message.slice(0, 60)}` };
   }
 }
 
@@ -29,7 +30,7 @@ async function readFromKv<T>(key: string): Promise<{ data: T | null; note: strin
 export async function readIngest<T>(kvKey: string, path: string): Promise<{ data: T; note: string }> {
   const kv = await readFromKv<T>(kvKey);
   if (kv.data) return { data: kv.data, note: kv.note };
-  const res = await fetch(`${INGEST_URL}${path}`, { signal: AbortSignal.timeout(8000) });
+  const res = await fetch(`${INGEST_URL}${path}`, { signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`ingest ${res.status}`);
   return { data: (await res.json()) as T, note: kv.note };
 }

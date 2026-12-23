@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The basemap must really draw. MapLibre 6 under webpack failed to find its tile worker:
 // overlays rendered, the map behind them was blank, and every other check passed.
-// Usage: node scripts/test-basemap.mjs [base-url]
+// Usage: node scripts/test-basemap.mjs [base-url]   (WAIT_S=90 on a slow connection)
 import { chromium } from "playwright";
 
 const base = (process.argv[2] ?? "http://127.0.0.1:3000").replace(/\/$/, "");
@@ -19,7 +19,9 @@ await Promise.all(["/", "/lopburi"].map(async (path) => {
     if (/Worker failed to load/.test(m.text())) workerError = true;
   });
   await page.goto(`${base}${path}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
-  await page.waitForTimeout(25_000);
+  const until = Date.now() + Number(process.env.WAIT_S ?? 25) * 1000;
+  while (vectorTiles === 0 && Date.now() < until) await page.waitForTimeout(500);
+  await page.waitForTimeout(2_000);
   const ok = vectorTiles > 0 && !workerError;
   console.log(`${ok ? "PASS" : "FAIL"} ${path} vector tiles=${vectorTiles} workerError=${workerError}`);
   failed ||= !ok;

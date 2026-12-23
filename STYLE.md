@@ -9,6 +9,8 @@ the Non-Slop defaults in `../.non-slop/AGENTS.md`.
   **IBM Plex Mono** for figures and clocks.
 - Four sizes on the war room: 11, 13, 16 and 20 px. Body text starts at 13 px. 11 px is
   for labels, sources and times.
+- The showcase headline is 28 px on a phone and 40 px on a desktop. That page is read, not
+  scanned, and needs one clear starting point.
 - Sentence case. No tracked capitals.
 
 ## Colour

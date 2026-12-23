@@ -197,7 +197,9 @@ export default function NewsSidebar({ drill = false }: { drill?: boolean }) {
   }, []);
   void tick;
 
-  const freshnessLabel = data?.generatedAt ? formatNewsTime(data.generatedAt) : "";
+  // With no feed the payload carries the epoch as its date. That is not an update from 1 January.
+  const silent = data?.source === "unavailable" || data?.ok === false;
+  const freshnessLabel = data?.generatedAt && !silent ? formatNewsTime(data.generatedAt) : "";
   const items = data?.items ?? [];
 
   const alertCount = items.filter(isFreshAlert).length;
@@ -265,6 +267,10 @@ export default function NewsSidebar({ drill = false }: { drill?: boolean }) {
             </div>
           )}
         </div>
+
+        {silent && (
+          <p className="px-4 py-2 text-[13px] text-[var(--muted)]">The news feed is not answering.</p>
+        )}
 
         {/* Dual-column news */}
         <div className="flex-1 overflow-y-auto no-scrollbar flex">
@@ -393,7 +399,7 @@ export default function NewsSidebar({ drill = false }: { drill?: boolean }) {
         {data && sorted.length === 0 && (
           <div className="flex h-full items-center justify-center px-3">
             <span className="text-[11px] text-[var(--muted)]">
-              No recent stories in this language
+              {silent ? "The news feed is not answering." : "No recent stories in this language"}
             </span>
           </div>
         )}

@@ -206,8 +206,37 @@ function inferMarineStatus({
   return "stable";
 }
 
+/** Names the reading that raised the status, so a gust is never reported as a rough sea. */
+export function marineReason({
+  label,
+  waveHeightMeters: wave,
+  windSpeedKph: wind,
+  gustSpeedKph: gust,
+  alerts,
+}: Pick<
+  MarineCorridorStatus,
+  "label" | "waveHeightMeters" | "windSpeedKph" | "gustSpeedKph" | "alerts"
+>) {
+  const measured = [
+    (wave ?? 0) >= 1.5 && `waves of ${wave!.toFixed(1)} m`,
+    (wind ?? 0) >= 20 && `wind of ${Math.round(wind!)} km/h`,
+    (gust ?? 0) >= 30 && `gusts of ${Math.round(gust!)} km/h`,
+  ].filter(Boolean).join(" and ");
+  return [
+    alerts.length > 0 && `A weather office warning covers ${label}.`,
+    measured && `${measured.charAt(0).toUpperCase()}${measured.slice(1)} at ${label}.`,
+    wave === null && "No wave reading.",
+    wind === null && "No wind reading.",
+  ].filter(Boolean).join(" ");
+}
+
+/** An Andaman-wide danger warning covers every sea area here, though it names none of them. */
+const isAndamanSeaWarning = (warning: string) =>
+  /andaman|อันดามัน/i.test(warning) &&
+  /ashore|small (boat|craft|ship)|strong wind|rough|waves? (above|over|higher|[2-9])|เรือเล็ก|งดออก|คลื่นสูง|ลมแรง|คลื่นลมแรง/i.test(warning);
+
 /** Waves without wind, or wind without waves, cannot be called calm. */
-const isUnread = (corridor: MarineCorridorStatus) => corridor.alertPosture.startsWith("No ");
+const isUnread = (corridor: MarineCorridorStatus) => /^(No |Data unavailable)/.test(corridor.alertPosture);
 
 function buildEvidence(
   input: Omit<MetricEvidence, "freshness"> & { freshness?: DataFreshness },
@@ -452,7 +481,7 @@ function applyMarineScenario(
         return {
           ...corridor,
           status: "intervene" as const,
-          summary: `${corridor.label} is in red-monsoon posture with rough seas driving the lead executive risk.`,
+          summary: `Rough seas at ${corridor.label}. This is the main risk today.`,
           alertPosture: "Intervene now on small-craft and beach safety",
           waveHeightMeters: 3.1,
           swellHeightMeters: 2.2,
@@ -548,8 +577,8 @@ async function fetchLiveMarineCorridors() {
       const windSpeedKph = weatherPayload?.current?.wind_speed_10m ?? null;
       const gustSpeedKph = weatherPayload?.current?.wind_gusts_10m ?? null;
       const rainfallMm = weatherPayload?.current?.precipitation ?? null;
-      const alerts = tmdWarnings.filter((warning) =>
-        matchAny(warning, point.aliases),
+      const alerts = tmdWarnings.filter(
+        (warning) => isAndamanSeaWarning(warning) || matchAny(warning, point.aliases),
       );
       const checkedAt = new Date().toISOString();
 
@@ -580,7 +609,9 @@ async function fetchLiveMarineCorridors() {
             ? "wave"
             : windSpeedKph === null
               ? "wind"
-              : null;
+              : gustSpeedKph === null
+                ? "gust"
+                : null;
       const status = missing ? "watch" : measured;
 
       return {
@@ -592,10 +623,8 @@ async function fetchLiveMarineCorridors() {
         status,
         summary: missing
           ? `No ${missing} reading for ${point.label} right now.`
-          : status === "intervene"
-            ? `Rough sea or a weather warning at ${point.label}.`
-            : status === "watch"
-              ? `Check wind and waves at ${point.label} before boats leave.`
+          : status !== "stable"
+            ? marineReason({ label: point.label, waveHeightMeters, windSpeedKph, gustSpeedKph, alerts })
               : `Sea and wind at ${point.label} are within normal limits.`,
         alertPosture: missing
           ? `No ${missing} reading`
@@ -1512,7 +1541,7 @@ export async function loadCityVibes(
         status === "intervene"
           ? `${zone.label} has a problem that needs action today.`
           : status === "watch"
-            ? `${zone.label} is busier than usual. Look before the next field round.`
+            ? `Something is raised in ${zone.label}. Look before the next field round.`
             : seaUnread
               ? `Nothing raised in ${zone.label}, but part of the sea reading is missing.`
               : zoneFreshness.isFresh
@@ -1805,7 +1834,7 @@ function actionFromDisasterAlert(alert?: DisasterAlert) {
   const text = `${alert.title} ${alert.summary} ${alert.area}`.toLowerCase();
 
   if (/airport|road|runoff|flood|old town|town/i.test(text)) {
-    return "Clear road access, inspect flood points, and keep transfer messaging practical.";
+    return "Clear the roads, check the flood points and tell passengers what has changed.";
   }
 
   if (/pier|ferry|port|marina/i.test(text)) {
@@ -1945,6 +1974,9 @@ export async function buildGovernorBrief(
       : topMarine.status;
 
   const raisedPorts = portCorridors.filter((item) => item.status !== "stable");
+  const unreadPorts = portCorridors.filter(isUnread).length;
+  const portsRaised = `${raisedPorts.length - raisedPorts.filter(isUnread).length} of ${portCorridors.length}`;
+  const portsSilent = unreadPorts > 0 ? `, ${unreadPorts} not reporting` : "";
   const marineRouteUnread =
     maritimeSecurity.posture === "stable" && raisedPorts.length > 0 && raisedPorts.every(isUnread);
 
@@ -1973,11 +2005,13 @@ export async function buildGovernorBrief(
           : topMarine.summary,
       whyNow:
         topDisaster?.summary ??
-        `${topMarine.label} is the current marine-weather lead.`,
+        (topMarine.status === "stable" || isUnread(topMarine)
+          ? "No area with a reading is above its watch level."
+          : `${topMarine.label} is at the highest alert level right now.`),
       metric: concernMetric(
         "Wave / alerts",
         topMarine.freshness?.isFresh
-          ? `${formatMetric(topMarine.waveHeightMeters, "m")} / ${disaster.freshness.isFresh || disaster.alerts.length > 0 ? disaster.alerts.filter((alert) => alert.severity !== "stable").length : "n/a"}`
+          ? `waves ${topMarine.waveHeightMeters === null ? "n/a" : `${topMarine.waveHeightMeters.toFixed(1)} m`}, warnings ${disaster.freshness.isFresh || disaster.alerts.length > 0 ? disaster.alerts.filter((alert) => alert.severity !== "stable").length : "n/a"}`
           : "Data unavailable",
       ),
       action: actionFromDisasterAlert(topDisaster) ?? topMarine.recommendedAction,
@@ -1987,7 +2021,7 @@ export async function buildGovernorBrief(
     },
     {
       id: "marine-route-status",
-      label: "Marine route status",
+      label: "Sea routes",
       unread: marineRouteUnread,
       status:
         maritimeSecurity.posture === "intervene" ||
@@ -2001,8 +2035,8 @@ export async function buildGovernorBrief(
         maritimeSecurity.posture === "intervene"
           ? maritimeSecurity.summary
           : marineRouteUnread
-          ? `${portCorridors.filter(isUnread).length} of ${portCorridors.length} marine corridors are missing a wind or wave reading.`
-          : `${portCorridors.filter((item) => item.status !== "stable").length} Phuket-linked marine corridors are above baseline watch.`,
+          ? `${unreadPorts} of ${portCorridors.length} sea areas are missing a wind or wave reading.`
+          : `Sea areas on alert: ${portsRaised}${portsSilent}.`,
       whyNow:
         topMaritimeContact?.strategicNote ??
         portCorridors[0]?.summary ??
@@ -2011,7 +2045,7 @@ export async function buildGovernorBrief(
         "Corridors / vessels",
         !maritimeSecurity.freshness.isFresh && !marine.freshness.isFresh
           ? "Data unavailable"
-          : `${portCorridors.filter((item) => item.status !== "stable").length}/${portCorridors.length} • ${maritimeSecurity.freshness.isFresh ? maritimeSecurity.vessels.length : "n/a"}`,
+          : `${portsRaised} areas raised${portsSilent}, ships ${maritimeSecurity.freshness.isFresh ? maritimeSecurity.vessels.length : "n/a"}`,
       ),
       action:
         actionFromMaritimeContact(topMaritimeContact) ??
@@ -2062,11 +2096,12 @@ export async function buildGovernorBrief(
         "Road corridors",
         !roadLead?.freshness?.isFresh && !disaster.freshness.isFresh
           ? "Data unavailable"
-          : `${roadCorridors.filter((item) => item.status !== "stable").length}/${roadCorridors.length}`,
+          : `${roadCorridors.filter((item) => item.status !== "stable").length} of ${roadCorridors.length} roads raised`,
       ),
       action: actionFromDisasterAlert(roadDisasterLead) ?? roadLead.action,
       sources: uniqueStrings([
-        "Camera validation",
+        scenario === "live" ? "" : "Drill model",
+        cameraFeed.freshness.isFresh ? "Camera validation" : "",
         "Local incidents",
         "Governor corridor model",
         ...disaster.sources,
@@ -2086,16 +2121,18 @@ export async function buildGovernorBrief(
             : "stable",
       summary:
         topTourismHotspot?.summary ??
-        `${tourismZones[0]?.label ?? "Patong"} is currently the lead visitor-pressure zone.`,
+        (tourismZones[0]?.pulseIndex == null
+          ? "No reading from the resort areas right now."
+          : tourismZones[0].summary),
       whyNow:
         topTourismHotspot?.strategicNote ??
         tourismZones[0]?.whyNow ??
         "Visitors are arriving and nothing is overloaded.",
       metric: concernMetric(
         "Active hotspots",
-        !tourismHotspots.freshness.isFresh && !cityVibes.freshness.isFresh
+        tourismHotspots.hotspots.length === 0
           ? "Data unavailable"
-          : `${activeTourismHotspots.length}/${tourismHotspots.hotspots.length}`,
+          : `${activeTourismHotspots.length} of ${tourismHotspots.hotspots.length} places raised`,
       ),
       action:
         actionFromTourismHotspot(topTourismHotspot) ??

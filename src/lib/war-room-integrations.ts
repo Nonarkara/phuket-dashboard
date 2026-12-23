@@ -379,7 +379,7 @@ function buildScenarioDisasterFeed(
           severity: "intervene",
           area: "Patong coast",
           summary:
-            "Beach flag, surf, and short-burst runoff conditions need active command attention this morning.",
+            "Red flags, heavy surf and sudden runoff need action this morning.",
           lat: 7.8964,
           lng: 98.2961,
           issuedAt: generatedAt,
@@ -709,7 +709,7 @@ export async function loadDisasterFeed(
         : posture === "intervene"
         ? `Disaster posture is elevated across Phuket-linked corridors with ${alerts.filter((alert) => alert.severity !== "stable").length} active warnings to clear today.`
         : posture === "watch"
-          ? `Weather and warning posture is elevated but manageable with targeted checks across beaches, piers, and northbound access.`
+          ? `A weather warning is out for the area. Check beaches, piers and the road north.`
           : `Disaster posture is broadly steady with only light warning pressure in the Phuket-Andaman operating area.`,
     alerts,
     layers: configuredLayers,
@@ -1147,7 +1147,7 @@ function buildScenarioTourismHotspots(
             status: "intervene",
             source: provider,
             strategicNote:
-              "Transfer reliability and visible queue discipline matter as much as raw arrival volume.",
+              "Buses on time and short queues matter as much as the number of arrivals.",
           },
           {
             id: "scenario-ao-nang",

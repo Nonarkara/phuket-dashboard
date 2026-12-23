@@ -602,6 +602,9 @@ try {
   await verifyResponsiveLayout(browser);
 
   console.log("UI smoke checks passed.");
-} finally {
-  await browser.close();
+} catch (error) {
+  console.error(error);
+  process.exit(1);
 }
+// browser.close() can hang on the map's GPU process, and exiting ends the browser anyway.
+process.exit(0);

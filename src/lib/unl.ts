@@ -26,7 +26,7 @@ export const unlCached = <T>(key: string, compute: () => Promise<T>) => cached(`
 export async function visitorMayCall(request: Request): Promise<boolean> {
   try {
     const { getCloudflareContext } = await import("@opennextjs/cloudflare");
-    const { env } = await getCloudflareContext({ async: true });
+    const { env } = getCloudflareContext(); // see ingest.ts: the async form starts wrangler
     const limiter = (env as unknown as Record<string, unknown>).UNL_LIMIT as
       | { limit(options: { key: string }): Promise<{ success: boolean }> }
       | undefined;

@@ -245,7 +245,11 @@ export default function GovernorDailyBrief({ brief, operations }: Props) {
         accent="var(--danger)"
         icon={<AlertCircle size={11} className="text-[var(--danger)]" />}
         items={fires}
-        emptyText="Nothing in the feeds needs you now."
+        emptyText={
+          brief?.posture.label === "Not enough live data"
+            ? "Too few feeds are answering to say. Check by phone."
+            : "Nothing in the feeds needs you now."
+        }
       />
 
       <BriefBlock
@@ -675,7 +679,7 @@ function isWinnableMetric(value: string | undefined | null): boolean {
   const v = value.trim().toLowerCase();
   if (!v) return false;
   if (v.includes("data unavailable") || v.includes("n/a") || v === "--" || v === "—") return false;
-  if (v === "0" || v === "0/0" || v === "0 / 0") return false;
+  if (v === "0" || v.startsWith("0 of 0")) return false;
   return true;
 }
 
@@ -690,7 +694,7 @@ function computeWins(brief: GovernorBrief | null): BriefItem[] {
       headline: `${concern.label}: stable`,
       why: concern.summary || "Reported stable by its source.",
       source: concern.sources?.[0] ?? "Governor brief",
-      action: "Frame for media",
+      action: "Tell the press",
       actionType: "frame_media",
     });
     if (items.length >= 3) break;
@@ -924,9 +928,9 @@ function computeRisk(
       return {
         id: "risk-marine-swell",
         headline: `Sea up to ${peakWave.toFixed(1)} m in the next 24 h`,
-        why: `Current ${marine.waveHeightM}m waves, ${marine.wavePeriodSec}s period. Pre-position lifeguard teams.`,
+        why: `Current ${marine.waveHeightM}m waves, ${marine.wavePeriodSec}s period. Put lifeguards in place early.`,
         source: "Open-Meteo Marine · Andaman forecast",
-        action: "Pre-position teams",
+        action: "Put teams in place",
         actionType: "pre_position",
       };
     }
@@ -938,7 +942,7 @@ function computeRisk(
       id: "risk-weather-blind",
       headline: "No weather reading",
       why: weather.summary,
-      source: "Open-Meteo / TMD",
+      source: weather.sourceSummary?.mode === "modeled" ? "Drill model" : "Open-Meteo / TMD",
       action: "Check by phone",
       actionType: "hold_posture",
     };
@@ -948,8 +952,8 @@ function computeRisk(
       id: "risk-weather",
       headline: weather.condition || "Weather watch",
       why: weather.summary,
-      source: "Open-Meteo / TMD",
-      action: "Pre-position teams",
+      source: weather.sourceSummary?.mode === "modeled" ? "Drill model" : "Open-Meteo / TMD",
+      action: "Put teams in place",
       actionType: "pre_position",
     };
   }
@@ -960,7 +964,7 @@ function computeRisk(
       headline: marineConstraint.label,
       why: marineConstraint.summary,
       source: marineConstraint.sourceSummary?.label ?? "Marine forecast",
-      action: "Pre-position teams",
+      action: "Put teams in place",
       actionType: "pre_position",
     };
   }
@@ -969,8 +973,8 @@ function computeRisk(
       id: "risk-weather-stable",
       headline: weather.condition || "Conditions normal",
       why: weather.summary,
-      source: "Open-Meteo / TMD",
-      action: "Hold posture",
+      source: weather.sourceSummary?.mode === "modeled" ? "Drill model" : "Open-Meteo / TMD",
+      action: "Carry on as normal",
       actionType: "hold_posture",
     };
   }

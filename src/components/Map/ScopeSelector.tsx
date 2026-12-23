@@ -47,7 +47,7 @@ export default function ScopeSelector({ scope, units, onSelect, loaded }: Props)
         disabled={!loaded}
         aria-expanded={open}
         aria-label="Select administrative scope"
-        className="tap-44 pointer-events-auto flex min-h-[36px] w-full items-center justify-between gap-2 border border-[var(--line)] bg-[var(--bg-surface)]/90 px-2.5 py-1.5 text-left backdrop-blur-md transition-colors duration-150 ease-out hover:border-[var(--ink)] disabled:opacity-50"
+        className="tap-44 pointer-events-auto flex min-h-[36px] w-full items-center justify-between gap-2 border border-[var(--line)] bg-[var(--panel-strong)] px-2.5 py-1.5 text-left backdrop-blur-md transition-colors duration-150 ease-out hover:border-[var(--ink)] disabled:opacity-50"
       >
         <span className="flex min-w-0 items-center gap-1.5">
           <Layers size={11} className="shrink-0 text-[var(--cool)]" />
@@ -71,14 +71,14 @@ export default function ScopeSelector({ scope, units, onSelect, loaded }: Props)
           so the drawn polygon overstates them — say so rather than imply survey
           accuracy. */}
       {scope.boundaryPrecision === "shared-tambon" && (
-        <div className="pointer-events-none mb-1 w-full border border-[#f59e0b]/40 bg-[var(--bg-surface)]/90 px-2 py-1 text-[11px] leading-[15px] text-[var(--warn)] backdrop-blur-md dark:text-[var(--warn)]">
+        <div className="pointer-events-none mb-1 w-full border border-[#f59e0b]/40 bg-[var(--panel-strong)] px-2 py-1 text-[11px] leading-[15px] text-[var(--warn)] backdrop-blur-md dark:text-[var(--warn)]">
           Boundary approximate — this tambon holds two local governments and no
           public polygon separates them.
         </div>
       )}
 
       {open && (
-        <div className="pointer-events-auto mb-1 max-h-[52vh] w-full overflow-y-auto border border-[var(--line)] bg-[var(--bg-surface)]/95 backdrop-blur-md no-scrollbar">
+        <div className="pointer-events-auto mb-1 max-h-[52vh] w-full overflow-y-auto border border-[var(--line)] bg-[var(--panel-strong)] backdrop-blur-md no-scrollbar">
           {province && (
             <button
               type="button"

@@ -2,7 +2,7 @@
 // nothing: no aircraft, ships, AQI, waves, flood gauges, arrivals or news.
 // Runs the real route code with fetch cut off. Run: node scripts/test-live-honesty.mjs
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "esbuild";
 
@@ -96,6 +96,11 @@ try {
   assert.equal(m.mayCallUnl(240), true);
   assert.equal(m.mayCallUnl(1), false);
 
+  // Off Cloudflare the async form starts wrangler inside the server and breaks its connections.
+  for (const file of ["src/lib/ingest.ts", "src/lib/unl.ts"]) {
+    assert.doesNotMatch(readFileSync(file, "utf8"), /getCloudflareContext\(\{/, file);
+  }
+
   // Two people asking at once share one request, and a failure is not remembered as an answer.
   let runs = 0;
   const slow = () => m.cached("test:shared", 60, async () => { runs += 1; await new Promise((r) => setTimeout(r, 20)); return runs; });
@@ -183,6 +188,43 @@ try {
   assert.match(sea[0].summary, /No wind reading/);
   assert.ok(half.corridorPriorities.every((c) => !c.summary.includes("elevated")), "a missing reading is not pressure");
   assert.ok(half.corridorPriorities.every((c) => c.status !== "stable" || !/coast|pier|corridor/i.test(c.whyNow)));
+
+  // An alarm names the reading that raised it: a gust is not a rough sea.
+  Date.now = () => clock() + 3_600_000; // past every cache
+  globalThis.fetch = async (url) => {
+    if (!/api\.open-meteo\.com\/v1\/forecast/.test(String(url)) || String(url).includes("marine-api")) throw new Error("offline");
+    return Response.json({ current: { wind_speed_10m: 14, wind_gusts_10m: 40.3, precipitation: 0 } });
+  };
+  const gusty = await m.buildGovernorBrief({ scenario: "live" });
+  globalThis.fetch = dead;
+  Date.now = clock;
+  const alarm = gusty.topConcerns.find((c) => c.id === "monsoon-risk");
+  assert.equal(alarm.status, "intervene");
+  assert.match(alarm.summary, /^Gusts of 40 km\/h at .+ No wave reading\.$/);
+
+  // "report" and "airport" are not a port; an Andaman-wide warning covers every pier; calm is not raised.
+  const withWarning = async (text, hours, wind = true) => {
+    Date.now = () => clock() + hours * 3_600_000;
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      if (u.includes("marine-api")) return Response.json({ current: { wave_height: 0.4 } });
+      if (u.includes("open-meteo") && wind) return Response.json({ current: { wind_speed_10m: 8, wind_gusts_10m: 12 } });
+      if (u.includes("data.tmd.go.th")) return new Response(JSON.stringify({ w: [text] }));
+      throw new Error("offline");
+    };
+    const brief = await m.buildGovernorBrief({ scenario: "live" });
+    globalThis.fetch = dead;
+    Date.now = clock;
+    return Object.fromEntries(brief.topConcerns.map((c) => [c.id, c]));
+  };
+  const inland = await withWarning("Heavy rain in Phuket. Flooding near the airport road, says this report.", 3);
+  assert.equal(inland["marine-route-status"].status, "stable", "a rain warning is not a pier warning");
+  assert.doesNotMatch(JSON.stringify(inland), /busiest|busier/i, "no crowd count, no crowd claim");
+  const andaman = await withWarning("Strong wind and waves 2-3 m in the Andaman Sea, small ships stay ashore.", 5);
+  assert.equal(andaman["monsoon-risk"].status, "intervene");
+  assert.match(andaman["monsoon-risk"].summary, /^A weather office warning covers /);
+  const noWind = await withWarning("Nothing.", 7, false);
+  assert.match(noWind["marine-route-status"].metricValue, /^0 of \d+ areas raised, \d+ not reporting/);
 
   // One request per reading, however many panels ask, and a failure is retried later.
   const offline = globalThis.fetch;

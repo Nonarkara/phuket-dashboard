@@ -193,7 +193,7 @@ export default function TopBar({
             <span className="text-[11px] font-bold first-letter:uppercase text-[var(--dim)]">Status</span>
             <span
               role="status"
-              className={`border px-1.5 py-0.5 text-[11px] font-bold first-letter:uppercase ${
+              className={`whitespace-nowrap border px-1.5 py-0.5 text-[11px] font-bold first-letter:uppercase ${
                 brief ? statusClasses(brief.posture.level) : "border-[var(--line)] text-[var(--dim)]"
               }`}
             >
@@ -202,7 +202,7 @@ export default function TopBar({
           </div>
           {/* Press tone. GDELT scores article tone; it is not an approval poll. */}
           {narrative && (
-            <div className="relative hidden lg:block">
+            <div className="relative hidden xl:block">
               <button
                 type="button"
                 onClick={() => {

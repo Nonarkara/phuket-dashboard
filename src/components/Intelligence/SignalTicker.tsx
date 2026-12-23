@@ -40,8 +40,10 @@ export default function SignalTicker({
   scroll = false,
 }: SignalTickerProps) {
   const is4K = useWarRoomScale();
-  const topMarine = marine?.corridors[0];
-  const topVibe = cityVibes?.zones[0];
+  // A place is named only when something was read there.
+  const topMarine = marine?.corridors.find((c) => c.waveHeightMeters != null || c.gustSpeedKph != null);
+  const topVibe = cityVibes?.zones.find((zone) => zone.pulseIndex != null);
+  const readZones = cityVibes?.zones.filter((zone) => zone.pulseIndex != null).length ?? 0;
   const topMood = mediaWatch
     ? [...mediaWatch.peopleTalkAbout, ...mediaWatch.peopleShare].sort((left, right) => {
         const weight = { intervene: 3, watch: 2, stable: 1 } as const;
@@ -67,17 +69,20 @@ export default function SignalTicker({
       value: topMarine?.label ?? "n/a",
       delta:
         topMarine?.waveHeightMeters != null
-          ? `${topMarine.waveHeightMeters.toFixed(1)}m`
-          : "n/a",
+          ? `waves ${topMarine.waveHeightMeters.toFixed(1)} m`
+          : topMarine?.gustSpeedKph != null
+            ? `gusts ${Math.round(topMarine.gustSpeedKph)} km/h`
+            : "n/a",
       tone: toneFromStatus(topMarine?.status ?? "watch"),
     },
     {
       id: "city-vibe",
-      label: "Busiest area",
+      // Cameras, press, aircraft, weather and incidents. It holds no crowd count, so it is not "busiest".
+      label: "Area to watch",
       value: topVibe?.label ?? "n/a",
       delta:
         topVibe?.pulseIndex != null
-          ? `${topVibe.pulseIndex}`
+          ? `score ${topVibe.pulseIndex}`
           : "n/a",
       tone: toneFromStatus(topVibe?.status ?? "watch"),
     },
@@ -132,11 +137,11 @@ export default function SignalTicker({
     {
       id: "vibes",
       label: "Tourism pulse",
-      value: cityVibes?.zones?.length
-        ? `${cityVibes.zones.length} zones`
+      value: readZones
+        ? `${readZones} zones`
         : "n/a",
       delta: topVibe?.pulseIndex != null
-        ? topVibe.pulseIndex > 70 ? "busy" : "moderate"
+        ? topVibe.pulseIndex > 70 ? "high" : "moderate"
         : "n/a",
       tone: topVibe?.pulseIndex == null
         ? "neutral" as const

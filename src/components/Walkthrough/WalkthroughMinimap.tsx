@@ -87,9 +87,9 @@ export default function WalkthroughMinimap({
       <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--bg)] px-2.5 py-1.5 font-mono text-[11px]">
         <div className="flex items-center gap-1.5 font-bold text-[var(--ink)]">
           <Locate size={11} className="text-[var(--cool)] animate-pulse" />
-          <span>Neighborhood Radar (เรดาร์ย่าน)</span>
+          <span>Radar</span>
         </div>
-        <span className="text-[11px] text-[var(--dim)]">
+        <span className="shrink-0 text-[11px] text-[var(--dim)]">
           {cameraPosition[0].toFixed(5)}, {cameraPosition[1].toFixed(5)}
         </span>
       </div>

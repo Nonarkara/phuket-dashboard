@@ -193,3 +193,23 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** ThaiWater's `situation_level` was read as 1 calm to 4 critical. It is 1 very low, 2 low, 3 normal, 4 high, 5 over the bank.
 - **Correct behaviour:** use `statusFromSituation` and ThaiWater's own `storage_percent`. Never divide two heights above sea level to get "percent full".
 - **How to recognise:** a dry-season basin marked severe.
+
+## 2026-12-23 · A gust was reported to the governor as a rough sea
+- **What went wrong:** the alarm fired on a forecast gust of 40 km/h at Chalong. The text was one fixed sentence for every cause, so it said "Rough sea or a weather warning" while the wave reading was missing and no warning existed.
+- **Correct behaviour:** build the sentence from the readings that crossed the line (`marineReason` in `src/lib/governor.ts`) and say which reading is missing.
+- **How to recognise:** a sentence with "or" in it that explains an alarm, next to "n/a".
+
+## 2026-12-23 · deck.gl label outlines and the collision filter
+- **What went wrong:** `outlineWidth: 0.6` drew almost no outline, because TextLayer divides it by the SDF radius (12). `CollisionFilterExtension` with these layers then hid every label, with no error.
+- **Correct behaviour:** `outlineWidth: 6` with `radius: 12`, `depthCompare: "always"`, and labels sorted last. Hide crowded names by zoom level.
+- **How to recognise:** dark names on a dark map, or a map with dots and no names. Look at a screenshot; no test sees it.
+
+## 2026-12-23 · The Studio server was running Cloudflare's simulator inside itself
+- **What went wrong:** `getCloudflareContext({ async: true })` is safe on Cloudflare. On a plain Node server it starts wrangler and two `workerd` processes, reads an empty local store, and replaces the fetch dispatcher. News, arrivals and other feeds then failed at random and looked like bad internet.
+- **Correct behaviour:** call `getCloudflareContext()` without options. It throws off Cloudflare, and the code falls through to the public address.
+- **How to recognise:** `pgrep -P <server pid> -l` lists `workerd`, or a fetch error with a path in `node_modules/undici`.
+
+## 2026-12-23 · "Busiest area" was not about people
+- **What went wrong:** the score mixes cameras, press, aircraft, weather and incidents. The screen called it "Busiest area" and "busier than usual".
+- **Correct behaviour:** name a score after its inputs. It is now "Area to watch".
+- **How to recognise:** read the formula next to the label.

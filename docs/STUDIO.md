@@ -2,6 +2,9 @@
 
 One script does the work: `ops/studio.sh`. It needs Homebrew, Git and Node 22.
 
+The Studio already has a copy at `/Volumes/Data/Projects/phuket/dashboard`. If that folder
+is there, open it and go straight to `ops/studio.sh install`; skip the clone.
+
 ## First time
 
 ```bash
@@ -24,6 +27,9 @@ It builds, starts, and prints the address, normally http://127.0.0.1:3080.
 macOS starts it again after a crash and when the user logs in. For a Mac that
 restarts unattended, turn on automatic login and "Start up automatically after a
 power failure" in System Settings.
+
+The script also watches the server. If it stops answering for three minutes, the script
+restarts it. If an update fails its check, the Studio goes back to the version it had.
 
 If port 3080 is taken, choose another: `PORT=3081 ops/studio.sh install`.
 

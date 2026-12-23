@@ -29,6 +29,7 @@ import type {
   PickingInfo,
   ViewStateChangeParameters,
 } from "@deck.gl/core";
+import { TextLayer } from "@deck.gl/layers";
 import type { DeckGLProps } from "@deck.gl/react";
 import dynamic from "next/dynamic";
 const DeckGL = dynamic<DeckGLProps>(
@@ -1647,10 +1648,10 @@ export default function BorderMap({
     createFireLayer(fires),
     createRefugeeLayer(refugees),
     ...createPksbRouteLayers(pksbRoutes, pksbStops),
-    ...createPksbBusLayers(animatedPksbBuses),
+    ...createPksbBusLayers(animatedPksbBuses, viewState.zoom >= 11.5),
     ...createMaritimeTrafficLayers(animatedMaritimeVessels),
     ...(enabledOverlays.publicCameras ? [createPublicCameraLayer(publicCameras)] : []),
-    ...createTourismHotspotLayer(tourismHotspots),
+    ...createTourismHotspotLayer(tourismHotspots, viewState.zoom >= 11.5),
     ...createTrafficEventLayers(trafficEvents),
     ...(createFlightPathsLayer(mapFlights) ?? []),
     ...createAisShipLayers(ships),
@@ -1748,7 +1749,9 @@ export default function BorderMap({
   };
 
   // Basemap is rendered by MapLibre (mapStyle below). DeckGL only carries operator overlays.
-  const allLayers = layers.filter(Boolean);
+  // Labels last, so a dot or a ferry line never cuts through a name.
+  const isLabel = (layer: unknown) => Number(layer instanceof TextLayer);
+  const allLayers = layers.filter(Boolean).sort((a, b) => isLabel(a) - isLabel(b));
 
   if (!mounted || !lumaReady) {
     return (
@@ -1833,7 +1836,8 @@ export default function BorderMap({
                       data: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
                       maxZoom: 19,
                     }),
-                    ...createPksbBusLayers(animatedPksbBuses),
+                    createDistrictLayer(districts, true),
+                    ...createPksbBusLayers(animatedPksbBuses, false),
                     ...createTrafficEventLayers(trafficEvents),
                     createPublicCameraLayer(publicCameras),
                     ...createMaritimeTrafficLayers(animatedMaritimeVessels),
@@ -1853,19 +1857,6 @@ export default function BorderMap({
       ) : (
         <div className="pointer-events-none absolute inset-0 px-5 pb-24 pt-24">
           <div className="flex h-full items-center justify-center border border-[var(--line)] bg-[rgba(248,246,240,0.72)] backdrop-blur-sm">
-            <button
-        type="button"
-        onClick={() => {
-          setPhoneLayersOpen((open) => !open);
-          setMapPanelOpen(true);
-          setMapControlsOpen(true);
-        }}
-        aria-expanded={phoneLayersOpen}
-        className="phone-layers-button absolute left-2 top-2 z-50 min-h-[44px] items-center border border-[var(--line-bright)] bg-[var(--panel-strong)] px-3 text-[13px] font-bold text-[var(--ink)]"
-      >
-        {phoneLayersOpen ? "Close" : "Areas and layers"}
-      </button>
-
       <div className="w-[min(680px,100%)] border border-[var(--line)] bg-[var(--bg)] p-5">
               <h3 className="text-[20px] font-bold tracking-[-0.02em] text-[var(--ink)]">
                 The map cannot draw in this browser
@@ -1879,7 +1870,21 @@ export default function BorderMap({
         </div>
       )}
 
-      <div data-phone-open={phoneLayersOpen}
+      <button
+        type="button"
+        onClick={() => {
+          setPhoneLayersOpen((open) => !open);
+          setMapPanelOpen(true);
+          setMapControlsOpen(true);
+        }}
+        aria-expanded={phoneLayersOpen}
+        className="phone-layers-button absolute left-2 top-2 z-50 min-h-[44px] items-center border border-[var(--line-bright)] bg-[var(--panel-strong)] px-3 text-[13px] font-bold text-[var(--ink)]"
+      >
+        {phoneLayersOpen ? "Close" : "Areas and layers"}
+      </button>
+
+      <div
+        data-phone-open={phoneLayersOpen}
         className="map-kpi-cover pointer-events-none absolute left-0 top-0 z-40 p-2 sm:p-3 xl:p-4">
         <section
           data-map-panel="operator"
@@ -1918,7 +1923,7 @@ export default function BorderMap({
             {[
               {
                 label: `Flights due in the next ${arrivalsWindow} minutes`,
-                short: "Arr 60m",
+                short: "Flights",
                 value: arrivalsDueCount,
                 mode: arrivalsResp?.mode ?? "unavailable",
                 title: arrivalsResp

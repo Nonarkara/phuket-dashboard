@@ -31,5 +31,5 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
   failed ||= !ok;
   await page.close();
 }
-await browser.close();
+// browser.close() can hang on the map's GPU process, and exiting ends the browser anyway.
 process.exit(failed ? 1 : 0);

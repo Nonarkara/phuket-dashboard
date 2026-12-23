@@ -31,7 +31,7 @@ function Swatch({ item }: { item: LegendItem }) {
       ) : (
         item.colors.map((color, i) =>
           item.shape === "plane" ? (
-            <path key={color} d={`M${i * 14 + 6},0.5 l5,9 h-10z`} fill={color} stroke="#fff" strokeWidth="1" />
+            <path key={color} d={`M${i * 14 + 6},0.5 l4,9 l-4,-2 l-4,2z`} fill={color} stroke="#fff" strokeWidth="1" />
           ) : item.shape === "line" ? (
             <line key={color} x1={i * 11} y1="5" x2={Math.min(w, i * 11 + 10)} y2="5" stroke={color} strokeWidth="2.5" />
           ) : (

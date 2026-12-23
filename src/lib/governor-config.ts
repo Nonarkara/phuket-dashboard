@@ -172,7 +172,7 @@ export const MARINE_POINTS: MarinePointDefinition[] = [
     focusArea: "Chalong / Rassada / Ao Po",
     center: [98.3409, 7.8227],
     aliases: ["chalong", "pier", "boat", "port"],
-    defaultAction: "Inspect pier operations and review small-craft departure tempo.",
+    defaultAction: "Check the pier and decide whether small boats should leave.",
   },
   {
     id: "rassada-pier",
@@ -199,7 +199,7 @@ export const MARINE_POINTS: MarinePointDefinition[] = [
     focusArea: "Phi Phi corridor",
     center: [98.553, 7.796],
     aliases: ["phi phi", "ferry lane", "ferry", "marine corridor"],
-    defaultAction: "Review ferry lane continuity and pause small departures if seas worsen.",
+    defaultAction: "Check which ferries can sail and hold small boats if the sea gets worse.",
   },
   {
     id: "ao-nang-waterfront",
@@ -275,6 +275,9 @@ export function normalizeText(value: string) {
 }
 
 export function textMatchesAliases(value: string, aliases: string[]) {
-  const normalized = normalizeText(value);
-  return aliases.some((alias) => normalized.includes(alias.toLowerCase()));
+  // Whole words: "port" is not in "airport" or "report".
+  const text = normalizeText(value);
+  return aliases.some((alias) =>
+    new RegExp(`\\b${alias.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?\\b`).test(text),
+  );
 }

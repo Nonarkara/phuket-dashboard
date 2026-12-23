@@ -251,7 +251,7 @@ export async function loadOperationalWeather(options?: {
         ? "The Met Department has a warning out. No record from Open-Meteo weather right now."
         : "No record from Open-Meteo weather right now."
       : status === "intervene"
-        ? "Weather pressure is strong enough to threaten road timing, pier departures, or visible queue discipline."
+        ? "The weather is bad enough to delay roads and boat departures."
         : status === "watch"
           ? "Rain and wind need to stay in the transfer picture, but the corridor is still manageable."
           : "Rain and wind at the airport are below the watch level.",

@@ -43,7 +43,7 @@ export default function MapScaleBar({ zoom, latitude, pitch, unit }: Props) {
       className="map-scale-bar pointer-events-none absolute bottom-3 left-1/2 wall:left-[44%] z-40 flex -translate-x-1/2 flex-col items-center gap-0.5"
       aria-label={`Map scale: ${label}${unit === "nm" ? " (nautical miles)" : " (kilometres)"}`}
     >
-      <div className="flex items-end gap-1.5 whitespace-nowrap border border-[var(--line)] bg-[var(--bg-surface)]/85 px-2 py-1 backdrop-blur-md">
+      <div className="flex items-end gap-1.5 whitespace-nowrap border border-[var(--line)] bg-[var(--panel-strong)] px-2 py-1 backdrop-blur-md">
         <div
           className="h-[5px] border-b-2 border-l-2 border-r-2 border-[var(--ink)]"
           style={{ width: `${widthPx}px` }}

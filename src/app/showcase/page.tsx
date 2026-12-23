@@ -120,7 +120,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             <section aria-labelledby="hero-title" className="max-w-3xl">
               <h1
                 id="hero-title"
-                className="text-[20px] font-bold leading-tight tracking-[-0.02em] text-[var(--ink)]"
+                className="max-w-[18ch] text-[28px] font-semibold leading-[1.05] tracking-[-0.02em] text-[var(--ink)] sm:text-[40px]"
               >
                 Policy without product is theater.
               </h1>

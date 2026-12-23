@@ -41,7 +41,7 @@ function Row({ row, hours, picked }: { row: (typeof ROWS)[number]; hours: NextDa
   const text =
     picked === null && peak === 0
       ? "none forecast"
-      : `${picked === null ? "most " : ""}${value === null ? "n/a" : `${value.toFixed(row.digits)} ${row.unit}`} at ${clock(hours[shown].time)}`;
+      : `${picked === null ? "peak " : ""}${value === null ? "n/a" : `${value.toFixed(row.digits)} ${row.unit}`} at ${clock(hours[shown].time)}`;
 
   // A gap in the forecast breaks the line instead of being drawn across.
   const path = values

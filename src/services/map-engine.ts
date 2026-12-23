@@ -7,6 +7,7 @@ import {
   LineLayer,
   PathLayer,
   ScatterplotLayer,
+  IconLayer,
   TextLayer,
 } from "@deck.gl/layers";
 import type { SeaRoute } from "../data/phuket-sea-routes";
@@ -38,7 +39,13 @@ import type {
 } from "../types/dashboard";
 
 /** deck.gl only draws a label's outline from distance-field glyphs. Without them it is a smear. */
-const HALO = { fontSettings: { sdf: true, fontSize: 48, buffer: 8 }, outlineWidth: 0.35 };
+// deck.gl divides outlineWidth by the SDF radius (12), so 6 is half the field: about 1 px at label size.
+const HALO = {
+  fontSettings: { sdf: true, fontSize: 48, buffer: 10, radius: 12 },
+  outlineWidth: 6,
+  // Never cut by a dot in front of it.
+  parameters: { depthCompare: "always" as const },
+};
 
 interface ProvinceLabel {
   name: string;
@@ -344,7 +351,7 @@ export function createMaritimeTrafficLayers(vessels: MaritimeVessel[]) {
   ];
 }
 
-export function createTourismHotspotLayer(hotspots: TourismHotspot[]) {
+export function createTourismHotspotLayer(hotspots: TourismHotspot[], named: boolean) {
   if (!hotspots.length) {
     return [];
   }
@@ -367,6 +374,7 @@ export function createTourismHotspotLayer(hotspots: TourismHotspot[]) {
     }),
     new TextLayer({
       id: "tourism-hotspot-labels",
+      visible: named,
       data: hotspots.filter((hotspot) => hotspot.status !== "stable"),
       getPosition: (hotspot: TourismHotspot) => [hotspot.lng, hotspot.lat],
       getText: (hotspot: TourismHotspot) => hotspot.label,
@@ -728,7 +736,8 @@ const PKSB_BUS_ROUTE_COLORS: Record<string, [number, number, number, number]> = 
   "dragon-line": [219, 0, 0, 230],
 };
 
-export function createPksbBusLayers(buses: PksbBusPosition[]) {
+/** `named` is off when the whole island is in view: the names would sit on top of each other. */
+export function createPksbBusLayers(buses: PksbBusPosition[], named: boolean) {
   if (!buses.length) return [];
 
   return [
@@ -750,6 +759,7 @@ export function createPksbBusLayers(buses: PksbBusPosition[]) {
     }),
     new TextLayer({
       id: "pksb-bus-labels",
+      visible: named,
       data: buses.filter((b) => b.status === "moving"),
       getPosition: (bus: PksbBusPosition) => [bus.lng, bus.lat],
       getText: (bus: PksbBusPosition) => bus.licensePlate,
@@ -938,25 +948,30 @@ export function createPublicCameraLayer(cameras: PublicCamera[]) {
 /* ─── Flight Layer ─────────────────────────────────────────────── */
 
 const INBOUND: [number, number, number, number] = [13, 17, 23, 255];
-const PASSING: [number, number, number, number] = [100, 116, 139, 230];
 
-/** Triangles point where the aircraft is heading. Only the ones due to land here are named. */
+// An arrowhead long enough that its direction reads at 20 px. Nose up, so a heading only turns it.
+const ARROWHEAD = "M32 4 L52 58 L32 46 L12 58 Z";
+const AIRCRAFT_ATLAS = `data:image/svg+xml;utf8,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" stroke="#fff" stroke-width="4"><path d="${ARROWHEAD}" fill="#0d1117"/><path d="${ARROWHEAD}" fill="#64748b" transform="translate(64)"/></svg>`,
+)}`;
+
+/** Arrowheads point where the aircraft is heading. Only the ones due to land here are named. */
 export function createFlightPathsLayer(flights: FlightData[]) {
   if (!flights || flights.length === 0) return null;
 
   return [
-    new TextLayer({
+    new IconLayer({
       id: "flight-positions",
       data: flights,
-      characterSet: ["▲"],
+      iconAtlas: AIRCRAFT_ATLAS,
+      iconMapping: {
+        inbound: { x: 0, y: 0, width: 64, height: 64 },
+        passing: { x: 64, y: 0, width: 64, height: 64 },
+      },
+      getIcon: (d: FlightData) => (d.inbound ? "inbound" : "passing"),
       getPosition: (d: FlightData) => [d.longitude, d.latitude, d.altitude],
-      getText: () => "▲",
-      getSize: (d: FlightData) => (d.inbound ? 22 : 15),
+      getSize: (d: FlightData) => (d.inbound ? 28 : 20),
       getAngle: (d: FlightData) => -d.heading,
-      getColor: (d: FlightData) => (d.inbound ? INBOUND : PASSING),
-      fontFamily: "sans-serif",
-      ...HALO,
-      outlineColor: [255, 255, 255, 255],
       sizeUnits: "pixels" as const,
       billboard: true,
       pickable: true,

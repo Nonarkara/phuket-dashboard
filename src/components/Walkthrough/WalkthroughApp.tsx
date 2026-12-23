@@ -151,7 +151,7 @@ export default function WalkthroughApp() {
           </Link>
 
           <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center bg-black text-white font-bold">
+            <div className="hidden h-6 w-6 items-center justify-center bg-black font-bold text-white sm:flex">
               探
             </div>
             <div>

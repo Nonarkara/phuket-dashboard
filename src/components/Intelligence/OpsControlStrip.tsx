@@ -74,7 +74,7 @@ function buildFeedHealth(
       },
       {
         id: "transfer",
-        label: "Transfer lift",
+        label: "Buses",
         mode: operations.cityTransferSupply.sourceSummary.mode,
         freshness: operations.cityTransferSupply.sourceSummary.freshness,
         note: operations.cityTransferSupply.sourceSummary.label,
@@ -88,7 +88,7 @@ function buildFeedHealth(
       },
       {
         id: "maritime",
-        label: "Maritime",
+        label: "Sea",
         mode: operations.marineConstraint.sourceSummary.mode,
         freshness: operations.marineConstraint.sourceSummary.freshness,
         note: operations.marineConstraint.sourceSummary.label,
@@ -137,7 +137,7 @@ export default function OpsControlStrip({
           actions.map((action, index) => (
             <div
               key={`${index + 1}-${action}`}
-              className="max-w-[82vw] shrink-0 truncate border border-[var(--line)] bg-[var(--panel-strong)] px-2.5 py-1.5 text-[11px] text-[var(--muted)] sm:max-w-none sm:bg-[var(--panel)]"
+              className="max-w-[82vw] shrink-0 truncate border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1 text-[11px] leading-4 text-[var(--muted)] sm:max-w-[320px] xl:min-w-0 xl:max-w-none xl:flex-1 xl:whitespace-normal"
               title={action}
             >
               <span className="font-mono font-bold text-[var(--ink)]">{index + 1}.</span>{" "}
@@ -163,14 +163,12 @@ export default function OpsControlStrip({
           feedHealth.map((item) => (
             <div
               key={item.id}
-              className={`shrink-0 border px-2.5 py-1.5 ${modeClasses(item.mode, item.freshness)}`}
-              title={item.note}
+              className={`shrink-0 border px-2 py-1 leading-4 ${modeClasses(item.mode, item.freshness)}`}
+              title={`${item.note} (${item.mode})`}
             >
-              <div className="text-[11px] font-bold first-letter:uppercase">
-                {item.label} {item.mode}
-              </div>
-              <div className="text-[11px] first-letter:uppercase text-[var(--dim)]">
-                {freshnessLabel(item.freshness)}
+              <div className="text-[11px] font-bold first-letter:uppercase">{item.label}</div>
+              <div className="text-[11px] text-[var(--dim)]">
+                {item.mode === "degraded" ? "no data" : item.mode === "modeled" ? "modelled" : freshnessLabel(item.freshness)}
               </div>
             </div>
           ))
